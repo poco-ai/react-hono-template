@@ -565,8 +565,7 @@ test("concurrent and repeated reaction toggles never duplicate a row", async () 
 		body: "Ship it",
 	});
 
-	// Two toggles racing: the delete-then-insert guard must not violate the
-	// (comment, user, emoji) primary key.
+	// D1 serializes the two batches. The second toggle removes the first.
 	await Promise.all([
 		service.toggleReaction("org-1", "project-1", 7, comment.id, "watcher", {
 			emoji: "👍",
@@ -578,7 +577,7 @@ test("concurrent and repeated reaction toggles never duplicate a row", async () 
 	const rows = await reactionDao.listByComments([comment.id]);
 	assert.equal(
 		rows.filter((row) => row.userId === "watcher" && row.emoji === "👍").length,
-		1,
+		0,
 	);
 
 	// Repeated toggle calls keep alternating without errors.

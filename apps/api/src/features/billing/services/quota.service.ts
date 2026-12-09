@@ -20,11 +20,7 @@ import type {
 	QuotaUsageSink,
 } from "../../../core/lib/ports/quota";
 import type { AuditService } from "../../../core/services/audit.service";
-import type {
-	QuotaDao,
-	QuotaReservationRow,
-	ReservationInsert,
-} from "../dao/quota.dao";
+import type { QuotaDao, QuotaReservationRow } from "../dao/quota.dao";
 
 export type QuotaActor = {
 	actorType: AuditActorType;
@@ -73,7 +69,7 @@ export const createQuotaService = ({
 }: {
 	dao: QuotaDao;
 	plans: PlanNameSource;
-	audit?: Pick<AuditService, "prepare" | "record">;
+	audit?: Pick<AuditService, "prepare">;
 	/**
 	 * Usage sinks run after a settle wins its finalize (exactly once per
 	 * reservation). The ai feature registers one that records daily usage.
@@ -106,7 +102,7 @@ export const createQuotaService = ({
 		return { plan, policy: defaultMeterPolicy(plan, meter) };
 	};
 
-	const hold = async (input: {
+	const reserve = (input: {
 		orgId: string;
 		meter: MeterId;
 		periodKey: string;
@@ -116,39 +112,8 @@ export const createQuotaService = ({
 		idempotencyKey: string;
 		actor?: QuotaActor;
 		dimensions?: QuotaDimensions;
-		deny: () => ApiError;
-	}): Promise<QuotaReservationRow> => {
-		const existing = await dao.findReservationByKey(
-			input.orgId,
-			input.idempotencyKey,
-		);
-		if (existing) return existing;
-
-		if (input.meterHold > 0) {
-			const ok = await dao.tryAddMeterReserved(
-				input.orgId,
-				input.meter,
-				input.periodKey,
-				input.meterHold,
-			);
-			if (!ok) throw input.deny();
-		}
-		if (input.creditsHold > 0) {
-			await dao.ensureCreditBalance(input.orgId);
-			const ok = await dao.tryAddCreditReserved(input.orgId, input.creditsHold);
-			if (!ok) {
-				await dao.releaseMeterReserved(
-					input.orgId,
-					input.meter,
-					input.periodKey,
-					input.meterHold,
-				);
-				throw input.deny();
-			}
-		}
-
-		const row: ReservationInsert = {
-			id: crypto.randomUUID(),
+	}) =>
+		dao.reserve({
 			orgId: input.orgId,
 			meter: input.meter,
 			periodKey: input.periodKey,
@@ -158,39 +123,7 @@ export const createQuotaService = ({
 			idempotencyKey: input.idempotencyKey,
 			actorId: input.actor?.actorId ?? null,
 			dimensions: input.dimensions ?? null,
-		};
-		try {
-			await dao.insertReservation(row);
-		} catch (error) {
-			await dao.releaseMeterReserved(
-				input.orgId,
-				input.meter,
-				input.periodKey,
-				input.meterHold,
-			);
-			await dao.releaseCreditReserved(input.orgId, input.creditsHold);
-			const raced = await dao.findReservationByKey(
-				input.orgId,
-				input.idempotencyKey,
-			);
-			if (raced) return raced;
-			throw error;
-		}
-		return {
-			id: row.id,
-			orgId: row.orgId,
-			meter: row.meter,
-			periodKey: row.periodKey,
-			estimated: row.estimated,
-			settled: null,
-			meterHeld: row.meterHeld,
-			creditsHeld: row.creditsHeld,
-			status: "held",
-			idempotencyKey: row.idempotencyKey,
-			settleToken: null,
-			actorId: row.actorId,
-		};
-	};
+		});
 
 	const finalize = async (
 		reservation: QuotaReservationRow,
@@ -281,6 +214,11 @@ export const createQuotaService = ({
 			actor?: QuotaActor;
 			dimensions?: QuotaDimensions;
 		}): Promise<QuotaReservationRow> => {
+			const previous = await dao.findReservationByKey(
+				input.orgId,
+				input.idempotencyKey,
+			);
+			if (previous) return previous;
 			const quantity = Math.max(0, Math.trunc(input.quantity));
 			const periodKey = periodKeyFor(input.meter, now());
 			const { plan, policy } = await resolvePolicy(input.orgId, input.meter);
@@ -290,35 +228,45 @@ export const createQuotaService = ({
 				periodKey,
 				policy.included,
 			);
-			await dao.ensureCreditBalance(input.orgId);
-			const usage = await dao.readUsageBalance(
-				input.orgId,
-				input.meter,
-				periodKey,
+			// Hybrid reservations may need to draw more credits when a concurrent
+			// request consumes some included units between the read and the write.
+			for (let attempt = 0; attempt < 3; attempt++) {
+				const [usage, credit] = await Promise.all([
+					dao.readUsageBalance(input.orgId, input.meter, periodKey),
+					dao.readCreditBalance(input.orgId),
+				]);
+				const draw = planDraw({
+					mode: policy.mode,
+					included: policy.included,
+					creditRate: policy.creditRate,
+					consumed: usage?.consumed ?? 0,
+					reserved: usage?.reserved ?? 0,
+					creditsAvailable: (credit?.balance ?? 0) - (credit?.reserved ?? 0),
+					quantity,
+				});
+				if (!draw.ok) {
+					// A concurrent replay may have reserved the last available unit.
+					const raced = await dao.findReservationByKey(
+						input.orgId,
+						input.idempotencyKey,
+					);
+					if (raced) return raced;
+					throw aiQuota(plan);
+				}
+				const reservation = await reserve({
+					...input,
+					periodKey,
+					quantity,
+					meterHold: draw.meterHold,
+					creditsHold: draw.creditsHold,
+				});
+				if (reservation) return reservation;
+				if (policy.mode !== "hybrid") throw aiQuota(plan);
+			}
+			throw new ApiError(
+				ApiErrorCode.SERVICE_UNAVAILABLE,
+				"Quota balances changed concurrently, retry",
 			);
-			const credit = await dao.readCreditBalance(input.orgId);
-			const draw = planDraw({
-				mode: policy.mode,
-				included: policy.included,
-				creditRate: policy.creditRate,
-				consumed: usage?.consumed ?? 0,
-				reserved: usage?.reserved ?? 0,
-				creditsAvailable: (credit?.balance ?? 0) - (credit?.reserved ?? 0),
-				quantity,
-			});
-			if (!draw.ok) throw aiQuota(plan);
-			return hold({
-				orgId: input.orgId,
-				meter: input.meter,
-				periodKey,
-				quantity,
-				meterHold: draw.meterHold,
-				creditsHold: draw.creditsHold,
-				idempotencyKey: input.idempotencyKey,
-				actor: input.actor,
-				dimensions: input.dimensions,
-				deny: () => aiQuota(plan),
-			});
 		},
 
 		/**
@@ -333,6 +281,11 @@ export const createQuotaService = ({
 			idempotencyKey: string;
 			actor?: QuotaActor;
 		}): Promise<QuotaReservationRow | null> => {
+			const previous = await dao.findReservationByKey(
+				input.orgId,
+				input.idempotencyKey,
+			);
+			if (previous) return previous;
 			const { policy } = await resolvePolicy(input.orgId, "storage.bytes");
 			const current = Math.max(0, Math.trunc(input.currentBytes));
 			const incoming = Math.max(0, Math.trunc(input.incomingBytes));
@@ -352,7 +305,7 @@ export const createQuotaService = ({
 					creditsForQuantity(billableBytes(current, policy), policy.creditRate),
 			);
 			if (credits <= 0) return null;
-			return hold({
+			const reservation = await reserve({
 				orgId: input.orgId,
 				meter: "storage.bytes",
 				periodKey: periodKeyFor("storage.bytes", now()),
@@ -361,8 +314,9 @@ export const createQuotaService = ({
 				creditsHold: credits,
 				idempotencyKey: input.idempotencyKey,
 				actor: input.actor,
-				deny: storageQuota,
 			});
+			if (!reservation) throw storageQuota();
+			return reservation;
 		},
 
 		settle: async (input: {
@@ -468,16 +422,7 @@ export const createQuotaService = ({
 			const delta = after - before;
 			if (delta === 0) return;
 			const idempotencyKey = `gauge:${input.sourceId}:${previous}:${next}`;
-			if (await dao.findLedger(input.orgId, idempotencyKey)) return;
-			await dao.ensureCreditBalance(input.orgId);
-			if (delta > 0) {
-				const ok = await dao.tryConsumeCredits(input.orgId, delta);
-				if (!ok) throw storageQuota();
-			} else {
-				await dao.addCredits(input.orgId, -delta);
-			}
-			await dao.insertLedger({
-				id: crypto.randomUUID(),
+			const applied = await dao.applyCreditChange({
 				orgId: input.orgId,
 				meter: "storage.bytes",
 				quantity: next - previous,
@@ -490,6 +435,7 @@ export const createQuotaService = ({
 				idempotencyKey,
 				periodKey: periodKeyFor("storage.bytes", now()),
 			});
+			if (!applied) throw storageQuota();
 		},
 
 		adjustCredits: async (input: {
@@ -499,40 +445,35 @@ export const createQuotaService = ({
 			idempotencyKey: string;
 			actor: QuotaActor;
 		}) => {
-			if (await dao.findLedger(input.orgId, input.idempotencyKey)) {
-				return dao.readCreditBalance(input.orgId);
-			}
-			await dao.ensureCreditBalance(input.orgId);
-			const ok = await dao.tryAdjustCredits(input.orgId, input.amount);
-			if (!ok) {
+			const applied = await dao.applyCreditChange(
+				{
+					orgId: input.orgId,
+					meter: "credit",
+					quantity: input.amount,
+					creditsDelta: input.amount,
+					actorType: input.actor.actorType,
+					actorId: input.actor.actorId ?? null,
+					sourceType: "adjustment",
+					sourceId: input.reason.slice(0, 200),
+					dimensions: { reason: input.reason },
+					idempotencyKey: input.idempotencyKey,
+					periodKey: null,
+				},
+				audit?.prepare({
+					orgId: input.orgId,
+					actorType: input.actor.actorType,
+					actorId: input.actor.actorId,
+					action: "quota.adjusted",
+					targetType: "credit_pool",
+					targetId: input.orgId,
+					after: { amount: input.amount, reason: input.reason },
+				}),
+			);
+			if (!applied)
 				throw new ApiError(
 					ApiErrorCode.BILLING_ERROR,
 					"Credit balance cannot go below the amount already reserved",
 				);
-			}
-			await dao.insertLedger({
-				id: crypto.randomUUID(),
-				orgId: input.orgId,
-				meter: "credit",
-				quantity: input.amount,
-				creditsDelta: input.amount,
-				actorType: input.actor.actorType,
-				actorId: input.actor.actorId ?? null,
-				sourceType: "adjustment",
-				sourceId: input.reason.slice(0, 200),
-				dimensions: { reason: input.reason },
-				idempotencyKey: input.idempotencyKey,
-				periodKey: null,
-			});
-			await audit?.record({
-				orgId: input.orgId,
-				actorType: input.actor.actorType,
-				actorId: input.actor.actorId,
-				action: "quota.adjusted",
-				targetType: "credit_pool",
-				targetId: input.orgId,
-				after: { amount: input.amount, reason: input.reason },
-			});
 			return dao.readCreditBalance(input.orgId);
 		},
 

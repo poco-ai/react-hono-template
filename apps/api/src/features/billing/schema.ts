@@ -147,7 +147,27 @@ export const defineBillingTables = (kit: SchemaKit) => {
 		],
 	);
 
+	const stripeWebhookEvents = sqliteTable(
+		"stripe_webhook_events",
+		{
+			eventId: text("event_id").primaryKey(),
+			orgId: text("org_id")
+				.notNull()
+				.references(kit.ref("organization", "id"), { onDelete: "cascade" }),
+			subscriptionId: text("subscription_id").notNull(),
+			revision: integer("revision").notNull(),
+		},
+		(table) => [
+			uniqueIndex("stripeWebhookEvents_org_revision_uq").on(
+				table.orgId,
+				table.revision,
+			),
+			index("stripeWebhookEvents_subscription_idx").on(table.subscriptionId),
+		],
+	);
+
 	return {
+		stripeWebhookEvents,
 		quotaPolicies,
 		usageBalances,
 		creditBalances,

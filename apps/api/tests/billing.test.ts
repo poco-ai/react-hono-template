@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError, ApiErrorCode } from "@workspace/shared";
 import type Stripe from "stripe";
+import { createAuditDao } from "../src/core/dao/audit.dao";
+import { createAuditService } from "../src/core/services/audit.service";
+import { createBillingDao } from "../src/features/billing/dao/billing.dao";
 import { createBillingService } from "../src/features/billing/services/billing.service";
+import { reconcileStripeEvent } from "../src/features/billing/services/stripe-subscriptions";
+import { createTestDb } from "./helpers/test-db";
 
 type BillingDependencies = Parameters<typeof createBillingService>[0];
 
@@ -41,6 +46,7 @@ test("checkout resolves the owner's email inside the service", async () => {
 	assert.equal(requests.length, 1);
 	assert.equal(requests[0]?.customer_email, "owner@example.com");
 	assert.equal(requests[0]?.client_reference_id, "org");
+	assert.deepEqual(requests[0]?.subscription_data?.metadata, { orgId: "org" });
 	assert.equal(
 		requests[0]?.success_url,
 		"https://app.example.com/orgs/org/settings/billing?checkout=success",
@@ -109,92 +115,177 @@ test("missing or partial Stripe configuration still fails closed", async () => {
 	}
 });
 
-const recordingService = (
-	overrides: {
-		memberDao?: Record<string, unknown>;
-		billingDao?: Record<string, unknown>;
-	} = {},
-) => {
+test("mock portal invalidates the plan cache after the subscription write", async () => {
 	const events: string[] = [];
 	const service = createBillingService({
-		billingDao: {
-			upsert: async (orgId: string) => {
-				events.push(`upsert:${orgId}`);
-				return null;
-			},
-			update: async (orgId: string) => {
-				events.push(`update:${orgId}`);
-				return null;
-			},
-			findByStripeCustomer: async (customerId: string) => {
-				events.push(`find:${customerId}`);
-				return { orgId: "org" };
-			},
-			...overrides.billingDao,
-		},
-		memberDao: {
-			countByOrg: async (orgId: string) => {
-				events.push(`count:${orgId}`);
-				return 2;
-			},
-			...overrides.memberDao,
-		},
+		billingDao: { upsert: async () => events.push("upsert") },
+		plans: { invalidatePlanCache: async () => events.push("invalidate") },
 		stripeSetup: { status: "disabled", context: null },
 		mockEnabled: true,
-		plans: {
-			invalidatePlanCache: async (orgId: string) => {
-				events.push(`invalidate:${orgId}`);
-			},
-		},
 	} as unknown as BillingDependencies);
-	return { service, events };
-};
-
-test("mock portal invalidates the plan cache after the subscription write", async () => {
-	const { service, events } = recordingService();
 	assert.deepEqual(
 		await service.createPortal("org", "https://app.example.com"),
 		{ url: null },
 	);
-	assert.deepEqual(events, ["upsert:org", "invalidate:org"]);
+	assert.deepEqual(events, ["upsert", "invalidate"]);
 });
 
-test("checkout completion invalidates the plan cache after the update", async () => {
-	const { service, events } = recordingService();
-	await service.handleWebhookEvent({
-		type: "checkout.session.completed",
-		data: {
-			object: {
-				client_reference_id: "org",
-				customer: "cus_1",
-				subscription: "sub_1",
+const subscription = (
+	id: string,
+	status: Stripe.Subscription.Status,
+	created = 1,
+): Stripe.Subscription =>
+	({
+		id,
+		status,
+		created,
+		customer: "cus_1",
+		metadata: {},
+		items: {
+			data: [{ price: { id: "price_test" }, current_period_end: 1770000000 }],
+		},
+	}) as unknown as Stripe.Subscription;
+
+const event = (
+	id: string,
+	type: Stripe.Event.Type,
+	object: unknown,
+): Stripe.Event => ({ id, type, data: { object } }) as Stripe.Event;
+
+const checkout = (id: string, sub: string) =>
+	event(id, "checkout.session.completed", {
+		mode: "subscription",
+		client_reference_id: "org",
+		subscription: sub,
+	});
+
+const setupStripeTest = (
+	retrieve: (id: string) => Promise<Stripe.Subscription>,
+) => {
+	const { db, sqlite } = createTestDb();
+	const billingDao = createBillingDao(db);
+	const invalidations: string[] = [];
+	const handle = reconcileStripeEvent({
+		billingDao,
+		memberDao: { countByOrg: async () => 2 },
+		plans: {
+			invalidatePlanCache: async (id) => {
+				invalidations.push(id);
 			},
 		},
-	} as unknown as Stripe.Event);
-	assert.deepEqual(events, ["count:org", "upsert:org", "invalidate:org"]);
-});
-
-test("subscription deletion invalidates the plan cache after the update", async () => {
-	const { service, events } = recordingService();
-	await service.handleWebhookEvent({
-		type: "customer.subscription.deleted",
-		data: { object: { customer: "cus_1" } },
-	} as unknown as Stripe.Event);
-	assert.deepEqual(events, ["find:cus_1", "update:org", "invalidate:org"]);
-});
-
-test("subscription updates invalidate the plan cache after the update", async () => {
-	const { service, events } = recordingService();
-	await service.handleWebhookEvent({
-		type: "customer.subscription.updated",
-		data: {
-			object: {
-				customer: "cus_1",
-				id: "sub_1",
-				status: "canceled",
-				items: { data: [] },
+		audit: createAuditService(createAuditDao(db)),
+		stripeSetup: {
+			status: "enabled",
+			context: {
+				priceId: "price_test",
+				webhookSecret: "test",
+				client: { subscriptions: { retrieve } } as unknown as Stripe,
 			},
 		},
-	} as unknown as Stripe.Event);
-	assert.deepEqual(events, ["find:cus_1", "update:org", "invalidate:org"]);
+	});
+	return { handle, billingDao, sqlite, invalidations };
+};
+
+test("out-of-order snapshots reconcile Stripe's current subscription once per event", async () => {
+	const active = subscription("sub_1", "active");
+	let current = active;
+	let reads = 0;
+	const { handle, billingDao, sqlite, invalidations } = setupStripeTest(
+		async () => {
+			reads++;
+			return current;
+		},
+	);
+	const first = checkout("evt_checkout", "sub_1");
+	await handle(first);
+	await handle(first);
+	assert.equal(reads, 1);
+	assert.equal((await billingDao.findByOrg("org")).plan, "pro");
+	current = subscription("sub_1", "canceled");
+	await handle(event("evt_delete", "customer.subscription.deleted", current));
+	await handle(event("evt_old", "customer.subscription.updated", active));
+	await handle(first);
+	assert.equal((await billingDao.findByOrg("org")).plan, "free");
+	assert.equal(
+		(await billingDao.findByOrg("org")).stripeSubscriptionId,
+		"sub_1",
+	);
+	assert.equal(await billingDao.stripeRevision("org"), 3);
+	assert.deepEqual(
+		sqlite.query("SELECT count(*) AS n FROM audit_events").get(),
+		{ n: 2 },
+	);
+	assert.equal(invalidations.length, 5);
+});
+
+test("an earlier checkout cannot replace a newer organization subscription", async () => {
+	const old = subscription("sub_old", "canceled", 1);
+	const fresh = subscription("sub_new", "active", 2);
+	const { handle, billingDao } = setupStripeTest(async (id) =>
+		id === old.id ? old : fresh,
+	);
+	await handle(checkout("evt_new", fresh.id));
+	await handle(checkout("evt_old", old.id));
+	await handle(event("evt_deleted", "customer.subscription.deleted", old));
+	assert.equal(
+		(await billingDao.findByOrg("org")).stripeSubscriptionId,
+		fresh.id,
+	);
+	assert.equal((await billingDao.findByOrg("org")).plan, "pro");
+});
+
+test("legacy subscription arriving ahead of checkout is retried and new checkout metadata resolves directly", async () => {
+	const active = subscription("sub_1", "active");
+	const { handle, billingDao } = setupStripeTest(async () => active);
+	const changed = event("evt_early", "customer.subscription.updated", active);
+	await assert.rejects(
+		handle(changed),
+		(e: unknown) => e instanceof ApiError && e.status === 503,
+	);
+	assert.equal(await billingDao.findStripeEvent(changed.id), undefined);
+	await handle(checkout("evt_checkout", active.id));
+	await handle(changed);
+	assert.equal(await billingDao.stripeRevision("org"), 2);
+	const next = subscription("sub_new", "active", 2);
+	next.metadata.orgId = "new-org";
+	const nextSetup = setupStripeTest(async () => next);
+	await nextSetup.handle(
+		event("evt_metadata", "customer.subscription.updated", next),
+	);
+	assert.equal((await nextSetup.billingDao.findByOrg("new-org")).plan, "pro");
+});
+
+test("concurrent reconciliations cannot overwrite a newer committed Stripe read", async () => {
+	const active = subscription("sub_1", "active");
+	active.metadata.orgId = "org";
+	const canceled = subscription("sub_1", "canceled");
+	let unblock!: () => void;
+	let started!: () => void;
+	const gate = new Promise<void>((resolve) => {
+		unblock = resolve;
+	});
+	const reading = new Promise<void>((resolve) => {
+		started = resolve;
+	});
+	let reads = 0;
+	const { handle, billingDao } = setupStripeTest(async () => {
+		if (++reads === 1) {
+			started();
+			await gate;
+			return active;
+		}
+		return canceled;
+	});
+	const first = event("evt_slow", "customer.subscription.updated", active);
+	const slow = handle(first);
+	await reading;
+	await handle(event("evt_fast", "customer.subscription.updated", active));
+	unblock();
+	await assert.rejects(
+		slow,
+		(e: unknown) => e instanceof ApiError && e.status === 503,
+	);
+	await handle(first);
+	assert.equal((await billingDao.findByOrg("org")).plan, "free");
+	assert.equal(await billingDao.stripeRevision("org"), 2);
 });

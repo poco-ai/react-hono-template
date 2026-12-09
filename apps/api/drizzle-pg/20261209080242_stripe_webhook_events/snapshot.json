@@ -1,0 +1,237 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "9246c12d-d1fb-492d-b17b-9b2ddb1fb975",
+	"prevIds": ["6b4557c0-cf7b-4c44-add6-00657be5962d"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "stripe_webhook_events"],
+			"writes": [
+				"s|tbl|public.stripe_webhook_events",
+				"n|tbl|public.stripe_webhook_events",
+				"e|tbl|public.stripe_webhook_events",
+				"n|rel|public.stripe_webhook_events",
+				"n|type|public.stripe_webhook_events",
+				"n|rel|public.stripe_webhook_events_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"stripe_webhook_events",
+				"stripeWebhookEvents_org_revision_uq"
+			],
+			"writes": [
+				"s|idx|public.stripeWebhookEvents_org_revision_uq",
+				"n|idx|public.stripeWebhookEvents_org_revision_uq",
+				"e|idx|public.stripeWebhookEvents_org_revision_uq",
+				"n|rel|public.stripeWebhookEvents_org_revision_uq"
+			],
+			"reads": [
+				"n|tbl|public.stripe_webhook_events",
+				"n|sch|public",
+				"n|col|public.stripe_webhook_events.org_id",
+				"n|col|public.stripe_webhook_events.revision"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"stripe_webhook_events",
+				"stripeWebhookEvents_subscription_idx"
+			],
+			"writes": [
+				"s|idx|public.stripeWebhookEvents_subscription_idx",
+				"n|idx|public.stripeWebhookEvents_subscription_idx",
+				"e|idx|public.stripeWebhookEvents_subscription_idx",
+				"n|rel|public.stripeWebhookEvents_subscription_idx"
+			],
+			"reads": [
+				"n|tbl|public.stripe_webhook_events",
+				"n|sch|public",
+				"n|col|public.stripe_webhook_events.subscription_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "stripe_webhook_events"],
+			"writes": [
+				"s|fk|public.stripe_webhook_events.stripe_webhook_events_org_id_organization_id_fkey",
+				"n|fk|public.stripe_webhook_events.stripe_webhook_events_org_id_organization_id_fkey",
+				"e|fk|public.stripe_webhook_events.stripe_webhook_events_org_id_organization_id_fkey",
+				"n|con|public.stripe_webhook_events.stripe_webhook_events_org_id_organization_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.stripe_webhook_events",
+				"n|sch|public",
+				"n|tbl|public.organization",
+				"n|sch|public",
+				"n|col|public.stripe_webhook_events.org_id",
+				"n|col|public.organization.id",
+				"e|uniqueness|public.organization.id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "stripe_webhook_events",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "stripe_webhook_events",
+				"name": "event_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "stripe_webhook_events",
+				"name": "org_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "stripe_webhook_events",
+				"name": "subscription_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "stripe_webhook_events",
+				"name": "revision",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "stripe_webhook_events",
+				"name": "stripeWebhookEvents_org_revision_uq",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "org_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "revision",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": true,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "stripe_webhook_events",
+				"name": "stripeWebhookEvents_subscription_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "subscription_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "stripe_webhook_events",
+				"name": "stripe_webhook_events_org_id_organization_id_fkey",
+				"nameExplicit": false,
+				"columns": ["org_id"],
+				"schemaTo": "public",
+				"tableTo": "organization",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "stripe_webhook_events",
+				"name": "stripe_webhook_events_pkey",
+				"columns": ["event_id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		}
+	]
+}

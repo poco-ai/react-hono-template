@@ -1,5 +1,8 @@
-import { and, eq, sql } from "drizzle-orm";
-import type { AuditEventInsert } from "../../../core/dao/audit.dao";
+import { and, eq, type SQL, sql } from "drizzle-orm";
+import {
+	type AuditEventInsert,
+	auditInsertWhenStatement,
+} from "../../../core/dao/audit.dao";
 import { sqlNow } from "../../../core/lib/sql-dialect";
 import { runBatch } from "../../../db/run-batch";
 import {
@@ -83,8 +86,7 @@ export type LedgerInsert = {
 	periodKey: string | null;
 };
 
-export type ReservationInsert = {
-	id: string;
+type ReservationInsert = {
 	orgId: string;
 	meter: string;
 	periodKey: string;
@@ -95,6 +97,24 @@ export type ReservationInsert = {
 	actorId: string | null;
 	dimensions: Record<string, unknown> | null;
 };
+
+const lockCreditBalance = (tx: Database, orgId: string) =>
+	tx
+		.insert(creditBalances)
+		.values({ orgId })
+		.onConflictDoUpdate({
+			target: creditBalances.orgId,
+			set: { reserved: sql`${creditBalances.reserved}` },
+		});
+
+const insertLedgerWhen = (tx: Database, row: LedgerInsert, condition: SQL) =>
+	tx.insert(usageLedger).select(sql`
+		SELECT ${row.id}, ${row.orgId}, ${row.meter}, ${row.quantity}, ${row.creditsDelta},
+			${row.actorType}, ${row.actorId}, ${row.sourceType}, ${row.sourceId},
+			${row.dimensions ? JSON.stringify(row.dimensions) : null}, ${row.idempotencyKey},
+			${row.periodKey}, ${sqlNow()}
+		WHERE ${condition}
+	`);
 
 export const createQuotaDao = (db: Database) => {
 	const findReservationByKey = async (
@@ -237,13 +257,6 @@ export const createQuotaDao = (db: Database) => {
 			return row ?? null;
 		},
 
-		ensureCreditBalance: async (orgId: string): Promise<void> => {
-			await db
-				.insert(creditBalances)
-				.values({ orgId, balance: 0, reserved: 0 })
-				.onConflictDoNothing();
-		},
-
 		readCreditBalance: async (
 			orgId: string,
 		): Promise<CreditBalanceRow | null> => {
@@ -258,169 +271,100 @@ export const createQuotaDao = (db: Database) => {
 			return row ?? null;
 		},
 
-		tryAddMeterReserved: async (
-			orgId: string,
-			meter: string,
-			periodKey: string,
-			amount: number,
-		): Promise<boolean> => {
-			if (amount <= 0) return true;
-			const rows = await db
-				.update(usageBalances)
-				.set({
-					reserved: sql`${usageBalances.reserved} + ${amount}`,
-				})
-				.where(
-					and(
-						eq(usageBalances.orgId, orgId),
-						eq(usageBalances.meter, meter),
-						eq(usageBalances.periodKey, periodKey),
-						sql`(${usageBalances.granted} < 0 OR ${usageBalances.consumed} + ${usageBalances.reserved} + ${amount} <= ${usageBalances.granted})`,
-					),
-				)
-				.returning({ orgId: usageBalances.orgId });
-			return rows.length > 0;
-		},
-
-		releaseMeterReserved: async (
-			orgId: string,
-			meter: string,
-			periodKey: string,
-			amount: number,
-		): Promise<void> => {
-			if (amount <= 0) return;
-			await db
-				.update(usageBalances)
-				.set({ reserved: sql`${usageBalances.reserved} - ${amount}` })
-				.where(
-					and(
-						eq(usageBalances.orgId, orgId),
-						eq(usageBalances.meter, meter),
-						eq(usageBalances.periodKey, periodKey),
-						sql`${usageBalances.reserved} >= ${amount}`,
-					),
-				);
-		},
-
-		tryAddCreditReserved: async (
-			orgId: string,
-			amount: number,
-		): Promise<boolean> => {
-			if (amount <= 0) return true;
-			const rows = await db
-				.update(creditBalances)
-				.set({ reserved: sql`${creditBalances.reserved} + ${amount}` })
-				.where(
-					and(
-						eq(creditBalances.orgId, orgId),
-						sql`${creditBalances.balance} - ${creditBalances.reserved} >= ${amount}`,
-					),
-				)
-				.returning({ orgId: creditBalances.orgId });
-			return rows.length > 0;
-		},
-
-		releaseCreditReserved: async (
-			orgId: string,
-			amount: number,
-		): Promise<void> => {
-			if (amount <= 0) return;
-			await db
-				.update(creditBalances)
-				.set({ reserved: sql`${creditBalances.reserved} - ${amount}` })
-				.where(
-					and(
-						eq(creditBalances.orgId, orgId),
-						sql`${creditBalances.reserved} >= ${amount}`,
-					),
-				);
-		},
-
-		tryConsumeCredits: async (
-			orgId: string,
-			amount: number,
-		): Promise<boolean> => {
-			if (amount <= 0) return true;
-			const rows = await db
-				.update(creditBalances)
-				.set({
-					balance: sql`${creditBalances.balance} - ${amount}`,
-					updatedAt: new Date(),
-				})
-				.where(
-					and(
-						eq(creditBalances.orgId, orgId),
-						sql`${creditBalances.balance} - ${creditBalances.reserved} >= ${amount}`,
-					),
-				)
-				.returning({ orgId: creditBalances.orgId });
-			return rows.length > 0;
-		},
-
-		addCredits: async (orgId: string, amount: number): Promise<void> => {
-			if (amount === 0) return;
-			await db
-				.update(creditBalances)
-				.set({
-					balance: sql`${creditBalances.balance} + ${amount}`,
-					updatedAt: new Date(),
-				})
-				.where(eq(creditBalances.orgId, orgId));
-		},
-
-		/**
-		 * Applies a signed credit change when the result stays at or above the
-		 * reserved amount. Returns false when the balance would go too low.
-		 */
-		tryAdjustCredits: async (
-			orgId: string,
-			amount: number,
-		): Promise<boolean> => {
-			const rows = await db
-				.update(creditBalances)
-				.set({
-					balance: sql`${creditBalances.balance} + ${amount}`,
-					updatedAt: new Date(),
-				})
-				.where(
-					and(
-						eq(creditBalances.orgId, orgId),
-						sql`${creditBalances.balance} + ${amount} >= ${creditBalances.reserved}`,
-					),
-				)
-				.returning({ orgId: creditBalances.orgId });
-			return rows.length > 0;
-		},
-
 		findReservationByKey,
 		findReservationById,
 
-		insertReservation: async (row: ReservationInsert): Promise<void> => {
-			await db.insert(quotaReservations).values({
-				...row,
-				status: "held",
-			});
+		/**
+		 * Serialize reservations on the organization's credit balance. PostgreSQL
+		 * holds the write lock until commit; D1 serializes the entire batch. The
+		 * random reservation id gates both increments when the insert wins.
+		 */
+		reserve: async (
+			row: ReservationInsert,
+		): Promise<QuotaReservationRow | null> => {
+			const id = crypto.randomUUID();
+			const meterKey = and(
+				eq(usageBalances.orgId, row.orgId),
+				eq(usageBalances.meter, row.meter),
+				eq(usageBalances.periodKey, row.periodKey),
+			);
+			const creditKey = eq(creditBalances.orgId, row.orgId);
+			const inserted = sql`EXISTS (SELECT 1 FROM quota_reservations WHERE id = ${id})`;
+			const meterRoom =
+				row.meterHeld === 0
+					? sql`1 = 1`
+					: sql`EXISTS (
+				SELECT 1 FROM usage_balances WHERE ${meterKey}
+				AND (granted < 0 OR granted - consumed - reserved >= ${row.meterHeld})
+			)`;
+			await runBatch(db, (tx) => [
+				lockCreditBalance(tx, row.orgId),
+				tx
+					.insert(quotaReservations)
+					.select(sql`
+					SELECT ${id}, ${row.orgId}, ${row.meter}, ${row.periodKey},
+						${row.estimated}, NULL, ${row.meterHeld}, ${row.creditsHeld},
+						'held', ${row.idempotencyKey}, NULL, ${row.actorId},
+						${row.dimensions ? JSON.stringify(row.dimensions) : null}, ${sqlNow()}, ${sqlNow()}
+					FROM credit_balances
+					WHERE ${creditKey} AND balance - reserved >= ${row.creditsHeld} AND ${meterRoom}
+				`)
+					.onConflictDoNothing({
+						target: [quotaReservations.orgId, quotaReservations.idempotencyKey],
+					}),
+				tx
+					.update(creditBalances)
+					.set({
+						reserved: sql`${creditBalances.reserved} + ${row.creditsHeld}`,
+					})
+					.where(and(creditKey, inserted)),
+				...(row.meterHeld > 0
+					? [
+							tx
+								.update(usageBalances)
+								.set({
+									reserved: sql`${usageBalances.reserved} + ${row.meterHeld}`,
+								})
+								.where(and(meterKey, inserted)),
+						]
+					: []),
+			]);
+			return findReservationByKey(row.orgId, row.idempotencyKey);
 		},
 
-		findLedger: async (
-			orgId: string,
-			idempotencyKey: string,
+		applyCreditChange: async (
+			change: Omit<LedgerInsert, "id">,
+			audit?: AuditEventInsert,
 		): Promise<boolean> => {
-			const [row] = await db
+			const row = { ...change, id: crypto.randomUUID() };
+			const creditKey = eq(creditBalances.orgId, row.orgId);
+			const available = sql`EXISTS (SELECT 1 FROM credit_balances WHERE ${creditKey}
+				AND balance - reserved + ${row.creditsDelta} >= 0)`;
+			const inserted = sql`EXISTS (SELECT 1 FROM usage_ledger WHERE id = ${row.id})`;
+			await runBatch(db, (tx) => [
+				lockCreditBalance(tx, row.orgId),
+				insertLedgerWhen(tx, row, available).onConflictDoNothing({
+					target: [usageLedger.orgId, usageLedger.idempotencyKey],
+				}),
+				tx
+					.update(creditBalances)
+					.set({
+						balance: sql`${creditBalances.balance} + ${row.creditsDelta}`,
+					})
+					.where(and(creditKey, inserted)),
+				...(audit ? [auditInsertWhenStatement(tx, audit, inserted)] : []),
+			]);
+			const [applied] = await db
 				.select({ id: usageLedger.id })
 				.from(usageLedger)
 				.where(
 					and(
-						eq(usageLedger.orgId, orgId),
-						eq(usageLedger.idempotencyKey, idempotencyKey),
+						eq(usageLedger.orgId, row.orgId),
+						eq(usageLedger.idempotencyKey, row.idempotencyKey),
 					),
 				)
 				.limit(1);
-			return Boolean(row);
-		},
-
-		insertLedger: async (row: LedgerInsert): Promise<void> => {
-			await db.insert(usageLedger).values(row);
+			return Boolean(applied);
 		},
 
 		/**
@@ -457,21 +401,6 @@ export const createQuotaDao = (db: Database) => {
 						),
 					),
 				tx
-					.update(usageBalances)
-					.set({
-						reserved: sql`${usageBalances.reserved} - ${input.meterHeld}`,
-						consumed: sql`${usageBalances.consumed} + ${input.meterUsed}`,
-					})
-					.where(
-						and(
-							eq(usageBalances.orgId, input.orgId),
-							eq(usageBalances.meter, input.meter),
-							eq(usageBalances.periodKey, input.periodKey),
-							sql`${usageBalances.reserved} >= ${input.meterHeld}`,
-							tokenMatches(input.reservationId, token),
-						),
-					),
-				tx
 					.update(creditBalances)
 					.set({
 						reserved: sql`${creditBalances.reserved} - ${input.creditsHeld}`,
@@ -486,16 +415,26 @@ export const createQuotaDao = (db: Database) => {
 							tokenMatches(input.reservationId, token),
 						),
 					),
-				tx.insert(usageLedger).select(sql`
-					SELECT ${input.ledger.id}, ${input.ledger.orgId}, ${input.ledger.meter},
-						${input.ledger.quantity}, ${input.ledger.creditsDelta},
-						${input.ledger.actorType}, ${input.ledger.actorId},
-						${input.ledger.sourceType}, ${input.ledger.sourceId},
-						${input.ledger.dimensions ? JSON.stringify(input.ledger.dimensions) : null},
-						${input.ledger.idempotencyKey}, ${input.ledger.periodKey},
-						${sqlNow()}
-					WHERE ${tokenMatches(input.reservationId, token)}
-				`),
+				tx
+					.update(usageBalances)
+					.set({
+						reserved: sql`${usageBalances.reserved} - ${input.meterHeld}`,
+						consumed: sql`${usageBalances.consumed} + ${input.meterUsed}`,
+					})
+					.where(
+						and(
+							eq(usageBalances.orgId, input.orgId),
+							eq(usageBalances.meter, input.meter),
+							eq(usageBalances.periodKey, input.periodKey),
+							sql`${usageBalances.reserved} >= ${input.meterHeld}`,
+							tokenMatches(input.reservationId, token),
+						),
+					),
+				insertLedgerWhen(
+					tx,
+					input.ledger,
+					tokenMatches(input.reservationId, token),
+				),
 			]);
 			const row = await findReservationById(input.reservationId);
 			return row?.settleToken === token;

@@ -267,6 +267,137 @@ test("concurrent authorizations cannot reserve more than the included amount", a
 	assert.ok(row.consumed >= 0);
 });
 
+test("concurrent and sequential replays return the same reservation even at the cap", async () => {
+	const { quota, sqlite } = setup();
+	const request = {
+		orgId: "exact",
+		meter: "ai.tokens",
+		quantity: PLANS.free.aiMonthlyTokens,
+		idempotencyKey: "exact-key",
+	} as const;
+	const [first, concurrent] = await Promise.all([
+		quota.authorize(request),
+		quota.authorize(request),
+	]);
+	assert.equal(concurrent.id, first.id);
+	assert.equal((await quota.authorize(request)).id, first.id);
+	assert.equal(balance(sqlite, "exact")?.reserved, request.quantity);
+	await quota.settle({ ...request, actualQuantity: request.quantity });
+	assert.equal((await quota.authorize(request)).status, "settled");
+	assert.equal(balance(sqlite, "exact")?.reserved, 0);
+});
+
+test("concurrent hybrid requests can use credits for the remaining amount", async () => {
+	const { quota, db, sqlite } = setup();
+	const orgId = "concurrent-hybrid";
+	await quota.setPolicy({
+		orgId,
+		meter: "ai.tokens",
+		policy: { mode: "hybrid", included: 100, creditRate: 10 },
+		actor: { actorType: "system" },
+	});
+	await quota.adjustCredits({
+		orgId,
+		amount: 5,
+		reason: "test",
+		idempotencyKey: "seed-hybrid",
+		actor: { actorType: "system" },
+	});
+	await Promise.all(
+		["a", "b"].map((idempotencyKey) =>
+			quota.authorize({
+				orgId,
+				meter: "ai.tokens",
+				quantity: 60,
+				idempotencyKey,
+			}),
+		),
+	);
+	assert.equal(balance(sqlite, orgId)?.reserved, 100);
+	assert.equal(
+		(await createQuotaDao(db).readCreditBalance(orgId))?.reserved,
+		2,
+	);
+});
+
+test("replayed credit adjustments and gauge refunds post one balance change and one audit per adjustment", async () => {
+	const { quota, db, sqlite } = setup();
+	const orgId = "concurrent-credit";
+	const grant = {
+		orgId,
+		amount: 10,
+		reason: "grant",
+		idempotencyKey: "grant",
+		actor: { actorType: "system" as const },
+	};
+	await Promise.all([quota.adjustCredits(grant), quota.adjustCredits(grant)]);
+	await quota.setPolicy({
+		orgId,
+		meter: "storage.bytes",
+		policy: { mode: "pooled", included: 0, creditRate: 10 },
+		actor: { actorType: "system" },
+	});
+	const refund = {
+		orgId,
+		previousBytes: 20,
+		nextBytes: 10,
+		sourceId: "one-object",
+	};
+	await Promise.all([
+		quota.reconcileGauge(refund),
+		quota.reconcileGauge(refund),
+	]);
+	assert.equal(
+		(await createQuotaDao(db).readCreditBalance(orgId))?.balance,
+		11,
+	);
+	assert.deepEqual(
+		sqlite
+			.query(
+				"SELECT count(*) AS n FROM audit_events WHERE action = 'quota.adjusted'",
+			)
+			.get(),
+		{ n: 1 },
+	);
+	assert.deepEqual(
+		sqlite
+			.query(
+				"SELECT count(*) AS n FROM usage_ledger WHERE source_type = 'gauge_refund'",
+			)
+			.get(),
+		{ n: 1 },
+	);
+});
+
+test("a failed combined meter and credit reservation leaves both balances untouched", async () => {
+	const { quota, db, sqlite } = setup();
+	await quota.authorize({
+		orgId: "hybrid",
+		meter: "ai.tokens",
+		quantity: 0,
+		idempotencyKey: "seed",
+	});
+	const dao = createQuotaDao(db);
+	const result = await dao.reserve({
+		orgId: "hybrid",
+		meter: "ai.tokens",
+		periodKey: PERIOD,
+		estimated: 2,
+		meterHeld: 1,
+		creditsHeld: 1,
+		idempotencyKey: "unfunded",
+		actorId: null,
+		dimensions: null,
+	});
+	assert.equal(result, null);
+	assert.equal(balance(sqlite, "hybrid")?.reserved, 0);
+	assert.deepEqual(await dao.readCreditBalance("hybrid"), {
+		balance: 0,
+		reserved: 0,
+	});
+	assert.equal(await dao.findReservationByKey("hybrid", "unfunded"), null);
+});
+
 test("audit redacts secrets and does not keep prompt or key material", async () => {
 	const { audit } = setup();
 	await audit.record({

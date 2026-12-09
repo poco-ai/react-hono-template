@@ -1,5 +1,4 @@
 import { ApiError, ApiErrorCode, PLANS } from "@workspace/shared";
-import type Stripe from "stripe";
 import type { MemberDao } from "../../../core/dao/member.dao";
 import type { AuditService } from "../../../core/services/audit.service";
 import type { PlanService } from "../../../core/services/plan.service";
@@ -19,20 +18,7 @@ import {
 } from "../lib/stripe";
 import type { QuotaService } from "./quota.service";
 import type { StorageUsageService } from "./storage-usage.service";
-
-const subscriptionPlanFor = (status: string) =>
-	status === "active" || status === "trialing" || status === "past_due"
-		? ("pro" as const)
-		: ("free" as const);
-
-const customerIdOf = (
-	customer: string | Stripe.Customer | Stripe.DeletedCustomer | null,
-): string | null => {
-	if (typeof customer === "string") {
-		return customer;
-	}
-	return customer?.id ?? null;
-};
+import { reconcileStripeEvent } from "./stripe-subscriptions";
 
 export const createBillingService = ({
 	billingDao,
@@ -55,7 +41,7 @@ export const createBillingService = ({
 	plans: PlanService;
 	storageUsage?: Pick<StorageUsageService, "getOrgUsage">;
 	quota?: Pick<QuotaService, "overview">;
-	audit?: Pick<AuditService, "record">;
+	audit?: Pick<AuditService, "prepare" | "record">;
 }) => {
 	const afterPlanChange = async (
 		orgId: string,
@@ -146,6 +132,7 @@ export const createBillingService = ({
 					line_items: [{ price: stripe.priceId, quantity: 1 }],
 					customer_email: ownerEmail ?? undefined,
 					client_reference_id: orgId,
+					subscription_data: { metadata: { orgId } },
 					success_url: `${origin}/orgs/${orgId}/settings/billing?checkout=success`,
 					cancel_url: `${origin}/orgs/${orgId}/settings/billing?checkout=canceled`,
 				});
@@ -200,69 +187,13 @@ export const createBillingService = ({
 			return { url: null };
 		},
 
-		handleWebhookEvent: async (event: Stripe.Event): Promise<void> => {
-			if (event.type === "checkout.session.completed") {
-				const session = event.data.object;
-				const orgId = session.client_reference_id;
-				if (!orgId) {
-					return;
-				}
-				const previousPlan =
-					(await billingDao.findByOrg?.(orgId))?.plan ?? "free";
-				const seats = await memberDao.countByOrg(orgId);
-				await billingDao.upsert(orgId, {
-					plan: "pro",
-					status: "active",
-					stripeCustomerId: customerIdOf(session.customer),
-					stripeSubscriptionId:
-						typeof session.subscription === "string"
-							? session.subscription
-							: (session.subscription?.id ?? null),
-					seats,
-				});
-				await afterPlanChange(orgId, previousPlan, "pro", {
-					actorType: "system",
-				});
-				return;
-			}
-			if (
-				event.type === "customer.subscription.updated" ||
-				event.type === "customer.subscription.deleted"
-			) {
-				const subscriptionObject = event.data.object;
-				const customerId = customerIdOf(subscriptionObject.customer);
-				if (!customerId) {
-					return;
-				}
-				const row = await billingDao.findByStripeCustomer(customerId);
-				if (!row) {
-					return;
-				}
-				if (event.type === "customer.subscription.deleted") {
-					await billingDao.update(row.orgId, {
-						plan: "free",
-						status: "canceled",
-						stripeSubscriptionId: null,
-						currentPeriodEnd: null,
-					});
-					await afterPlanChange(row.orgId, row.plan, "free", {
-						actorType: "system",
-					});
-					return;
-				}
-				const periodEnd = subscriptionObject.items.data[0]?.current_period_end;
-				const nextPlan = subscriptionPlanFor(subscriptionObject.status);
-				await billingDao.update(row.orgId, {
-					plan: nextPlan,
-					status: subscriptionObject.status,
-					stripeSubscriptionId: subscriptionObject.id,
-					currentPeriodEnd: periodEnd ? new Date(periodEnd * 1000) : null,
-				});
-				await afterPlanChange(row.orgId, row.plan, nextPlan, {
-					actorType: "system",
-				});
-			}
-		},
+		handleWebhookEvent: reconcileStripeEvent({
+			billingDao,
+			memberDao,
+			stripeSetup,
+			plans,
+			audit,
+		}),
 	};
 };
 

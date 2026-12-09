@@ -38,19 +38,16 @@ export const createTestDb = (): TestDb => {
 	migrate(client, { migrationsFolder: MIGRATIONS_FOLDER });
 
 	const batches: unknown[][] = [];
-	// Drizzle's bun-sqlite driver (1.0 RC) has no batch(); DAO contracts are
-	// written for D1 batches, so run the statements sequentially. A local
-	// transaction cannot model D1's cross-request serialization (two concurrent
-	// toggles), so tests assert the resulting invariants instead. Statements are
-	// recorded for fan-out chunking asserts.
+	// Use the synchronous driver inside one SQLite transaction so a later
+	// constraint failure rolls back the earlier statements just as in D1.
 	const db = Object.assign(client, {
-		batch: async (statements: unknown[]) => {
-			const results: unknown[] = [];
-			for (const statement of statements) {
-				results.push(await statement);
-			}
+		batch: async (
+			statements: { prepare(): { execute(): { sync(): unknown } } }[],
+		) => {
 			batches.push(statements);
-			return results;
+			return client.transaction(() =>
+				statements.map((statement) => statement.prepare().execute().sync()),
+			);
 		},
 	}) as unknown as AppDatabase;
 

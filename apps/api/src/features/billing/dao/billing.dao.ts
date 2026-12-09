@@ -1,6 +1,13 @@
 import { isPlanName } from "@workspace/shared";
-import { eq } from "drizzle-orm";
-import { subscriptions } from "../../../db/schema";
+import { desc, eq } from "drizzle-orm";
+import type { AuditEventInsert } from "../../../core/dao/audit.dao";
+import { isUniqueConstraintViolation } from "../../../core/lib/db-errors";
+import { runBatch } from "../../../db/run-batch";
+import {
+	auditEvents,
+	stripeWebhookEvents,
+	subscriptions,
+} from "../../../db/schema";
 import type { Database } from "../../../db/types";
 import type {
 	SubscriptionDto,
@@ -35,6 +42,23 @@ const freeDefault = (orgId: string): SubscriptionDto => ({
 	updatedAt: new Date(0).toISOString(),
 });
 
+const upsertSubscription = (
+	db: Database,
+	orgId: string,
+	patch: SubscriptionPatch,
+) => {
+	const values = Object.fromEntries(
+		Object.entries(patch).filter(([, value]) => value !== undefined),
+	);
+	return db
+		.insert(subscriptions)
+		.values({ orgId, ...values })
+		.onConflictDoUpdate({
+			target: subscriptions.orgId,
+			set: { ...values, updatedAt: new Date() },
+		});
+};
+
 export const createBillingDao = (db: Database) => ({
 	/**
 	 * Inserts or updates the subscription row in a single statement — the
@@ -45,17 +69,7 @@ export const createBillingDao = (db: Database) => ({
 		orgId: string,
 		patch: SubscriptionPatch,
 	): Promise<SubscriptionDto> => {
-		const patchEntries = Object.fromEntries(
-			Object.entries(patch).filter(([, value]) => value !== undefined),
-		);
-		const [row] = await db
-			.insert(subscriptions)
-			.values({ orgId, ...patchEntries })
-			.onConflictDoUpdate({
-				target: subscriptions.orgId,
-				set: { ...patchEntries, updatedAt: new Date() },
-			})
-			.returning();
+		const [row] = await upsertSubscription(db, orgId, patch).returning();
 		return toDto(row);
 	},
 
@@ -79,27 +93,52 @@ export const createBillingDao = (db: Database) => ({
 		return row ? toDto(row) : null;
 	},
 
-	update: async (
-		orgId: string,
-		patch: SubscriptionPatch,
-	): Promise<SubscriptionDto | null> => {
-		const patchEntries = Object.fromEntries(
-			Object.entries(patch).filter(([, value]) => value !== undefined),
-		);
-		if (Object.keys(patchEntries).length === 0) {
-			const [current] = await db
-				.select()
-				.from(subscriptions)
-				.where(eq(subscriptions.orgId, orgId))
-				.limit(1);
-			return current ? toDto(current) : null;
-		}
+	findStripeEvent: async (id: string) => {
 		const [row] = await db
-			.update(subscriptions)
-			.set(patchEntries)
-			.where(eq(subscriptions.orgId, orgId))
-			.returning();
-		return row ? toDto(row) : null;
+			.select({ orgId: stripeWebhookEvents.orgId })
+			.from(stripeWebhookEvents)
+			.where(eq(stripeWebhookEvents.eventId, id))
+			.limit(1);
+		return row;
+	},
+
+	findStripeEventOrg: async (subscriptionId: string) => {
+		const [row] = await db
+			.select({ orgId: stripeWebhookEvents.orgId })
+			.from(stripeWebhookEvents)
+			.where(eq(stripeWebhookEvents.subscriptionId, subscriptionId))
+			.limit(1);
+		return row?.orgId;
+	},
+
+	stripeRevision: async (orgId: string) => {
+		const [row] = await db
+			.select({ revision: stripeWebhookEvents.revision })
+			.from(stripeWebhookEvents)
+			.where(eq(stripeWebhookEvents.orgId, orgId))
+			.orderBy(desc(stripeWebhookEvents.revision))
+			.limit(1);
+		return row?.revision ?? 0;
+	},
+
+	// The unique (org, revision) guards the Stripe snapshot against any other
+	// reconciliation that committed while our HTTP request was in flight.
+	applyStripeEvent: async (
+		event: typeof stripeWebhookEvents.$inferInsert,
+		patch?: SubscriptionPatch,
+		audit?: AuditEventInsert,
+	) => {
+		try {
+			await runBatch(db, (tx) => [
+				tx.insert(stripeWebhookEvents).values(event),
+				...(patch ? [upsertSubscription(tx, event.orgId, patch)] : []),
+				...(audit ? [tx.insert(auditEvents).values(audit)] : []),
+			]);
+		} catch (error) {
+			if (!isUniqueConstraintViolation(error)) throw error;
+			return false;
+		}
+		return true;
 	},
 });
 

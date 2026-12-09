@@ -1,5 +1,4 @@
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
-import type { BatchItem } from "drizzle-orm/batch";
 import { sqlNow } from "../../../core/lib/sql-dialect";
 import { runBatch } from "../../../db/run-batch";
 import { commentReactions } from "../../../db/schema";
@@ -50,19 +49,16 @@ const toggleOnSqlite = async (
 	where: SQL | undefined,
 	row: CommentReactionRow,
 ) => {
-	const results = await runBatch(
-		db,
-		(tx) =>
-			[
-				tx.delete(commentReactions).where(where),
-				tx.insert(commentReactions).select(
-					sql`SELECT ${row.commentId}, ${row.userId}, ${row.emoji},
-						${sqlNow()}
-						WHERE (SELECT changes()) = 0`,
-				),
-			] as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]],
-	);
-	const inserted = results[1] as unknown[];
+	const [, inserted] = await runBatch(db, (tx) => [
+		tx.delete(commentReactions).where(where),
+		tx
+			.insert(commentReactions)
+			.select(
+				sql`SELECT ${row.commentId}, ${row.userId}, ${row.emoji}, ${sqlNow()}
+				WHERE (SELECT changes()) = 0`,
+			)
+			.returning({ commentId: commentReactions.commentId }),
+	]);
 	return inserted.length > 0;
 };
 
