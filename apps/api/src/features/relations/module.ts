@@ -17,9 +17,9 @@ export const relationsModule = {
 	register: (ctx) => {
 		const relationService = createRelationService({
 			relationDao: ctx.daos.relationDao,
-			issueDao: ctx.features.get<IssuesContribution>("issues").daos.issueDao,
+			issueDao: ctx.features.daos<IssuesContribution>("issues").issueDao,
 			projectDao:
-				ctx.features.get<ProjectsContribution>("projects").daos.projectDao,
+				ctx.features.daos<ProjectsContribution>("projects").projectDao,
 			webhooks:
 				ctx.features.find<WebhooksFeaturePort>("webhooks")?.services
 					.webhookDeliveryService,

@@ -228,3 +228,31 @@ test("a trimmed module list composes without the removed features", () => {
 		"function",
 	);
 });
+
+test("compose rejects ambiguous exports and premature service lookups", () => {
+	const { db } = createTestDb();
+	const platform = { db, cache: memoryCache(), billingMockEnabled: false };
+	const first = { id: "first", register: () => ({ services: { shared: 1 } }) };
+	assert.throws(
+		() => composeModules(platform, [first, first]),
+		/duplicate feature "first"/,
+	);
+	assert.throws(
+		() => composeModules(platform, [first, { ...first, id: "second" }]),
+		/services.shared exported by both first and second/,
+	);
+	assert.throws(
+		() =>
+			composeModules(platform, [
+				{
+					id: "consumer",
+					register: (ctx) => {
+						ctx.features.find("first");
+						return {};
+					},
+				},
+				first,
+			]),
+		/"first" must register/,
+	);
+});

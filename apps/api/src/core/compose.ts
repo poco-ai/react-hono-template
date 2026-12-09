@@ -154,6 +154,8 @@ export type CoreServices = CoreContextServices & {
 };
 
 export type FeatureLookup = {
+	/** DAO factories finish before services, independently of manifest order. */
+	daos<T extends { daos: object }>(id: string): T["daos"];
 	/** Typed accessor for another feature's registration (daos + services). */
 	get<T>(id: string): T;
 	/** `get` for optional (soft) dependencies: undefined when trimmed. */
@@ -370,26 +372,56 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 	};
 
 	// Phase A: DAOs.
-	const registrations = new Map<string, Registration>();
+	const daosByFeature = new Map<string, object>();
 	const daoBundle: Record<string, unknown> = { ...coreDaos };
+	const owners = new Map<string, string>();
+	const mergeExports = (
+		target: Record<string, unknown>,
+		kind: string,
+		feature: string,
+		values?: object,
+	) => {
+		for (const [key, value] of Object.entries(values ?? {})) {
+			const name = `${kind}.${key}`;
+			if (
+				Object.hasOwn(target, key) ||
+				(kind === "services" && key === "cleanupService")
+			) {
+				throw new Error(
+					`[compose] ${name} exported by both ${owners.get(name) ?? "core"} and ${feature}`,
+				);
+			}
+			target[key] = value;
+			owners.set(name, feature);
+		}
+	};
 	for (const module of modules) {
+		if (daosByFeature.has(module.id))
+			throw new Error(`[compose] duplicate feature "${module.id}"`);
 		const daos = module.createDaos?.({ db }) ?? {};
-		registrations.set(module.id, { daos });
-		Object.assign(daoBundle, daos);
+		daosByFeature.set(module.id, daos);
+		mergeExports(daoBundle, "daos", module.id, daos);
 	}
 
-	// Phase B: services and contributions, in manifest order.
+	// Only completed registrations are visible to service consumers.
+	const registrations = new Map<string, Registration>();
+	const lookup = (id: string) => {
+		const result = registrations.get(id);
+		if (!result && daosByFeature.has(id)) {
+			throw new Error(
+				`[compose] feature "${id}" must register before its service consumers`,
+			);
+		}
+		return result;
+	};
+	const missing = (id: string): never => {
+		throw new Error(`[compose] feature "${id}" is not enabled`);
+	};
 	const quotaUsageSinks: QuotaUsageSink[] = [];
 	const features: FeatureLookup = {
-		get: (id: string) => {
-			const registration = registrations.get(id);
-			if (!registration) {
-				throw new Error(`[compose] feature "${id}" is not enabled`);
-			}
-			return registration as never;
-		},
-		find: <T>(id: string): T | undefined =>
-			registrations.get(id) as T | undefined,
+		daos: (id) => (daosByFeature.get(id) ?? missing(id)) as never,
+		get: (id) => (lookup(id) ?? missing(id)) as never,
+		find: <T>(id: string) => lookup(id) as T | undefined,
 	};
 	const context = {
 		db,
@@ -426,13 +458,13 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 	const extras: Record<string, unknown> = {};
 
 	for (const module of modules) {
-		const registration = registrations.get(module.id);
-		if (!registration) {
+		const daos = daosByFeature.get(module.id);
+		if (!daos) {
 			throw new Error(`[compose] module "${module.id}" missing phase A entry`);
 		}
 		const contribution = module.register?.(context as never) ?? {};
-		Object.assign(registration, contribution);
-		Object.assign(services, contribution.services);
+		registrations.set(module.id, { ...contribution, daos });
+		mergeExports(services, "services", module.id, contribution.services);
 		if (contribution.routes) routes.push(...contribution.routes);
 		if (contribution.cleanupHandlers)
 			cleanupHandlers.push(...contribution.cleanupHandlers);
@@ -446,7 +478,7 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 			freezeWriteExempt.push(...contribution.freezeWriteExempt);
 		if (contribution.quotaUsageSinks)
 			quotaUsageSinks.push(...contribution.quotaUsageSinks);
-		Object.assign(extras, contribution.extras);
+		mergeExports(extras, "extras", module.id, contribution.extras);
 	}
 
 	// Cleanup folds the contributed handlers; it lands in the job list as

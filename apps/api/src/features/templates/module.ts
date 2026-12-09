@@ -18,10 +18,9 @@ export const templatesModule = {
 		const issueTemplateService = createIssueTemplateService({
 			templateDao: ctx.daos.issueTemplateDao,
 			projectDao:
-				ctx.features.get<ProjectsContribution>("projects").daos.projectDao,
-			statusDao:
-				ctx.features.get<StatusesContribution>("statuses").daos.statusDao,
-			labelDao: ctx.features.get<LabelsContribution>("labels").daos.labelDao,
+				ctx.features.daos<ProjectsContribution>("projects").projectDao,
+			statusDao: ctx.features.daos<StatusesContribution>("statuses").statusDao,
+			labelDao: ctx.features.daos<LabelsContribution>("labels").labelDao,
 		});
 		return {
 			services: { issueTemplateService },

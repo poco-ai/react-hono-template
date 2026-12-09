@@ -36,10 +36,10 @@ export const recurrencesModule = {
 	register: (ctx) => {
 		const recurrenceService = createRecurrenceService({
 			recurrenceDao: ctx.daos.recurrenceDao,
-			issueDao: ctx.features.get<IssuesContribution>("issues").daos.issueDao,
+			issueDao: ctx.features.daos<IssuesContribution>("issues").issueDao,
 			projectDao:
-				ctx.features.get<ProjectsContribution>("projects").daos.projectDao,
-			labelDao: ctx.features.get<LabelsContribution>("labels").daos.labelDao,
+				ctx.features.daos<ProjectsContribution>("projects").projectDao,
+			labelDao: ctx.features.daos<LabelsContribution>("labels").labelDao,
 			memberDao: ctx.daos.memberDao,
 			statusService:
 				ctx.features.get<StatusesContribution>("statuses").services

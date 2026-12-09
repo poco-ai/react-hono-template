@@ -52,11 +52,11 @@ export const attachmentsModule = {
 		});
 		const attachmentService = createAttachmentService({
 			attachmentDao: ctx.daos.attachmentDao,
-			issueDao: ctx.features.get<IssuesContribution>("issues").daos.issueDao,
+			issueDao: ctx.features.daos<IssuesContribution>("issues").issueDao,
 			projectDao:
-				ctx.features.get<ProjectsContribution>("projects").daos.projectDao,
+				ctx.features.daos<ProjectsContribution>("projects").projectDao,
 			commentDao:
-				ctx.features.get<CommentsContribution>("comments").daos.commentDao,
+				ctx.features.daos<CommentsContribution>("comments").commentDao,
 			pendingUploadDao: ctx.daos.pendingUploadDao,
 			storage: ctx.storage,
 			webhooks:

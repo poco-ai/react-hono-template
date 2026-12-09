@@ -16,7 +16,7 @@ export const projectUpdatesModule = {
 		const projectUpdateService = createProjectUpdateService({
 			updateDao: ctx.daos.projectUpdateDao,
 			projectDao:
-				ctx.features.get<ProjectsContribution>("projects").daos.projectDao,
+				ctx.features.daos<ProjectsContribution>("projects").projectDao,
 		});
 		return {
 			services: { projectUpdateService },

@@ -47,6 +47,10 @@ export type AiDaos = {
 export const aiModule = {
 	id: "ai",
 	platform: (env) => ({
+		aiRateLimiters: {
+			free: env.RATE_LIMITER_AI_FREE,
+			pro: env.RATE_LIMITER_AI_PRO,
+		},
 		aiConfig: {
 			AI_ENABLED: env.AI_ENABLED,
 			AI_PROVIDER: env.AI_PROVIDER,

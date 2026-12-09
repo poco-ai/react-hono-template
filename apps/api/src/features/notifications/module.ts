@@ -31,7 +31,7 @@ export const notificationsModule = {
 			subscriptionDao: ctx.daos.issueSubscriptionDao,
 		});
 		const issueSubscriptionService = createIssueSubscriptionService({
-			issueDao: ctx.features.get<IssuesContribution>("issues").daos.issueDao,
+			issueDao: ctx.features.daos<IssuesContribution>("issues").issueDao,
 			subscriptionDao: ctx.daos.issueSubscriptionDao,
 		});
 		return {

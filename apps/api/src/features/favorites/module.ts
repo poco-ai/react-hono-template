@@ -16,9 +16,9 @@ export const favoritesModule = {
 	register: (ctx) => {
 		const favoriteService = createFavoriteService({
 			favoriteDao: ctx.daos.favoriteDao,
-			issueDao: ctx.features.get<IssuesContribution>("issues").daos.issueDao,
+			issueDao: ctx.features.daos<IssuesContribution>("issues").issueDao,
 			projectDao:
-				ctx.features.get<ProjectsContribution>("projects").daos.projectDao,
+				ctx.features.daos<ProjectsContribution>("projects").projectDao,
 		});
 		return {
 			services: { favoriteService },

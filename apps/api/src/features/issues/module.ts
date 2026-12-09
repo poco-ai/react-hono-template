@@ -35,9 +35,9 @@ export const issuesModule = {
 
 		const issueService = createIssueService({
 			issueDao: ctx.daos.issueDao,
-			labelDao: ctx.features.get<LabelsContribution>("labels").daos.labelDao,
+			labelDao: ctx.features.daos<LabelsContribution>("labels").labelDao,
 			projectDao:
-				ctx.features.get<ProjectsContribution>("projects").daos.projectDao,
+				ctx.features.daos<ProjectsContribution>("projects").projectDao,
 			memberDao: ctx.daos.memberDao,
 			cycleGuard: cycles?.extras?.cycleGuard,
 			statusService:

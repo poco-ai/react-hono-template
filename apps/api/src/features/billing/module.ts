@@ -50,11 +50,11 @@ export const billingModule = {
 			usageSinks: ctx.quotaUsageSinks,
 		});
 		const attachments =
-			ctx.features.get<AttachmentsContribution>("attachments");
+			ctx.features.daos<AttachmentsContribution>("attachments");
 		const storageUsageService = createStorageUsageService({
-			attachmentDao: attachments.daos.attachmentDao,
-			pendingUploadDao: attachments.daos.pendingUploadDao,
-			mediaAssetDao: attachments.daos.mediaAssetDao,
+			attachmentDao: attachments.attachmentDao,
+			pendingUploadDao: attachments.pendingUploadDao,
+			mediaAssetDao: attachments.mediaAssetDao,
 			plans: ctx.core.planService,
 			quota: quotaService,
 		});
@@ -62,9 +62,9 @@ export const billingModule = {
 			billingDao: ctx.daos.billingDao,
 			memberDao: ctx.daos.memberDao,
 			projectDao:
-				ctx.features.get<ProjectsContribution>("projects").daos.projectDao,
+				ctx.features.daos<ProjectsContribution>("projects").projectDao,
 			webhookDao:
-				ctx.features.get<WebhooksContribution>("webhooks").daos.webhookDao,
+				ctx.features.daos<WebhooksContribution>("webhooks").webhookDao,
 			stripeSetup: ctx.stripeSetup as StripeSetup,
 			mockEnabled: ctx.billingMockEnabled,
 			plans: ctx.core.planService,

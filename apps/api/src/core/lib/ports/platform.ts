@@ -78,6 +78,8 @@ export type { WebhookDeliveryQueueTarget };
  * Cloudflare binding; self-host wiring builds the Redis queue in core.
  */
 export type PlatformEnv = {
+	RATE_LIMITER_AI_FREE?: AiRateLimiterPort;
+	RATE_LIMITER_AI_PRO?: AiRateLimiterPort;
 	S3_ACCESS_KEY_ID?: string;
 	S3_SECRET_ACCESS_KEY?: string;
 	S3_ENDPOINT?: string;
@@ -108,6 +110,7 @@ export type PlatformEnv = {
 
 /** What a feature module contributes before composition starts. */
 export type FeaturePlatformPieces = {
+	aiRateLimiters?: AiRateLimitersPort;
 	storage?: StorageAdapter | null;
 	webhookQueue?: WebhookJobQueuePort | null;
 	stripeSetup?: StripeSetupPort;
@@ -116,6 +119,7 @@ export type FeaturePlatformPieces = {
 };
 
 export const FEATURE_PLATFORM_DEFAULTS: Required<FeaturePlatformPieces> = {
+	aiRateLimiters: {},
 	storage: null,
 	webhookQueue: null,
 	stripeSetup: { status: "disabled", context: null },

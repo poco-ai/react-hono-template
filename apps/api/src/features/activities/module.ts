@@ -13,7 +13,7 @@ export const activitiesModule = {
 	register: (ctx) => {
 		const activityService = createActivityService({
 			activityDao: ctx.daos.activityDao,
-			issueDao: ctx.features.get<IssuesContribution>("issues").daos.issueDao,
+			issueDao: ctx.features.daos<IssuesContribution>("issues").issueDao,
 		});
 		return {
 			services: { activityService },

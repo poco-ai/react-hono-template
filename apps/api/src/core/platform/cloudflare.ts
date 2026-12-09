@@ -21,10 +21,6 @@ export const platformFromBindings = (
 		dialect: "sqlite",
 		db,
 		cache: createKvCache(env.KV),
-		aiRateLimiters: {
-			free: env.RATE_LIMITER_AI_FREE,
-			pro: env.RATE_LIMITER_AI_PRO,
-		},
 		apiRateLimiters: {
 			free: env.RATE_LIMITER_FREE,
 			pro: env.RATE_LIMITER_PRO,

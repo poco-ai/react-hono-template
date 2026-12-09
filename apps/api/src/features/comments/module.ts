@@ -40,9 +40,9 @@ export const commentsModule = {
 		}>("notifications");
 		const commentService = createCommentService({
 			commentDao: ctx.daos.commentDao,
-			issueDao: ctx.features.get<IssuesContribution>("issues").daos.issueDao,
+			issueDao: ctx.features.daos<IssuesContribution>("issues").issueDao,
 			projectDao:
-				ctx.features.get<ProjectsContribution>("projects").daos.projectDao,
+				ctx.features.daos<ProjectsContribution>("projects").projectDao,
 			webhooks: webhooks?.services.webhookDeliveryService,
 			files: attachments?.services.attachmentService,
 			notifications: notifications?.services.notificationService,

@@ -115,6 +115,7 @@ export const featurePlatform = (
 		Object.assign(pieces, module.platform?.(env) ?? {});
 	}
 	return {
+		aiRateLimiters: pieces.aiRateLimiters ?? {},
 		storage: pieces.storage ?? null,
 		webhookQueue: pieces.webhookQueue ?? null,
 		stripeSetup: pieces.stripeSetup ?? { status: "disabled", context: null },

@@ -22,7 +22,7 @@ export const cyclesModule = {
 		const cycleService = createCycleService({
 			cycleDao: ctx.daos.cycleDao,
 			projectDao:
-				ctx.features.get<ProjectsContribution>("projects").daos.projectDao,
+				ctx.features.daos<ProjectsContribution>("projects").projectDao,
 		});
 		const cycleDao = ctx.daos.cycleDao;
 		const cycleGuard: CycleGuard = {

@@ -14,7 +14,7 @@ export const viewsModule = {
 		const viewService = createViewService({
 			viewDao: ctx.daos.viewDao,
 			projectDao:
-				ctx.features.get<ProjectsContribution>("projects").daos.projectDao,
+				ctx.features.daos<ProjectsContribution>("projects").projectDao,
 			plans: ctx.core.planService,
 		});
 		return {
