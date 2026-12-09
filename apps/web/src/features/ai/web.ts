@@ -1,5 +1,4 @@
 import { Sparkles } from "lucide-react";
-import { createElement, type ReactNode } from "react";
 import { AiChatProvider, useAiChat } from "@/features/ai/chat-provider";
 import { AiChatPanelMount } from "@/features/ai/components/org-ai-panel";
 import { OrgAiSidebar } from "@/features/ai/components/org-ai-sidebar";
@@ -38,12 +37,7 @@ export const aiWeb: WebFeatureDecl = {
 	],
 	// The shell mounts this around the org layout; dropping the ai feature
 	// removes the provider from `webProviders()` and leaves zero wrappers.
-	providers: [
-		(orgId) =>
-			function AiChatProviderScope({ children }: { children: ReactNode }) {
-				return createElement(AiChatProvider, { orgId, children });
-			},
-	],
+	providers: [AiChatProvider],
 	// Sidebar chat entry, per-project chat rows and the floating chat panel all
 	// travel through the registry so the shell never imports the ai feature.
 	sidebarSections: [OrgAiSidebar],

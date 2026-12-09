@@ -129,11 +129,9 @@ export type MobileTabItem = {
 
 /**
  * A global provider contributed by a feature and mounted by `OrgLayout`.
- * The factory receives the current org id so the provider remounts per org.
+ * The shell keys each provider by org id so its state resets on org changes.
  */
-export type WebProvider = (
-	orgId: string,
-) => ComponentType<{ children: ReactNode }>;
+export type WebProvider = ComponentType<{ orgId: string; children: ReactNode }>;
 
 /**
  * Context the shell passes to an org sidebar section contributed by a feature.

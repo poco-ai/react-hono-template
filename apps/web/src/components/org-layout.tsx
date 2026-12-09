@@ -21,7 +21,7 @@ import {
 	useSidebar,
 } from "@workspace/ui/components/sidebar";
 import { Search, Snowflake } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CommandPalette } from "@/components/command-palette";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
@@ -149,12 +149,12 @@ function OrgFeatureProviders({
 	orgId: string;
 	children: ReactNode;
 }) {
-	const providers = useMemo(
-		() => webProviders().map((provide) => provide(orgId)),
-		[orgId],
-	);
-	return providers.reduceRight<ReactNode>((child, Provider) => {
-		return <Provider key={orgId}>{child}</Provider>;
+	return webProviders().reduceRight<ReactNode>((child, Provider) => {
+		return (
+			<Provider key={orgId} orgId={orgId}>
+				{child}
+			</Provider>
+		);
 	}, children);
 }
 
