@@ -175,6 +175,35 @@ test("public OpenAPI document describes the structured issue filter on the wire"
 	assert.equal(filter.required, false);
 });
 
+test("the public OpenAPI document is generated lazily once per app", async () => {
+	const first = setup().app;
+	const second = setup().app;
+	for (const [app, marker] of [
+		[first, "First"],
+		[second, "Second"],
+	] as const) {
+		app.openAPIRegistry.registerComponent("schemas", marker, {
+			type: "string",
+		});
+		let generated = 0;
+		const generate = app.getOpenAPIDocument;
+		app.getOpenAPIDocument = (...args) => {
+			generated++;
+			return generate(...args);
+		};
+		const bodies = await Promise.all(
+			Array.from({ length: 8 }, async () =>
+				(await app.request("/openapi.json")).text(),
+			),
+		);
+		assert.equal(generated, 1);
+		assert.equal(new Set(bodies).size, 1);
+		assert.deepEqual(JSON.parse(bodies[0]).components.schemas[marker], {
+			type: "string",
+		});
+	}
+});
+
 test("v1 rejects requests without a usable bearer token", async () => {
 	const { app, calls } = setup();
 	const headers = [
