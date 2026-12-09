@@ -1,0 +1,33 @@
+.github/workflows/ci.yml
+  s_4dacd6f5312766::t_c3f04adb512474 39-42
+AGENTS.md
+  s_4dacd6f5312766::t_beff8ce942c42e 7
+.github/workflows/preset-matrix.yml
+  s_4dacd6f5312766::t_c3f04adb512474 50-53
+README.md
+  s_4dacd6f5312766::t_e1144ce8cb4a1a 49
+.github/workflows/configure-ai.yml
+  s_4dacd6f5312766::t_c3f04adb512474 21-24
+apps/api/Dockerfile
+  s_4dacd6f5312766::t_beff8ce942c42e 1
+.github/workflows/deploy-api.yml
+  s_4dacd6f5312766::t_c3f04adb512474 30-33
+.github/workflows/deploy-web.yml
+  s_4dacd6f5312766::t_c3f04adb512474 34-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a5503f603199a57e85dd7635bbd2ce3e3a3bdcc0",
+  "prompts": {},
+  "sessions": {
+    "s_4dacd6f5312766": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a259ac-6af8-7410-8230-4c33532fc3fe",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
