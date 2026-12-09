@@ -34,6 +34,7 @@ const harness = ({
 			const index = pending.findIndex((row) => row.key === key);
 			if (index >= 0) pending.splice(index, 1);
 		},
+		claimExpired: async () => false,
 		deleteByKeyIfExpired: async (key: string, asOf: Date) => {
 			const index = pending.findIndex(
 				(row) => row.key === key && row.expiresAt.getTime() < asOf.getTime(),

@@ -81,14 +81,14 @@ export const createStorageCleanupHandler =
 	}: {
 		pendingUploadDao: Pick<
 			PendingUploadDao,
-			"findExpired" | "deleteByKeyIfExpired"
+			"findExpired" | "claimExpired" | "deleteByKeyIfExpired"
 		>;
 		attachmentDao?: Pick<AttachmentDao, "existsByKey">;
 		mediaAssetDao: Pick<
 			MediaAssetDao,
 			"findSupersededBefore" | "deleteById" | "existsByKey"
 		>;
-		storage?: StorageAdapter | null;
+		storage?: Pick<StorageAdapter, "remove"> | null;
 		quota?: Pick<StorageQuota, "release">;
 	}): CleanupHandler =>
 	async (now) => {
@@ -99,26 +99,22 @@ export const createStorageCleanupHandler =
 		);
 		for (const row of expired) {
 			try {
-				// Delete the reservation first: if register already consumed
-				// it, this is a no-op and the object must survive.
-				const deleted = await pendingUploadDao.deleteByKeyIfExpired(
-					row.key,
-					now,
-				);
-				if (!deleted) continue;
+				if (!(await pendingUploadDao.claimExpired(row.key, now))) continue;
 				const registered =
 					(await attachmentDao?.existsByKey(row.key)) ||
 					(await mediaAssetDao.existsByKey(row.key));
-				if (storage && !registered) {
+				if (!registered) {
+					if (!storage) continue;
 					await storage.remove(row.key);
 				}
-				if (row.orgId) {
+				if (!registered && row.orgId) {
 					await quota?.release({
 						orgId: row.orgId,
 						idempotencyKey: `storage:${row.key}`,
 					});
 				}
-				expiredPendingUploads += 1;
+				if (await pendingUploadDao.deleteByKeyIfExpired(row.key, now))
+					expiredPendingUploads += 1;
 			} catch (error) {
 				console.error(
 					"[cleanup] pending upload delete failed:",

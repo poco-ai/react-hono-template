@@ -9,10 +9,12 @@ import {
 	notInArray,
 	sql,
 } from "drizzle-orm";
-import { runBatch } from "../../../db/run-batch";
-import { mediaAssets, pendingUploads } from "../../../db/schema";
+import { sqlNow } from "../../../core/lib/sql-dialect";
+import { mediaAssets } from "../../../db/schema";
 import type { Database } from "../../../db/types";
+import { uploadNotPendingError } from "../lib/upload-flow";
 import { type MediaKind, NON_QUOTA_MEDIA_KINDS } from "../lib/uploads";
+import { registerPendingUpload } from "./pending-upload.dao";
 
 export type MediaAssetRow = {
 	id: string;
@@ -83,20 +85,24 @@ export const createMediaAssetDao = (db: Database) => ({
 				: eq(mediaAssets.orgId, supersede.orgId);
 		// Insert, supersede the previous asset and drop the reservation in one
 		// atomic batch so cleanup can never race a half-applied register.
-		await runBatch(db, (tx) => [
-			tx.insert(mediaAssets).values(asset),
+		await registerPendingUpload(db, pendingKey, (tx, claimed) => [
+			tx.insert(mediaAssets).select(sql`
+				SELECT ${asset.id}, ${asset.orgId}, ${asset.ownerUserId}, ${asset.kind}, ${asset.key},
+					${asset.filename}, ${asset.contentType}, ${asset.size}, NULL, ${sqlNow()}
+				WHERE ${claimed}
+			`),
 			tx
 				.update(mediaAssets)
 				.set({ supersededAt: now })
 				.where(
 					and(
+						claimed,
 						scope,
 						eq(mediaAssets.kind, asset.kind),
 						isNull(mediaAssets.supersededAt),
 						ne(mediaAssets.id, asset.id),
 					),
 				),
-			tx.delete(pendingUploads).where(eq(pendingUploads.key, pendingKey)),
 		]);
 		const [row] = await db
 			.select()
@@ -104,7 +110,7 @@ export const createMediaAssetDao = (db: Database) => ({
 			.where(eq(mediaAssets.id, asset.id))
 			.limit(1);
 		if (!row) {
-			throw new Error(`Media asset ${asset.id} not found after insert`);
+			throw uploadNotPendingError();
 		}
 		return row;
 	},

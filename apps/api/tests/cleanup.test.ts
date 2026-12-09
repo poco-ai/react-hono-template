@@ -4,8 +4,15 @@ import type { MemberDao } from "../src/core/dao/member.dao";
 import { createCleanupScheduledJob } from "../src/core/jobs/cleanup-job";
 import type { BackgroundFn } from "../src/core/lib/background";
 import { createCleanupService } from "../src/core/services/cleanup.service";
-import type { MediaAssetDao } from "../src/features/attachments/dao/media-asset.dao";
-import type { PendingUploadDao } from "../src/features/attachments/dao/pending-upload.dao";
+import { createAttachmentDao } from "../src/features/attachments/dao/attachment.dao";
+import {
+	createMediaAssetDao,
+	type MediaAssetDao,
+} from "../src/features/attachments/dao/media-asset.dao";
+import {
+	createPendingUploadDao,
+	type PendingUploadDao,
+} from "../src/features/attachments/dao/pending-upload.dao";
 import type { StorageAdapter } from "../src/features/attachments/lib/types";
 import { createStorageCleanupHandler } from "../src/features/attachments/services/attachment.service";
 import {
@@ -22,6 +29,7 @@ import {
 	createWebhookCleanupHandler,
 } from "../src/features/webhooks/services/webhook-delivery.service";
 import { handleScheduled } from "../src/scheduled";
+import { createTestDb } from "./helpers/test-db";
 
 type InvitationRow = {
 	id: string;
@@ -304,6 +312,7 @@ test("cleanup removes expired pending objects but keeps registered ones", async 
 				pendingUploadDao: {
 					findExpired: async (asOf: Date) =>
 						rows.filter((row) => row.expiresAt.getTime() < asOf.getTime()),
+					claimExpired: async () => true,
 					deleteByKeyIfExpired: async (key: string, asOf: Date) => {
 						const index = rows.findIndex(
 							(row) =>
@@ -315,7 +324,7 @@ test("cleanup removes expired pending objects but keeps registered ones", async 
 					},
 				} as unknown as Pick<
 					PendingUploadDao,
-					"findExpired" | "deleteByKeyIfExpired"
+					"findExpired" | "claimExpired" | "deleteByKeyIfExpired"
 				>,
 				attachmentDao: {
 					existsByKey: async (key: string) => key === "registered-key",
@@ -367,10 +376,11 @@ test("superseded avatars and logos are deleted after the one-day grace period", 
 			createStorageCleanupHandler({
 				pendingUploadDao: {
 					findExpired: async () => [],
+					claimExpired: async () => false,
 					deleteByKeyIfExpired: async () => false,
 				} as unknown as Pick<
 					PendingUploadDao,
-					"findExpired" | "deleteByKeyIfExpired"
+					"findExpired" | "claimExpired" | "deleteByKeyIfExpired"
 				>,
 				mediaAssetDao: {
 					findSupersededBefore: async (before: Date) =>
@@ -401,4 +411,81 @@ test("superseded avatars and logos are deleted after the one-day grace period", 
 		assets.map((asset) => asset.id),
 		["fresh"],
 	);
+});
+
+test("an interrupted cleanup keeps its reservation until storage and quota both finish", async () => {
+	const { db } = createTestDb();
+	const pendingUploadDao = createPendingUploadDao(db);
+	const mediaAssetDao = createMediaAssetDao(db);
+	const attachmentDao = createAttachmentDao(db);
+	const key = "expired-attachment";
+	await pendingUploadDao.create({
+		id: "pending",
+		key,
+		kind: "issue_attachment",
+		orgId: "org",
+		userId: "user",
+		targetId: "issue",
+		declaredSize: 7,
+		contentType: "text/plain",
+		expiresAt: new Date(1),
+	});
+	let removals = 0;
+	let releases = 0;
+	const cleanup = createStorageCleanupHandler({
+		pendingUploadDao,
+		mediaAssetDao,
+		attachmentDao,
+		storage: {
+			remove: async () => {
+				if (++removals === 1) throw new Error("temporary storage outage");
+			},
+		},
+		quota: {
+			release: async () => {
+				if (++releases === 1) throw new Error("temporary database outage");
+			},
+		},
+	});
+	const now = new Date();
+	await cleanup(now);
+	assert.ok(await pendingUploadDao.findByKey(key));
+	const data = {
+		id: "asset",
+		orgId: "org",
+		issueId: "issue",
+		uploaderId: "user",
+		key,
+		filename: "test",
+		contentType: "text/plain",
+		size: 7,
+	};
+	await assert.rejects(attachmentDao.create(data, undefined, key), {
+		code: "UPLOAD_NOT_PENDING",
+	});
+	assert.equal(await attachmentDao.existsByKey(key), false);
+	await cleanup(now);
+	assert.ok(await pendingUploadDao.findByKey(key));
+	await cleanup(now);
+	assert.equal(await pendingUploadDao.findByKey(key), null);
+	assert.equal(releases, 2);
+	const freshKey = "fresh-attachment";
+	await pendingUploadDao.create({
+		id: "new",
+		key: freshKey,
+		kind: "issue_attachment",
+		orgId: "org",
+		userId: "user",
+		targetId: "issue",
+		declaredSize: 7,
+		contentType: "text/plain",
+		expiresAt: new Date(Date.now() + 60_000),
+	});
+	const saved = await attachmentDao.create(
+		{ ...data, key: freshKey },
+		undefined,
+		freshKey,
+	);
+	assert.equal(saved.key, freshKey);
+	assert.equal(await pendingUploadDao.findByKey(freshKey), null);
 });

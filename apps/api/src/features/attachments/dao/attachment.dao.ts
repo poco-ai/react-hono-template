@@ -3,12 +3,16 @@ import type { BatchItem } from "drizzle-orm/batch";
 import {
 	type ActivityInsert,
 	activityInsertStatement,
+	activityInsertWhenStatement,
 } from "../../../core/dao/activity.dao";
+import { sqlNow } from "../../../core/lib/sql-dialect";
 import { user } from "../../../db/auth-schema";
 import { runBatch } from "../../../db/run-batch";
-import { attachments, comments, pendingUploads } from "../../../db/schema";
+import { attachments, comments } from "../../../db/schema";
 import type { Database } from "../../../db/types";
 import type { AttachmentDto } from "../dto/attachment.dto";
+import { uploadNotPendingError } from "../lib/upload-flow";
+import { registerPendingUpload } from "./pending-upload.dao";
 
 const ATTACHMENT_SELECT = {
 	id: attachments.id,
@@ -100,25 +104,27 @@ export const createAttachmentDao = (db: Database) => ({
 		activity?: ActivityInsert,
 		pendingKey?: string,
 	): Promise<AttachmentDto> => {
-		await runBatch(db, (tx) => {
-			const statements = [
-				tx.insert(attachments).values({
-					...data,
-					commentId: data.commentId ?? null,
-				}),
-			] as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]];
-			if (pendingKey) {
-				// Same batch as the insert: a successful register cannot leave the
-				// reservation behind for cleanup to delete the live object.
-				statements.push(
-					tx.delete(pendingUploads).where(eq(pendingUploads.key, pendingKey)),
-				);
-			}
-			if (activity) {
-				statements.push(activityInsertStatement(tx, [activity]));
-			}
-			return statements;
-		});
+		if (pendingKey) {
+			await registerPendingUpload(db, pendingKey, (tx, claimed) => {
+				const insert = tx.insert(attachments).select(sql`
+					SELECT ${data.id}, ${data.orgId}, ${data.issueId}, ${data.uploaderId}, ${data.commentId ?? null},
+						${data.key}, ${data.filename}, ${data.contentType}, ${data.size}, ${sqlNow()}
+					WHERE ${claimed}
+				`);
+				return activity
+					? [insert, activityInsertWhenStatement(tx, activity, claimed)]
+					: [insert];
+			});
+		} else {
+			await runBatch(db, (tx) => {
+				const insert = tx
+					.insert(attachments)
+					.values({ ...data, commentId: data.commentId ?? null });
+				return activity
+					? [insert, activityInsertStatement(tx, [activity])]
+					: [insert];
+			});
+		}
 		const [row] = await db
 			.select()
 			.from(attachments)
@@ -127,6 +133,7 @@ export const createAttachmentDao = (db: Database) => ({
 			)
 			.limit(1);
 		if (!row) {
+			if (pendingKey) throw uploadNotPendingError();
 			throw new Error(`Attachment ${data.id} not found after insert`);
 		}
 		let uploader: AttachmentJoinRow["uploader"] = null;

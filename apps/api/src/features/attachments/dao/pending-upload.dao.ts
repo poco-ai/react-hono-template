@@ -1,4 +1,17 @@
-import { and, asc, eq, gt, inArray, lt, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	eq,
+	exists,
+	gt,
+	inArray,
+	lt,
+	type SQL,
+	sql,
+} from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
+import { sqlNow } from "../../../core/lib/sql-dialect";
+import { runBatch } from "../../../db/run-batch";
 import { pendingUploads } from "../../../db/schema";
 import type { Database } from "../../../db/types";
 import { QUOTA_UPLOAD_KINDS, type UploadKind } from "../lib/uploads";
@@ -17,6 +30,38 @@ export type PendingUploadRow = {
 };
 
 const numeric = (value: unknown) => Number(value ?? 0);
+
+/** A register may spend time inspecting S3. Recheck and consume its reservation
+ * inside the same transaction as all asset and activity writes. */
+export async function registerPendingUpload(
+	db: Database,
+	key: string,
+	write: (tx: Database, claimed: SQL) => BatchItem<"sqlite">[],
+) {
+	const receipt = crypto.randomUUID();
+	await runBatch(db, (tx) => {
+		const ownsReservation = eq(pendingUploads.id, receipt);
+		const claimed = exists(
+			tx
+				.select({ id: pendingUploads.id })
+				.from(pendingUploads)
+				.where(ownsReservation),
+		);
+		return [
+			tx
+				.update(pendingUploads)
+				.set({ id: receipt })
+				.where(
+					and(
+						eq(pendingUploads.key, key),
+						gt(pendingUploads.expiresAt, sqlNow()),
+					),
+				),
+			...write(tx, claimed),
+			tx.delete(pendingUploads).where(ownsReservation),
+		];
+	});
+}
 
 export const createPendingUploadDao = (db: Database) => ({
 	create: async (data: {
@@ -44,6 +89,19 @@ export const createPendingUploadDao = (db: Database) => ({
 
 	deleteByKey: async (key: string): Promise<void> => {
 		await db.delete(pendingUploads).where(eq(pendingUploads.key, key));
+	},
+
+	// Register and cleanup contend on the same row. Pin the expiry in the past
+	// so even an older in-flight registration cannot consume it after cleanup wins.
+	claimExpired: async (key: string, now: Date): Promise<boolean> => {
+		const rows = await db
+			.update(pendingUploads)
+			.set({ expiresAt: new Date(0) })
+			.where(
+				and(eq(pendingUploads.key, key), lt(pendingUploads.expiresAt, now)),
+			)
+			.returning({ id: pendingUploads.id });
+		return rows.length > 0;
 	},
 
 	deleteByKeyIfExpired: async (key: string, now: Date): Promise<boolean> => {
