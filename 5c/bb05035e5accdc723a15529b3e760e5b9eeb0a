@@ -1,0 +1,41 @@
+AGENTS.md
+  s_7fd5181e96f921::t_f17f489c8e72d9 1
+README.md
+  s_7fd5181e96f921::t_c5db24f3fa1f12 69
+apps/api/tests/architecture.test.ts
+  s_7fd5181e96f921::t_da81fcfa4fdd6a 13
+apps/web/README.md
+  s_7fd5181e96f921::t_3f403940d7c22a 18
+apps/web/tests/web-registry.test.ts
+  s_7fd5181e96f921::t_fbdd0ea8642f01 18
+docs/AI与MCP.md
+  s_7fd5181e96f921::t_2416d195ba4419 3,5
+packages/create-app/src/manifest.ts
+  s_7fd5181e96f921::t_d965ab54657743 42
+packages/create-app/tests/selection.test.ts
+  s_4dacd6f5312766::t_36c4a40e05a9df 2-3,11,156-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5cbb05035e5accdc723a15529b3e760e5b9eeb0a",
+  "prompts": {},
+  "sessions": {
+    "s_4dacd6f5312766": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a259ac-6af8-7410-8230-4c33532fc3fe",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    },
+    "s_7fd5181e96f921": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a259ca-728a-70b2-ac42-a0c195a0b481",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
