@@ -5,7 +5,7 @@
 	"private": true,
 	"scripts": {
 		"dev": "vite",
-		"build": "tsc -b && vite build",
+		"build": "tsc -b && vite build && bun scripts/check-built-css.ts",
 		"typecheck": "tsc -b",
 		"test": "bun test --preload ./tests/browser-env.ts ./tests",
 		"preview": "vite preview",

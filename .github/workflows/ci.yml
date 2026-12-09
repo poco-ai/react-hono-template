@@ -35,6 +35,8 @@ jobs:
           --health-retries 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -50,11 +52,37 @@ jobs:
       - name: Check
         run: bun run check
 
+      - name: Verify Worker declarations
+        run: bun run --cwd apps/api cf-typegen --check
+
+      - name: Check published migration files
+        env:
+          MIGRATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n "$MIGRATION_BASE" && ! "$MIGRATION_BASE" =~ ^0+$ ]]; then
+            git diff --no-renames --exit-code --diff-filter=MDT "$MIGRATION_BASE"...HEAD -- \
+              ':(glob)apps/api/drizzle/2*/**' ':(glob)apps/api/drizzle-pg/2*/**'
+          fi
+
+      - name: Check migration snapshots in both dialects
+        working-directory: apps/api
+        run: |
+          bun run db:generate
+          bun run db:generate:pg
+          changes=$(git status --porcelain --untracked-files=all -- drizzle drizzle-pg)
+          if [[ -n "$changes" ]]; then
+            echo "$changes"
+            exit 1
+          fi
+
       - name: Typecheck
         run: bun run typecheck
 
       - name: Build
         run: bun run build
+
+      - name: Verify generated route tree
+        run: git diff --exit-code -- apps/web/src/routeTree.gen.ts
 
       - name: Test
         run: bun run test
