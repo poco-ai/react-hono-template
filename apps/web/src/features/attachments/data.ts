@@ -8,7 +8,6 @@ import {
 	issueSubscriptionKey,
 	orgActivitiesRootKey,
 } from "@/features/keys";
-import { activeOrganizationId } from "@/features/organizations/data";
 import { client, unwrap } from "@/lib/api";
 import { errorCode } from "@/lib/errors";
 import { useInvalidatingMutation } from "@/lib/feature-mutation";
@@ -353,8 +352,10 @@ export async function deleteAvatar(url: string): Promise<void> {
 }
 
 /** Uploads the active organization's logo through the media endpoints. */
-export async function uploadOrganizationLogo(file: File): Promise<string> {
-	const orgId = await activeOrganizationId();
+export async function uploadOrganizationLogo(
+	orgId: string,
+	file: File,
+): Promise<string> {
 	const contentType = imageContentType(file);
 	const registered = await uploadViaPresign<{ url: string }>({
 		file,
@@ -378,10 +379,12 @@ export async function uploadOrganizationLogo(file: File): Promise<string> {
 }
 
 /** Deletes a media-backed organization logo. */
-export async function deleteOrganizationLogo(url: string): Promise<void> {
+export async function deleteOrganizationLogo(
+	orgId: string,
+	url: string,
+): Promise<void> {
 	if (!isMediaAssetUrl(url)) return;
 	try {
-		const orgId = await activeOrganizationId();
 		await unwrap(
 			client.api.orgs[":orgId"].logo.$delete({
 				param: { orgId },

@@ -36,7 +36,6 @@ import type {
 	ProjectRowContext,
 	SettingsNavItem,
 	WebFeatureDecl,
-	WebMediaActions,
 	WebOrderedComponent,
 	WebPalettePanel,
 	WebPanel,
@@ -338,14 +337,6 @@ export function webQuotaUpgrade(): WebFeatureDecl["quotaUpgrade"] | null {
 	);
 }
 
-/** Landing pricing section; null when billing is trimmed. */
-export function webLandingPricing(): WebFeatureDecl["landingPricing"] | null {
-	return (
-		WEB_FEATURES.find((feature) => feature.landingPricing)?.landingPricing ??
-		null
-	);
-}
-
 export function webAdminOrgActions(): readonly WebOrderedComponent<AdminOrgContext>[] {
 	return mergeOrdered(
 		WEB_FEATURES.map((feature) => feature.adminOrgActions ?? []),
@@ -385,20 +376,4 @@ export function webCommentExtras(): CommentAttachmentExtras {
 		}
 	}
 	return extras;
-}
-
-const MEDIA_UNAVAILABLE = () =>
-	Promise.reject(new Error("Attachments are not enabled in this project"));
-
-/** Avatar/logo uploads; a trimmed attachments feature fails closed. */
-export function webMediaActions(): WebMediaActions {
-	return (
-		WEB_FEATURES.find((feature) => feature.mediaActions)?.mediaActions ?? {
-			uploadAvatar: MEDIA_UNAVAILABLE as WebMediaActions["uploadAvatar"],
-			deleteAvatar: async () => {},
-			uploadOrganizationLogo:
-				MEDIA_UNAVAILABLE as WebMediaActions["uploadOrganizationLogo"],
-			deleteOrganizationLogo: async () => {},
-		}
-	);
 }

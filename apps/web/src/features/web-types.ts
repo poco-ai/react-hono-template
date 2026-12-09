@@ -387,8 +387,8 @@ export type CommentAttachmentExtras = {
 export type WebMediaActions = {
 	uploadAvatar: (file: File) => Promise<string>;
 	deleteAvatar: (url: string) => Promise<void>;
-	uploadOrganizationLogo: (file: File) => Promise<string>;
-	deleteOrganizationLogo: (url: string) => Promise<void>;
+	uploadOrganizationLogo: (orgId: string, file: File) => Promise<string>;
+	deleteOrganizationLogo: (orgId: string, url: string) => Promise<void>;
 };
 
 /**
@@ -451,10 +451,6 @@ export type WebFeatureDecl = {
 	adminOrgActions?: readonly WebOrderedComponent<AdminOrgContext>[];
 	/** Attachment hooks the comment composer consumes (draft/upload/delete). */
 	commentExtras?: CommentAttachmentExtras;
-	/** Avatar/logo uploads used by the auth and organization providers. */
-	mediaActions?: WebMediaActions;
-	/** Landing page pricing section (billing). */
-	landingPricing?: ComponentType;
 	/** Project list row actions (favorite star). */
 	projectRowActions?: readonly WebOrderedComponent<ProjectRowContext>[];
 	/** API docs header action (manage API keys). */

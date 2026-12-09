@@ -21,6 +21,7 @@ import { cn } from "cn";
 import { Trash2, Upload } from "lucide-react";
 import { type ChangeEvent, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useOrgWriteLocked } from "@/features/organizations/org-write-lock";
 import { organizationPlugin } from "@/lib/auth/organization-plugin";
 import { OrganizationLogo } from "./organization-logo";
 
@@ -32,8 +33,12 @@ export function ChangeOrganizationLogo({
 	className,
 }: ChangeOrganizationLogoProps) {
 	const { authClient, localization } = useAuth<OrganizationAuthClient>();
-	const { logo, localization: organizationLocalization } =
-		useAuthPlugin(organizationPlugin);
+	const locked = useOrgWriteLocked();
+	const {
+		organizationMedia,
+		logo,
+		localization: organizationLocalization,
+	} = useAuthPlugin(organizationPlugin);
 
 	const { data: activeOrganization, isPending: activeOrganizationPending } =
 		useActiveOrganization(authClient);
@@ -52,7 +57,8 @@ export function ChangeOrganizationLogo({
 
 	async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
 		const file = e.target.files?.[0];
-		if (!file || !activeOrganization || !canUpdate.data?.success) return;
+		if (locked || !file || !activeOrganization || !canUpdate.data?.success)
+			return;
 
 		e.target.value = "";
 
@@ -62,11 +68,15 @@ export function ChangeOrganizationLogo({
 			const resized =
 				(await logo.resize?.(file, logo.size, logo.extension)) || file;
 
-			const image =
-				(await logo.upload?.(resized)) || (await fileToBase64(resized));
+			const image = organizationMedia
+				? await organizationMedia.uploadOrganizationLogo(
+						activeOrganization.id,
+						resized,
+					)
+				: (await logo.upload?.(resized)) || (await fileToBase64(resized));
 
 			updateOrganization(
-				{ data: { logo: image } },
+				{ organizationId: activeOrganization.id, data: { logo: image } },
 				{
 					onSuccess: () =>
 						toast.success(organizationLocalization.logoChangedSuccess),
@@ -81,11 +91,11 @@ export function ChangeOrganizationLogo({
 	}
 
 	async function handleDelete() {
-		if (!canUpdate.data?.success) return;
+		if (locked || !activeOrganization || !canUpdate.data?.success) return;
 		const currentLogo = activeOrganization?.logo;
 
 		updateOrganization(
-			{ data: { logo: "" } },
+			{ organizationId: activeOrganization.id, data: { logo: "" } },
 			{
 				onSuccess: async () => {
 					if (!currentLogo) {
@@ -95,7 +105,12 @@ export function ChangeOrganizationLogo({
 
 					setIsDeleting(true);
 					try {
-						await logo.delete?.(currentLogo);
+						if (organizationMedia)
+							await organizationMedia.deleteOrganizationLogo(
+								activeOrganization.id,
+								currentLogo,
+							);
+						else await logo.delete?.(currentLogo);
 						toast.success(organizationLocalization.logoDeletedSuccess);
 					} catch (error) {
 						console.error("[Better Auth UI] Image operation failed", error);
@@ -133,7 +148,7 @@ export function ChangeOrganizationLogo({
 						variant="ghost"
 						size="icon"
 						className="h-auto w-auto rounded-full p-0"
-						disabled={!activeOrganization || isPending}
+						disabled={locked || !activeOrganization || isPending}
 						onClick={() => fileInputRef.current?.click()}
 					>
 						<OrganizationLogo
@@ -156,7 +171,12 @@ export function ChangeOrganizationLogo({
 							className={cn(
 								buttonVariants({ size: "sm", variant: "secondary" }),
 							)}
-							disabled={!activeOrganization || isPending || canUpdate.isPending}
+							disabled={
+								locked ||
+								!activeOrganization ||
+								isPending ||
+								canUpdate.isPending
+							}
 						>
 							{isPending && <Spinner />}
 

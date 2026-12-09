@@ -39,6 +39,7 @@
 		"packages/shared/src/schemas/admin-user.ts",
 		"packages/shared/src/schemas/config.ts",
 		"packages/shared/src/schemas/pagination.ts",
+		"apps/web/src/features/public-registry.ts",
 		"apps/web/src/features/registry.ts",
 		"apps/web/src/features/web-types.ts",
 		"apps/web/src/i18n/index.ts",

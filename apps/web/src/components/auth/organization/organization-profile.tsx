@@ -83,6 +83,7 @@ export function OrganizationProfile({
 			if (lockedRef.current || !activeOrganization || !canUpdate.data?.success)
 				return;
 			await commitOrganizationUpdate({
+				organizationId: activeOrganization.id,
 				data: {
 					...getAdditionalFieldSubmitValues(
 						additionalFields,

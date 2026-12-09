@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { QueryClient } from "@tanstack/react-query";
 import {
 	deleteAvatar,
+	deleteOrganizationLogo,
 	resolveContentType,
 	uploadAttachment,
 	uploadAvatar,
@@ -337,11 +338,11 @@ test("deleting an OAuth avatar does not call the media API", () =>
 		},
 	));
 
-test("organization logo uploads use the active organization", () =>
+test("logo upload and deletion stay bound to the selected organization", () =>
 	withRequests(
 		(request) => {
 			if (request.url.pathname.endsWith("/get-full-organization")) {
-				return Response.json({ id: "org-1", name: "Acme", slug: "acme" });
+				return Response.json({ id: "other-org", name: "Other", slug: "other" });
 			}
 			if (request.url.pathname.endsWith("/presign")) {
 				return ok({
@@ -358,12 +359,16 @@ test("organization logo uploads use the active organization", () =>
 		},
 		async (requests) => {
 			const file = new File(["image"], "logo.webp", { type: "image/webp" });
-			const url = await uploadOrganizationLogo(file);
+			const url = await uploadOrganizationLogo("org-1", file);
 			assert.equal(url, "https://api.example.com/api/media/logo-12345678");
-			assert.equal(requests[1].url.pathname, "/api/orgs/org-1/logo/presign");
-			assert.equal(requests[2].method, "PUT");
-			assert.deepEqual(requests[3].body, {
+			assert.equal(requests[0].url.pathname, "/api/orgs/org-1/logo/presign");
+			assert.equal(requests[1].method, "PUT");
+			assert.deepEqual(requests[2].body, {
 				key: "orgs/org-1/logo/asset.webp",
 			});
+			assert.equal(requests[2].url.pathname, "/api/orgs/org-1/logo");
+			await deleteOrganizationLogo("org-1", url);
+			assert.equal(requests[3].url.pathname, "/api/orgs/org-1/logo");
+			assert.equal(requests[3].method, "DELETE");
 		},
 	));

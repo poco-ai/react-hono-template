@@ -69,6 +69,7 @@ const EXEMPT_PREFIXES = ["apps/api/src/db/"];
  */
 const BOUNDARY_EXEMPT_FILES = new Set([
 	"packages/shared/src/index.ts",
+	"apps/web/src/features/public-registry.ts",
 	"apps/web/src/features/registry.ts",
 ]);
 

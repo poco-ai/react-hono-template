@@ -29,17 +29,17 @@ import {
 	ShieldCheck,
 	Webhook,
 } from "lucide-react";
+import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { webLandingPricing } from "@/features/registry";
+import { LandingPricing } from "@/features/public-registry";
 import { useDocumentTitle } from "@/lib/use-document-title";
 
 export function LandingPage() {
 	const { t } = useTranslation();
 	useDocumentTitle(t("landing.title"));
-	const LandingPricing = webLandingPricing();
 
 	const featureCards = [
 		{
@@ -223,7 +223,11 @@ export function LandingPage() {
 					</div>
 				</section>
 
-				{LandingPricing ? <LandingPricing /> : null}
+				{LandingPricing ? (
+					<Suspense fallback={null}>
+						<LandingPricing />
+					</Suspense>
+				) : null}
 
 				{/* FAQ */}
 				<section

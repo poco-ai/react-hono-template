@@ -1,11 +1,7 @@
 import { IssueAttachments } from "@/features/attachments/components/issue-attachments";
 import {
 	attachmentUploadErrorKey,
-	deleteAvatar,
-	deleteOrganizationLogo,
-	uploadAvatar,
 	uploadCommentAttachments,
-	uploadOrganizationLogo,
 	useDeleteCommentAttachment,
 } from "@/features/attachments/data";
 import { useAttachmentDraft } from "@/features/attachments/use-attachment-draft";
@@ -55,12 +51,6 @@ export const attachmentsWeb: WebFeatureDecl = {
 	id: "attachments",
 	i18nNamespaces: ["attachments"],
 	commentExtras,
-	mediaActions: {
-		uploadAvatar,
-		deleteAvatar,
-		uploadOrganizationLogo,
-		deleteOrganizationLogo,
-	},
 	issueDetailSections: [
 		{ id: "attachments", order: 30, component: IssueAttachmentsSection },
 	],

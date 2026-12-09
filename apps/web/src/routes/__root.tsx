@@ -23,7 +23,7 @@ import {
 	oauthProvidersQuery,
 	useRefreshSessionOnUserUpdate,
 } from "@/features/auth/data";
-import { webMediaActions } from "@/features/registry";
+import { mediaActions } from "@/features/public-registry";
 import { adminFlowLocalization } from "@/lib/auth/admin-localization";
 import { adminPlugin } from "@/lib/auth/admin-plugin";
 import {
@@ -40,8 +40,6 @@ import { organizationPlugin } from "@/lib/auth/organization-plugin";
 import { resolveSafeRedirect } from "@/lib/auth/safe-redirect";
 import { themePlugin } from "@/lib/auth/theme-plugin";
 import { authClient } from "@/lib/auth-client";
-
-const mediaActions = webMediaActions();
 
 export interface RouterContext {
 	queryClient: QueryClient;
@@ -197,14 +195,13 @@ function RootComponent() {
 			}),
 			themePlugin({ useTheme: useAuthTheme }),
 			organizationPlugin({
+				organizationMedia: mediaActions,
 				slugPrefix: "",
 				allowMultipleRoles: false,
 				logo: {
 					enabled: true,
 					size: 256,
 					extension: "webp",
-					upload: mediaActions.uploadOrganizationLogo,
-					delete: mediaActions.deleteOrganizationLogo,
 				},
 			}),
 		],
