@@ -150,6 +150,31 @@ const expectEnvelope = async (
 	return body;
 };
 
+test("public OpenAPI document describes the structured issue filter on the wire", async () => {
+	const { app } = setup();
+	const response = await app.request("/openapi.json");
+	assert.equal(response.status, 200);
+	const document = (await response.json()) as {
+		paths: {
+			"/issues": {
+				get: {
+					parameters: {
+						in: string;
+						name: string;
+						required: boolean;
+						schema: { type: string };
+					}[];
+				};
+			};
+		};
+	};
+	const filter = document.paths["/issues"].get.parameters.find(
+		(parameter) => parameter.in === "query" && parameter.name === "filter",
+	);
+	assert.equal(filter?.schema.type, "string");
+	assert.equal(filter.required, false);
+});
+
 test("v1 rejects requests without a usable bearer token", async () => {
 	const { app, calls } = setup();
 	const headers = [
@@ -229,7 +254,12 @@ test("stale keys are touched in the background, fresh ones are not", async () =>
 
 test("invalid query params answer the documented 400 envelope", async () => {
 	const { app } = setup();
-	for (const query of ["?status=bogus", "?page=0", "?pageSize=1000"]) {
+	for (const query of [
+		"?status=bogus",
+		"?page=0",
+		"?pageSize=1000",
+		"?filter=invalid",
+	]) {
 		await expectEnvelope(
 			await app.request(`/issues${query}`, { headers: bearer() }),
 			400,

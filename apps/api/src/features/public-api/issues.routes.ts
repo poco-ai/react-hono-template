@@ -35,7 +35,10 @@ export const listIssuesRoute = createRoute({
 	method: "get",
 	path: "/issues",
 	request: {
-		query: issueListQuerySchema,
+		query: issueListQuerySchema.extend({
+			// The wire format is a JSON string. Keep the recursive validator for requests.
+			filter: issueListQuerySchema.shape.filter.meta({ type: "string" }),
+		}),
 	},
 	responses: {
 		200: jsonOk(issueListSchema),
