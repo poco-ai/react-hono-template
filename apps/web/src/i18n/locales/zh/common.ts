@@ -1,6 +1,7 @@
 import type en from "../en";
 
 const common: typeof en.common = {
+	noItemsFound: "未找到匹配项。",
 	copyFailed: "复制到剪贴板失败",
 	email: "邮箱",
 	password: "密码",

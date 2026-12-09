@@ -162,6 +162,7 @@ export function IssueAttachments({
 				)}
 			</h2>
 
+			{/* biome-ignore lint/correctness/noRestrictedElements: The file drop target handles drag events across its full area. */}
 			<button
 				type="button"
 				className={cn(

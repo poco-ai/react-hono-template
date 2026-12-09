@@ -1,4 +1,5 @@
 const common = {
+	noItemsFound: "No items found.",
 	copyFailed: "Failed to copy to clipboard",
 	email: "Email",
 	password: "Password",

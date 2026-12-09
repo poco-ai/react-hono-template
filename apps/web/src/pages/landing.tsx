@@ -425,6 +425,7 @@ function AiChatMock() {
 }
 
 function TerminalMock() {
+	const { t } = useTranslation();
 	return (
 		<div
 			aria-hidden="true"
@@ -443,7 +444,7 @@ function TerminalMock() {
 			</p>
 			<p className="text-muted-foreground">
 				$ git push origin main{" "}
-				<span className="text-foreground"># CI deploys to Workers</span>
+				<span className="text-foreground">{t("landing.deployComment")}</span>
 			</p>
 		</div>
 	);

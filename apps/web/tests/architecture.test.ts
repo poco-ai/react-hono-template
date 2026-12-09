@@ -111,6 +111,67 @@ test("views consume feature data instead of owning business requests or cache po
 	}
 });
 
+test("UI labels, inputs and global shortcuts use the shared web infrastructure", {
+	timeout: 30_000,
+}, () => {
+	const textAttributes = new Set(["aria-label", "alt", "placeholder", "title"]);
+	for (const file of files(sourceRoot)) {
+		const tree = ts.createSourceFile(
+			file,
+			readFileSync(file, "utf8"),
+			ts.ScriptTarget.Latest,
+			true,
+		);
+		function visit(node: ts.Node) {
+			if (
+				ts.isJsxAttribute(node) &&
+				textAttributes.has(node.name.getText(tree)) &&
+				node.initializer &&
+				ts.isStringLiteral(node.initializer)
+			) {
+				assert.doesNotMatch(
+					node.initializer.text,
+					/\p{L}/u,
+					`${file}: translate ${node.name.getText(tree)}`,
+				);
+			}
+			if (
+				(ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+				node.tagName.getText(tree) === "input"
+			) {
+				const type = node.attributes.properties.find(
+					(attr) =>
+						ts.isJsxAttribute(attr) && attr.name.getText(tree) === "type",
+				);
+				assert.ok(
+					type &&
+						ts.isJsxAttribute(type) &&
+						type.initializer &&
+						ts.isStringLiteral(type.initializer) &&
+						["file", "hidden"].includes(type.initializer.text),
+					`${file}: use Input for visible fields`,
+				);
+			}
+			if (
+				ts.isCallExpression(node) &&
+				ts.isPropertyAccessExpression(node.expression) &&
+				node.expression.name.text === "addEventListener" &&
+				["window", "document", "globalThis"].includes(
+					node.expression.expression.getText(tree),
+				)
+			) {
+				const event = node.arguments[0];
+				assert.ok(
+					!event || !ts.isStringLiteral(event) || event.text !== "keydown",
+					`${file}: register global shortcuts with react-hotkeys`,
+				);
+			}
+			ts.forEachChild(node, visit);
+		}
+		visit(tree);
+	}
+});
+
 test("feature data imports never depend on views and remain acyclic", {
 	timeout: 30_000,
 }, () => {

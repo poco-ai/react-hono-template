@@ -1,6 +1,7 @@
 import type en from "../en";
 
 const landing: typeof en.landing = {
+	deployComment: "# CI 部署到 Workers",
 	badge: "开源 SaaS 模板",
 	title: "在 Cloudflare 边缘上发布你的 SaaS",
 	subtitle:

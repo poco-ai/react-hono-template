@@ -557,7 +557,11 @@ export function ProjectIssuesPage({
 							</DropdownMenuContent>
 						</DropdownMenu>
 						{!hideHeaderCreate && (
-							<Button onClick={() => openCreate()} disabled={frozen} title="C">
+							<Button
+								onClick={() => openCreate()}
+								disabled={frozen}
+								title={APP_HOTKEYS.newIssue.hotkey}
+							>
 								<Plus />
 								{t("issues.newIssue")}
 							</Button>

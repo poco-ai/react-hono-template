@@ -49,6 +49,7 @@ import { cn } from "cn";
 import { format } from "date-fns";
 import { CalendarIcon, Check, ChevronDownIcon, Copy } from "lucide-react";
 import { type ComponentType, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 export type AdditionalFieldProps = {
@@ -144,6 +145,7 @@ export function AdditionalField({
 	isPending,
 	optionalLabel,
 }: AdditionalFieldProps) {
+	const { t } = useTranslation();
 	const field =
 		optionalLabel && !configuredField.required
 			? {
@@ -363,7 +365,7 @@ export function AdditionalField({
 					/>
 
 					<ComboboxContent>
-						<ComboboxEmpty>No items found.</ComboboxEmpty>
+						<ComboboxEmpty>{t("common.noItemsFound")}</ComboboxEmpty>
 
 						<ComboboxList>
 							{(option) => (

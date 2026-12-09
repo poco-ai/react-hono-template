@@ -285,6 +285,7 @@ function BoardCard({
 		: undefined;
 
 	return (
+		// biome-ignore lint/correctness/noRestrictedElements: The draggable card needs its own geometry and activator ref.
 		<button
 			type="button"
 			ref={setNodeRef}

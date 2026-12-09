@@ -19,8 +19,16 @@
 			"preset": "recommended"
 		}
 	},
-	"markdown": { "formatter": { "enabled": false } },
-	"yaml": { "formatter": { "enabled": false } },
+	"markdown": {
+		"formatter": {
+			"enabled": false
+		}
+	},
+	"yaml": {
+		"formatter": {
+			"enabled": false
+		}
+	},
 	"css": {
 		"parser": {
 			"tailwindDirectives": true
@@ -38,5 +46,146 @@
 				"organizeImports": "on"
 			}
 		}
-	}
+	},
+	"overrides": [
+		{
+			"includes": ["apps/api/src/**/services/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"hono",
+											"hono/**",
+											"@hono/**",
+											"drizzle-orm",
+											"drizzle-orm/**",
+											"**/controllers/**",
+											"**/routes/**",
+											"**/db/**"
+										],
+										"message": "Use domain types and DAO interfaces in services."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["apps/api/src/**/controllers/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"drizzle-orm",
+											"drizzle-orm/**",
+											"**/dao/**",
+											"**/db/**"
+										],
+										"message": "Access the database through a service."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["apps/api/src/**/dao/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"hono",
+											"hono/**",
+											"@hono/**",
+											"**/controllers/**",
+											"**/routes/**",
+											"**/services/**"
+										],
+										"message": "Keep request handling outside the DAO."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["apps/web/src/**/*.tsx", "!**/routeTree.gen.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noJsxLiterals": {
+							"level": "error",
+							"options": {
+								"ignoreProps": true,
+								"allowedStrings": [
+									"#",
+									"$ bun install",
+									"$ bun run dev",
+									"$ git push origin main",
+									"(",
+									")",
+									"+",
+									"-",
+									":",
+									"A",
+									"Acme",
+									"React 19 · Hono · Cloudflare Workers · D1 · Drizzle · better-auth",
+									"React Hono Template",
+									"·",
+									"—",
+									"✔",
+									"api&nbsp;&nbsp;→\n\t\t\t\thttp://localhost:8787",
+									"web&nbsp;&nbsp;→\n\t\t\t\thttp://localhost:5173"
+								]
+							}
+						},
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"lucide-react": {
+										"importNames": ["Loader2"],
+										"message": "Use the shared Spinner for loading states."
+									}
+								}
+							}
+						}
+					},
+					"correctness": {
+						"noRestrictedElements": {
+							"level": "error",
+							"options": {
+								"elements": {
+									"textarea": "Use Textarea.",
+									"select": "Use Select.",
+									"button": "Use Button for ordinary controls."
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	]
 }

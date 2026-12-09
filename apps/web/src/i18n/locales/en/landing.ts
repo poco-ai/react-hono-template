@@ -1,4 +1,5 @@
 const landing = {
+	deployComment: "# CI deploys to Workers",
 	badge: "Open-source SaaS starter",
 	title: "Launch your SaaS on Cloudflare's edge",
 	subtitle:
