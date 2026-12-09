@@ -1,0 +1,40 @@
+apps/api/tests/v1-api.test.ts
+  s_4dacd6f5312766::t_a10092c2387d73 153-156,170-177
+  s_4dacd6f5312766::t_f876542fdd7623 157-169,257-262
+apps/api/src/features/public-api/issues.routes.ts
+  s_4dacd6f5312766::t_a3d4111619802c 40
+  s_4dacd6f5312766::t_a10092c2387d73 38-39,41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "720962e679f92c28c688d4a8308436f06d72cd27",
+  "prompts": {},
+  "sessions": {
+    "s_4dacd6f5312766": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a259ac-6af8-7410-8230-4c33532fc3fe",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_02bbf88e3c3fab": 2,
+    "t_16551e76a476da": 2,
+    "t_226fc65bd9f7ab": 2,
+    "t_34533ca37530f5": 2,
+    "t_5b97b6b23e0e1c": 2,
+    "t_a10092c2387d73": 2,
+    "t_a3d4111619802c": 2,
+    "t_b5a99838312b69": 2,
+    "t_bab1da3e13b6f7": 2,
+    "t_beff8ce942c42e": 2,
+    "t_c31e0a559044ef": 2,
+    "t_c3f04adb512474": 2,
+    "t_e1144ce8cb4a1a": 2,
+    "t_e306de23f4c78e": 2,
+    "t_f876542fdd7623": 2
+  }
+}
