@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { type FormEvent, useCallback, useMemo } from "react";
 import { ZodError, type ZodType } from "zod";
 import {
+	type FieldErrorKeys,
 	type FieldErrors,
 	fieldErrorsFromZod,
 	focusFirstInvalidField,
@@ -23,7 +24,7 @@ export type UseZodFormOptions<
 	onSubmit: (values: TResult) => void | Promise<void>;
 	t: TFunction;
 	/** Field name → i18n key overriding the generic error copy. */
-	patternKeys?: Record<string, string>;
+	patternKeys?: FieldErrorKeys;
 	/** Field name → DOM id used to focus the first invalid control. */
 	inputIds?: Record<string, string>;
 };

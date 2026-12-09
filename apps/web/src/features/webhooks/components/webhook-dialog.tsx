@@ -51,7 +51,7 @@ const INPUT_IDS = { url: "webhook-url" };
 const PATTERN_KEYS = {
 	url: "form.errors.url",
 	events: "webhooks.eventsMinError",
-};
+} as const;
 
 export function WebhookDialog({
 	orgId,

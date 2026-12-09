@@ -1,17 +1,14 @@
-import type { TFunction } from "i18next";
+import type { ParseKeysWithoutVariables, TFunction } from "i18next";
 import type { ZodError } from "zod";
 
 export type FieldErrors = Record<string, string>;
+export type FieldErrorKeys = Record<string, ParseKeysWithoutVariables>;
 
 export function fieldErrorsFromZod(
 	error: ZodError,
 	t: TFunction,
-	patternKeys: Record<string, string> = {},
+	patternKeys: FieldErrorKeys = {},
 ): FieldErrors {
-	const translate = t as (
-		key: string,
-		options?: Record<string, unknown>,
-	) => string;
 	const errors: FieldErrors = {};
 	for (const issue of error.issues) {
 		const field = String(issue.path[0] ?? "");
@@ -24,8 +21,8 @@ export function fieldErrorsFromZod(
 		// feature-specific limits).
 		const patternKey = patternKeys[field];
 		errors[field] = patternKey
-			? translate(patternKey)
-			: issue.message || translate("form.errors.required");
+			? t(patternKey)
+			: issue.message || t("form.errors.required");
 	}
 	return errors;
 }

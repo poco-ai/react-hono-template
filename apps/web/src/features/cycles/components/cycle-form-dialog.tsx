@@ -62,7 +62,7 @@ const PATTERN_KEYS = {
 	name: "cycles.nameRequired",
 	startsAt: "cycles.rangeInvalid",
 	endsAt: "cycles.rangeInvalid",
-};
+} as const;
 
 /** Create/edit dialog for a cycle: name plus a two-date range. */
 export function CycleFormDialog({

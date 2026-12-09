@@ -60,7 +60,7 @@ const formSchema = z.preprocess((values) => {
 	};
 }, createProjectSchema);
 
-const PATTERN_KEYS = { key: "form.errors.identifierPattern" };
+const PATTERN_KEYS = { key: "form.errors.identifierPattern" } as const;
 
 export function CreateProjectDialog({
 	orgId,

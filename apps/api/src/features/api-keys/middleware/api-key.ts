@@ -6,7 +6,7 @@ import {
 	PLANS,
 	scopeSatisfies,
 } from "@workspace/shared";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import type { MemberDao } from "../../../core/dao/member.dao";
 import { backgroundFromContext } from "../../../core/lib/background";
 import { sha256Hex } from "../../../core/lib/crypto";
@@ -54,7 +54,7 @@ export const assertApiKeyScope = (
 };
 
 export const requireApiKey = (apiKeyDao: ApiKeyDao) =>
-	createMiddleware<ApiKeyEnv>(async (c, next) => {
+	defineMiddleware<ApiKeyEnv>(async (c, next) => {
 		const header = c.req.header("authorization") ?? "";
 		const token = header.toLowerCase().startsWith("bearer ")
 			? header.slice(7).trim()
@@ -88,7 +88,7 @@ export const rateLimit = (
 	plans: PlanNameSource,
 	limiters: PlanRateLimiters | undefined,
 ) =>
-	createMiddleware<ApiKeyEnv>(async (c, next) => {
+	defineMiddleware<ApiKeyEnv>(async (c, next) => {
 		const auth = c.get("apiKeyAuth");
 		if (!auth) {
 			c.header("WWW-Authenticate", 'Bearer realm="api"');
@@ -120,7 +120,7 @@ export const rateLimit = (
 	});
 
 export const forbidFrozenOrg = (memberDao: MemberDao) =>
-	createMiddleware<ApiKeyEnv>(async (c, next) => {
+	defineMiddleware<ApiKeyEnv>(async (c, next) => {
 		const method = c.req.method.toUpperCase();
 		if (method === "GET" || method === "HEAD") return next();
 		const auth = c.get("apiKeyAuth");

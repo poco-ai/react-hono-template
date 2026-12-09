@@ -342,6 +342,7 @@ const fakeAuth = () =>
 		options: {},
 		$context: Promise.resolve({
 			baseURL: BASE_URL,
+			getPlugin: () => undefined,
 			internalAdapter: {},
 		}),
 	}) as unknown as Auth;

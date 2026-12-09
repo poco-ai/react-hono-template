@@ -91,6 +91,7 @@ test("hotkey defaults skip single keys in inputs but keep Mod chords", {
 	);
 
 	const fired: string[] = [];
+	// biome-ignore lint/correctness/noComponentHookFactories: This test mounts a single probe after installing the DOM.
 	function Probe() {
 		useHotkeys([
 			{
