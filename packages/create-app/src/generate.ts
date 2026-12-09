@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { packageVersion } from "./cli";
-import { copyTemplate, prepareOutDir } from "./copy";
+import { copyTemplate } from "./copy";
 import { generateBaselines, runOrThrow } from "./db-baseline";
 import { log } from "./log";
 import {
@@ -10,6 +10,7 @@ import {
 	REPO_ROOT,
 	type ResolvedSelection,
 } from "./manifest";
+import { generateInto } from "./output";
 import { rewriteAggregators } from "./rewrite";
 import { deleteTemplateOnlyFiles, trimClaims } from "./trim";
 import { verifyOutput } from "./verify";
@@ -80,62 +81,77 @@ export async function generate(args: GenerateArgs): Promise<void> {
 	log.info(selection.features.map((feature) => feature.id).join(", "));
 
 	log.step(`prepare ${outDir}`);
-	prepareOutDir(outDir, args.force);
+	await generateInto(outDir, args.force, async (staging) => {
+		log.step("copy template tree");
+		const copied = copyTemplate(staging);
+		// Keep the template registry without copying user credentials from .npmrc.
+		writeFileSync(
+			path.join(staging, ".npmrc"),
+			"registry=https://registry.npmjs.org/\n",
+		);
+		log.info(
+			`${copied} paths copied (presets/, packages/create-app/, node_modules/, .git/ excluded)`,
+		);
 
-	log.step("copy template tree");
-	const copied = copyTemplate(outDir);
-	log.info(
-		`${copied} paths copied (presets/, packages/create-app/, node_modules/, .git/ excluded)`,
-	);
+		log.step("trim claims of disabled features");
+		const trimmed = trimClaims(staging, selection);
+		log.info(`${trimmed.deleted} files removed`);
 
-	log.step("trim claims of disabled features");
-	const trimmed = trimClaims(outDir, selection);
-	log.info(`${trimmed.deleted} files removed`);
+		log.step("remove template-only files");
+		const templateOnly = deleteTemplateOnlyFiles(staging, selection);
+		log.info(`${templateOnly} files removed`);
 
-	log.step("remove template-only files");
-	const templateOnly = deleteTemplateOnlyFiles(outDir, selection);
-	log.info(`${templateOnly} files removed`);
+		log.step("rewrite aggregation files");
+		rewriteAggregators(staging, selection);
+		log.info(
+			"manifest.ts, routes.ts, registry.ts, i18n, shared index, schema exports, web-types, wrangler, .dev.vars.example, README, tests",
+		);
 
-	log.step("rewrite aggregation files");
-	rewriteAggregators(outDir, selection);
-	log.info(
-		"manifest.ts, routes.ts, registry.ts, i18n, shared index, schema exports, web-types, wrangler, .dev.vars.example, README, tests",
-	);
+		log.step("record selection manifest");
+		writeSelectionManifest(staging, selection);
 
-	log.step("record selection manifest");
-	writeSelectionManifest(outDir, selection);
+		log.step("install workspace dependencies");
+		runOrThrow("bun", ["install"], staging, "bun install");
 
-	log.step("install workspace dependencies");
-	runOrThrow("bun", ["install"], outDir, "bun install");
+		runOrThrow(
+			"bun",
+			["run", "cf-typegen"],
+			path.join(staging, "apps/api"),
+			"worker bindings",
+		);
 
-	// The generated project commits `routeTree.gen.ts`; always regenerate it
-	// (not only under --verify) so the output typechecks out of the box.
-	log.step("regenerate route tree");
-	runOrThrow(
-		"bunx",
-		["vite", "build"],
-		path.join(outDir, "apps/web"),
-		"web vite build (route tree)",
-	);
+		// The generated project commits `routeTree.gen.ts`; always regenerate it
+		// (not only under --verify) so the output typechecks out of the box.
+		log.step("regenerate route tree");
+		runOrThrow(
+			"bunx",
+			["vite", "build"],
+			path.join(staging, "apps/web"),
+			"web vite build (route tree)",
+		);
 
-	log.step("regenerate database baselines");
-	const baselines = generateBaselines(outDir, selection.enabled.has("search"));
-	log.info(`sqlite: ${baselines.sqlite.join(", ")}`);
-	log.info(`postgres: ${baselines.postgres.join(", ")}`);
+		log.step("regenerate database baselines");
+		const baselines = generateBaselines(
+			staging,
+			selection.enabled.has("search"),
+		);
+		log.info(`sqlite: ${baselines.sqlite.join(", ")}`);
+		log.info(`postgres: ${baselines.postgres.join(", ")}`);
 
-	log.step("format generated files");
-	runOrThrow(
-		"bunx",
-		["biome", "check", "--write", "."],
-		outDir,
-		"biome check --write",
-	);
+		log.step("format generated files");
+		runOrThrow(
+			"bunx",
+			["biome", "check", "--write", "."],
+			staging,
+			"biome check --write",
+		);
 
-	if (args.verify) {
-		log.step("self-check the generated project");
-		verifyOutput(outDir);
-		log.step("all verification steps passed");
-	}
+		if (args.verify) {
+			log.step("self-check the generated project");
+			verifyOutput(staging);
+			log.step("all verification steps passed");
+		}
+	});
 
 	log.step("done");
 	log.info(`output: ${outDir}`);

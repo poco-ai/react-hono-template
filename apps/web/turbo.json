@@ -1,0 +1,7 @@
+{
+	"extends": ["//"],
+	"tasks": {
+		"build": { "dependsOn": ["^build", "api#typecheck"] },
+		"typecheck": { "dependsOn": ["^typecheck", "api#typecheck"] }
+	}
+}

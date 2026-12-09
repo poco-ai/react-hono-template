@@ -8,58 +8,9 @@ import {
 import path from "node:path";
 import { globToRegExp } from "./glob";
 import type { ResolvedSelection } from "./manifest";
-import { featureMeta, registryOrder } from "./meta";
+import { featureTableKeys, i18nNamespaces, registryOrder } from "./meta";
 
-type ImportStatement = {
-	start: number;
-	end: number;
-	text: string;
-	module: string;
-	localNames: string[];
-};
-
-const IMPORT_RE = /^import\s[\s\S]*?from\s*["']([^"']+)["'];?[ \t]*\r?\n?/gm;
-
-function localNamesOf(statement: string): string[] {
-	const body = statement.slice(
-		statement.indexOf("import") + "import".length,
-		statement.lastIndexOf("from"),
-	);
-	const names = new Set<string>();
-	const namespace = body.match(/\*\s*as\s+(\w+)/);
-	if (namespace) names.add(namespace[1]);
-	const braces = body.match(/\{([\s\S]*?)\}/);
-	if (braces) {
-		for (const entry of braces[1].split(",")) {
-			const cleaned = entry.replace(/^\s*type\s+/, "").trim();
-			if (!cleaned) continue;
-			const alias = cleaned.match(/\bas\s+(\w+)\s*$/);
-			names.add(alias ? alias[1] : cleaned.replace(/\s+/g, ""));
-		}
-	}
-	if (!braces) {
-		const defaultImport = body
-			.trim()
-			.replace(/^type\s+/, "")
-			.split(/[\s,{]/)[0];
-		if (defaultImport && /^\w+$/.test(defaultImport)) names.add(defaultImport);
-	} else {
-		const beforeBraces = body.slice(0, body.indexOf("{")).trim();
-		const defaultImport = beforeBraces.replace(/^type\s+/, "").trim();
-		if (defaultImport && /^\w+$/.test(defaultImport)) names.add(defaultImport);
-	}
-	return [...names];
-}
-
-export function parseImports(source: string): ImportStatement[] {
-	return [...source.matchAll(IMPORT_RE)].map((match) => ({
-		start: match.index ?? 0,
-		end: (match.index ?? 0) + match[0].length,
-		text: match[0],
-		module: match[1],
-		localNames: localNamesOf(match[0]),
-	}));
-}
+import { parseImports, pruneRegistry, pruneSchema } from "./typescript-source";
 
 /** Removes `import` statements whose module matches `shouldRemove`. */
 export function removeImports(
@@ -204,22 +155,16 @@ function removeArrayEntries(
 
 function rewriteApiManifest(outDir: string, preset: ResolvedSelection): void {
 	const relativePath = "apps/api/src/manifest.ts";
-	let source = readOut(outDir, relativePath);
-	const disabled = disabledFeatureIds(preset);
-	const removedNames: string[] = [];
-	const removed = removeImports(source, (module) => {
-		const match = module.match(/^\.\/features\/([a-z0-9-]+)\/module$/);
-		return Boolean(match && disabled.includes(match[1]));
+	const disabled = new Set(disabledFeatureIds(preset));
+	const removed = removeImports(readOut(outDir, relativePath), (module) => {
+		const id = module.match(/^\.\/features\/([a-z0-9-]+)\/module$/)?.[1];
+		return id !== undefined && disabled.has(id);
 	});
-	source = removed.source;
-	for (const id of disabled) {
-		const name = featureMeta(id).moduleExportName;
-		if (name) removedNames.push(name);
-	}
-	source = removeArrayEntries(source, [
-		...removedNames.map((name) => `${name},`),
-		...disabled.map((id) => `"${id}",`),
-	]);
+	const source = pruneRegistry(
+		removed.source,
+		new Set(["FEATURE_MODULES", "ENABLED_FEATURES"]),
+		new Set([...disabled, ...removed.removedNames]),
+	);
 	writeOut(outDir, relativePath, source);
 }
 
@@ -245,18 +190,27 @@ function rewriteApiRoutes(outDir: string, preset: ResolvedSelection): void {
 
 function rewriteWebRegistry(outDir: string, preset: ResolvedSelection): void {
 	const relativePath = "apps/web/src/features/registry.ts";
-	let source = readOut(outDir, relativePath);
-	const disabled = disabledFeatureIds(preset);
-	const removed = removeImports(source, (module) => {
-		const match = module.match(/^\.\/([a-z0-9-]+)\/web$/);
-		return Boolean(match && disabled.includes(match[1]));
+	const disabled = new Set(disabledFeatureIds(preset));
+	const removed = removeImports(readOut(outDir, relativePath), (module) => {
+		const id = module.match(/^\.\/([a-z0-9-]+)\/web$/)?.[1];
+		return id !== undefined && disabled.has(id);
 	});
-	source = removed.source;
-	const entries = disabled
-		.map((id) => featureMeta(id).webExportName)
-		.filter((name): name is string => Boolean(name))
-		.map((name) => `${name},`);
-	writeOut(outDir, relativePath, removeArrayEntries(source, entries));
+	writeOut(
+		outDir,
+		relativePath,
+		pruneRegistry(
+			removed.source,
+			new Set(["WEB_FEATURES"]),
+			new Set(removed.removedNames),
+		),
+	);
+	const publicPath = "apps/web/src/features/public-registry.ts";
+	const contributions = readOut(outDir, publicPath);
+	writeOut(
+		outDir,
+		publicPath,
+		stripFeatureMarkers(contributions, "//", preset),
+	);
 }
 
 function rewriteI18nAggregators(
@@ -265,7 +219,7 @@ function rewriteI18nAggregators(
 ): void {
 	const namespaces = new Set<string>();
 	for (const id of disabledFeatureIds(preset)) {
-		for (const namespace of featureMeta(id).i18nNamespaces) {
+		for (const namespace of i18nNamespaces(id)) {
 			namespaces.add(namespace);
 		}
 	}
@@ -315,56 +269,25 @@ function disabledClaimPatternsFor(preset: ResolvedSelection): RegExp[] {
 
 function rewriteApiSchema(outDir: string, preset: ResolvedSelection): void {
 	const disabled = disabledFeatureIds(preset);
-	const factories: string[] = [];
-	const tableKeys: string[] = [];
-	for (const id of disabled) {
-		const meta = featureMeta(id);
-		if (meta.schemaFactory) factories.push(meta.schemaFactory);
-		tableKeys.push(...meta.tableKeys);
-	}
-
+	const tableKeys = new Set(disabled.flatMap(featureTableKeys));
 	const defineRelative = "apps/api/src/db/define-schema.ts";
-	let defineSource = readOut(outDir, defineRelative);
-	const removed = removeImports(
-		defineSource,
-		(module) =>
-			/^\.\.\/features\/([a-z0-9-]+)\/schema$/.test(module) &&
-			disabled.includes(module.split("/")[2] ?? ""),
+	const removed = removeImports(readOut(outDir, defineRelative), (module) => {
+		const id = module.match(/^\.\.\/features\/([a-z0-9-]+)\/schema$/)?.[1];
+		return id !== undefined && disabled.includes(id);
+	});
+	const factories = new Set(removed.removedNames);
+	writeOut(
+		outDir,
+		defineRelative,
+		pruneSchema(removed.source, factories, tableKeys),
 	);
-	defineSource = removeArrayEntries(
-		removed.source,
-		factories.map((factory) => `...${factory}(kit),`),
-	);
-	writeOut(outDir, defineRelative, defineSource);
-
-	for (const relativePath of [
-		"apps/api/src/db/schema.ts",
-		"apps/api/src/db/schema.sqlite.ts",
-		"apps/api/src/db/schema.pg.ts",
-	]) {
-		let source = readOut(outDir, relativePath);
-		const target = new Set(tableKeys);
-		source = source
-			.split("\n")
-			.filter((line) => {
-				const match = line.trim().match(/^export const (\w+) = built\.\1;$/);
-				return !match || !target.has(match[1]);
-			})
-			.join("\n");
-		writeOut(outDir, relativePath, source);
-	}
-
-	if (disabled.includes("mcp")) {
-		const authRelative = "apps/api/src/db/auth-schema.ts";
-		let source = readOut(outDir, authRelative);
-		source = source
-			.split("\n")
-			.filter((line) => {
-				const name = line.trim().replace(/,$/, "");
-				return !(name === "jwks" || name.startsWith("oauth"));
-			})
-			.join("\n");
-		writeOut(outDir, authRelative, source);
+	for (const name of ["schema", "schema.sqlite", "schema.pg", "auth-schema"]) {
+		const relativePath = `apps/api/src/db/${name}.ts`;
+		writeOut(
+			outDir,
+			relativePath,
+			pruneSchema(readOut(outDir, relativePath), factories, tableKeys),
+		);
 	}
 }
 
@@ -532,6 +455,7 @@ function stripFeatureMarkers(
 	commentPrefix: string,
 	preset: ResolvedSelection,
 ): string {
+	assertMarkerPairs(source, commentPrefix);
 	const lines = source.split("\n");
 	const output: string[] = [];
 	let skip = false;
@@ -654,7 +578,6 @@ export function stripJsonComments(source: string): string {
 function rewriteWrangler(outDir: string, preset: ResolvedSelection): void {
 	const relativePath = "apps/api/wrangler.jsonc";
 	let source = readOut(outDir, relativePath);
-	assertMarkerPairs(source, "//");
 	source = stripFeatureMarkers(source, "//", preset);
 	source = removeTrailingCommas(source);
 	const parsed = JSON.parse(stripJsonComments(source)) as {
@@ -696,7 +619,6 @@ function rewriteWrangler(outDir: string, preset: ResolvedSelection): void {
 function rewriteDevVars(outDir: string, preset: ResolvedSelection): void {
 	const relativePath = "apps/api/.dev.vars.example";
 	let source = readOut(outDir, relativePath);
-	assertMarkerPairs(source, "#");
 	source = stripFeatureMarkers(source, "#", preset);
 	// Collapse runs of blank lines left behind by removed sections.
 	source = source.replace(/\n{3,}/g, "\n\n");
@@ -881,9 +803,6 @@ const TEST_REQUIREMENTS: Record<string, string[]> = {
 	"apps/api/tests/routes.test.ts": ["attachments"],
 	"apps/api/tests/cleanup.test.ts": ["attachments", "webhooks", "recurrences"],
 	"apps/api/tests/redis-ports.test.ts": ["webhooks"],
-	"apps/api/tests/postgres-smoke.test.ts": ["attachments", "ai", "webhooks"],
-	"apps/api/tests/postgres-smoke.entry.ts": ["attachments", "ai", "webhooks"],
-	"apps/api/tests/postgres-smoke.impl.ts": ["attachments", "ai", "webhooks"],
 	"apps/web/tests/feature-cache.test.ts": [
 		"attachments",
 		"webhooks",
@@ -905,6 +824,12 @@ const TEST_REQUIREMENTS: Record<string, string[]> = {
 };
 
 function rewriteTests(outDir: string, preset: ResolvedSelection): number {
+	const smokePath = "apps/api/tests/postgres-smoke.impl.ts";
+	writeOut(
+		outDir,
+		smokePath,
+		stripFeatureMarkers(readOut(outDir, smokePath), "//", preset),
+	);
 	const disabled = disabledFeatureIds(preset);
 	const needles: string[] = [];
 	for (const id of disabled) {

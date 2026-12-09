@@ -242,8 +242,9 @@ export const createAuth = ({
 			},
 		},
 		plugins: [
-			// jwt() backs OAuth access tokens / the JWKS used by MCP clients.
-			jwt(),
+			// The MCP feature owns the JWKS table. Keep JWT endpoints available
+			// when installed, including when its OAuth endpoint is disabled.
+			...("jwks" in authSchema ? [jwt()] : []),
 			...(mcp?.enabled
 				? [
 						mcpPlugin({

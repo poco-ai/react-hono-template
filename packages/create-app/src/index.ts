@@ -1,10 +1,9 @@
-import { existsSync, realpathSync } from "node:fs";
-import { homedir } from "node:os";
 import path from "node:path";
 import { type CliOptions, packageVersion, parseCli } from "./cli";
 import { generate } from "./generate";
 import { log } from "./log";
-import { REPO_ROOT, resolveSelection, type SelectionInput } from "./manifest";
+import { resolveSelection, type SelectionInput } from "./manifest";
+import { assertSafeOutDir } from "./output";
 import {
 	buildSummary,
 	clackUi,
@@ -58,26 +57,6 @@ function resolveSelectionInput(options: CliOptions): SelectionInput {
 	);
 }
 
-/** Guards shared by both modes; runs before any filesystem write. */
-function assertSafeOutDir(outDir: string): void {
-	const realOutDir = existsSync(outDir) ? realpathSync(outDir) : outDir;
-	const realRepo = realpathSync(REPO_ROOT);
-	if (
-		realOutDir === realRepo ||
-		realOutDir.startsWith(`${realRepo}${path.sep}`)
-	) {
-		throw new Error("--out must be outside the template repository");
-	}
-	if (realOutDir === path.parse(realOutDir).root || realOutDir === homedir()) {
-		throw new Error(`refusing to generate into "${realOutDir}"`);
-	}
-	if (existsSync(path.join(realOutDir, ".git"))) {
-		throw new Error(
-			`refusing to replace "${realOutDir}": it contains a .git directory`,
-		);
-	}
-}
-
 function outroMessage(outDir: string): string {
 	const relOut = path.relative(process.cwd(), outDir) || ".";
 	const shown = relOut.startsWith("..") ? outDir : relOut;
@@ -87,6 +66,7 @@ function outroMessage(outDir: string): string {
 		"Next steps:",
 		`  cd ${shown}`,
 		"  cp apps/api/.dev.vars.example apps/api/.dev.vars",
+		"  bun run --cwd apps/api db:migrate:local",
 		"  bun run dev",
 		"",
 		"Selection saved to .create-app.json — see docs/本地开发.md",

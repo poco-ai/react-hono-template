@@ -12,7 +12,16 @@ import {
 	drainWebhookQueue,
 } from "../src/core/lib/redis/webhook-queue";
 import { platformFromProcess } from "../src/core/platform/server";
-import type { WebhookDeliveryService } from "../src/features/webhooks/services/webhook-delivery.service";
+import { FEATURE_MODULES } from "../src/manifest";
+// @feature:ai:start
+import { verifyAiDaos } from "./postgres-smoke-ai";
+
+// @feature:ai:end
+
+// @feature:billing:start
+import { verifyBilling } from "./postgres-smoke-billing";
+
+// @feature:billing:end
 
 const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -88,7 +97,7 @@ export const runSmoke = async () => {
 	);
 	await sql.end();
 
-	const runtime = platformFromProcess(process.env);
+	const runtime = platformFromProcess(process.env, FEATURE_MODULES);
 	const { app, dependencies } = createApp(runtime.platform);
 	try {
 		const hello = await request(app, "/");
@@ -159,8 +168,7 @@ export const runSmoke = async () => {
 		assert.ok(titles(longSearch).includes(title));
 		assert.ok(titles(shortSearch).includes(title));
 
-		const { aiConversationDao, aiUsageDao, memberDao, organizationDao } =
-			dependencies.daos;
+		const { memberDao, organizationDao } = dependencies.daos;
 		const membership = await memberDao.findByOrgAndUser(orgId, userId);
 		assert.equal(membership?.role, "owner");
 		const memberships = await memberDao.listMembershipsByUser(userId);
@@ -173,50 +181,17 @@ export const runSmoke = async () => {
 		assert.equal(adminOrgs.items[0]?.members, 1);
 		assert.equal(adminOrgs.items[0]?.issues, 1);
 
-		const createConversation = (suffix: string) =>
-			aiConversationDao.create({
-				id: `smoke-${id}-${suffix}`,
-				orgId,
-				userId,
-				title: suffix,
-				contextType: null,
-				contextId: null,
-			});
-		const first = await createConversation("first");
-		const second = await createConversation("second");
-		await aiConversationDao.update(orgId, userId, first.id, { pinned: true });
-		const pinned = await aiConversationDao.findById(orgId, userId, first.id);
-		assert.ok(pinned);
-		assert.equal(pinned.pinned, true);
-		const page = await aiConversationDao.listByUser(orgId, userId, {
-			limit: 1,
-			cursor: {
-				pinned: pinned.pinned,
-				activityAt: Date.parse(pinned.createdAt),
-				id: pinned.id,
-			},
-		});
-		assert.deepEqual(
-			page.items.map((item) => item.id),
-			[second.id],
-		);
-
-		const day = new Date().toISOString().slice(0, 10);
-		await aiUsageDao.record({
+		// @feature:billing:start
+		await verifyBilling(
+			dependencies.services.quotaService,
+			dependencies.daos.billingDao,
 			orgId,
-			userId,
-			day,
-			requests: 1,
-			inputTokens: 2,
-			outputTokens: 3,
-			toolCalls: 4,
-		});
-		assert.deepEqual(await aiUsageDao.sumBetween(orgId, day, day), {
-			requests: 1,
-			inputTokens: 2,
-			outputTokens: 3,
-			toolCalls: 4,
-		});
+		);
+		// @feature:billing:end
+
+		// @feature:ai:start
+		await verifyAiDaos(dependencies.daos, orgId, userId, id);
+		// @feature:ai:end
 
 		const limiter = createRedisRateLimiter(runtime.redis, 2, `smoke:${id}`);
 		assert.equal((await limiter.limit({ key: id })).success, true);
@@ -229,7 +204,7 @@ export const runSmoke = async () => {
 				seen.push(deliveryId);
 				return "success" as const;
 			},
-		} as unknown as WebhookDeliveryService;
+		};
 		const deliveryId = `smoke-${id}`;
 		await createRedisWebhookQueue(runtime.redis).send({ deliveryId });
 		let consumed = false;

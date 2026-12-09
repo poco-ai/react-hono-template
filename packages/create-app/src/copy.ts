@@ -1,69 +1,68 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+	copyFileSync,
+	existsSync,
+	globSync,
+	lstatSync,
+	mkdirSync,
+	realpathSync,
+} from "node:fs";
 import path from "node:path";
 import { REPO_ROOT } from "./manifest";
 
-const EXCLUDED_SEGMENTS = new Set([
-	".git",
-	"node_modules",
-	".turbo",
-	".wrangler",
-	"coverage",
-	"dist",
-	".DS_Store",
-]);
+// An unpacked source release has no Git index. Only its declared project inputs ship.
+const RELEASE_FILES = [
+	"{.dockerignore,.gitignore,README.md,AGENTS.md,biome.json,bun.lock,docker-compose.yml,package.json,tsconfig.base.json,turbo.json}",
+	".github/workflows/*.yml",
+	".husky/pre-commit",
+	"deploy/Caddyfile",
+	"docs/*.md",
+	"apps/api/{.dev.vars.example,env.server.example,.gitignore,Dockerfile,README.md,drizzle.config.ts,drizzle.config.pg.ts,worker-configuration.d.ts,package.json,r2-cors.json,tsconfig.json,wrangler.jsonc}",
+	"apps/web/{.env.example,index.html,README.md,package.json,components.json,turbo.json,tsconfig*.json,vite.config.ts,wrangler.jsonc}",
+	"packages/{ui,shared}/{package,tsconfig,components}.json",
+	"apps/{api,web}/{src,tests,scripts}/**/*.{ts,tsx,css,svg,json}",
+	"packages/{ui,shared}/src/**/*.{ts,tsx,css,svg,json}",
+	"apps/web/public/**/*.{svg,png,ico,webp,woff,woff2}",
+	"apps/api/{drizzle,drizzle-pg}/*/{migration.sql,snapshot.json}",
+	"apps/api/{drizzle,drizzle-pg}/fts/*.sql",
+];
 
-const EXCLUDED_ROOT_DIRS = new Set(["presets"]);
-const EXCLUDED_PREFIXES = ["packages/create-app"];
-const EXCLUDED_FILES = [".dev.vars", ".env"];
-
-export function prepareOutDir(outDir: string, force: boolean): void {
-	if (existsSync(outDir)) {
-		const entries = readdirSync(outDir);
-		if (entries.length > 0) {
-			if (!force) {
-				throw new Error(
-					`output directory "${outDir}" is not empty (use --force to replace its contents)`,
-				);
-			}
-			for (const entry of entries) {
-				rmSync(path.join(outDir, entry), { recursive: true, force: true });
-			}
+export function copyTemplate(outDir: string, root = REPO_ROOT): number {
+	const files = existsSync(path.join(root, ".git"))
+		? execFileSync("git", ["ls-files", "-z", "--cached"], {
+				cwd: root,
+				encoding: "utf8",
+			})
+				.split("\0")
+				.filter(Boolean)
+		: globSync(RELEASE_FILES, { cwd: root });
+	const realRoot = realpathSync.native(root);
+	let count = 0;
+	for (const relative of files) {
+		if (/^(?:packages\/create-app|presets|audits)(?:\/|$)/.test(relative))
+			continue;
+		// A developer's local registry configuration can hold credentials.
+		if (
+			path.basename(relative) === ".npmrc" ||
+			(/(?:^|\/)(?:\.env|\.dev\.vars)(?:\.|$)/.test(relative) &&
+				!relative.endsWith(".example"))
+		)
+			continue;
+		const input = path.join(root, relative);
+		const stat = lstatSync(input, { throwIfNoEntry: false });
+		if (!stat) continue; // A tracked file deleted in the working tree.
+		if (
+			!stat.isFile() ||
+			!realpathSync.native(input).startsWith(realRoot + path.sep)
+		) {
+			throw new Error(
+				`template entry must be a regular file in the source tree: ${relative}`,
+			);
 		}
-	} else {
-		mkdirSync(outDir, { recursive: true });
+		const output = path.join(outDir, relative);
+		mkdirSync(path.dirname(output), { recursive: true });
+		copyFileSync(input, output);
+		count++;
 	}
-}
-
-function shouldCopy(relativePath: string): boolean {
-	const segments = relativePath.split("/");
-	if (segments.some((segment) => EXCLUDED_SEGMENTS.has(segment))) return false;
-	if (EXCLUDED_ROOT_DIRS.has(segments[0])) return false;
-	for (const prefix of EXCLUDED_PREFIXES) {
-		if (relativePath === prefix || relativePath.startsWith(`${prefix}/`)) {
-			return false;
-		}
-	}
-	const fileName = segments[segments.length - 1] ?? "";
-	if (EXCLUDED_FILES.includes(fileName)) return false;
-	if (fileName.endsWith(".log")) return false;
-	if (fileName.endsWith(".tsbuildinfo")) return false;
-	return true;
-}
-
-export function copyTemplate(outDir: string): number {
-	let copied = 0;
-	cpSync(REPO_ROOT, outDir, {
-		recursive: true,
-		filter: (source) => {
-			const relativePath = path
-				.relative(REPO_ROOT, source)
-				.split(path.sep)
-				.join("/");
-			if (relativePath === "") return true;
-			const keep = shouldCopy(relativePath);
-			if (keep) copied++;
-			return keep;
-		},
-	});
-	return copied;
+	return count;
 }

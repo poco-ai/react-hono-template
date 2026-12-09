@@ -1,8 +1,7 @@
-import { existsSync, readdirSync, rmdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, readdirSync, rmdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { globToRegExp } from "./glob";
 import type { ResolvedSelection } from "./manifest";
-import { featureMeta } from "./meta";
 
 /** Skeleton directories that survive even when every claim below them is gone. */
 const KEEP_DIRS = new Set([
@@ -81,9 +80,6 @@ export function trimClaims(
 			enabledPatterns.push(globToRegExp(claim));
 		}
 	}
-	const disabled = preset.features
-		.filter((feature) => !preset.enabled.has(feature.id))
-		.map((feature) => feature.id);
 	const files = walkFiles(outDir);
 	let deleted = 0;
 	for (const relativePath of files) {
@@ -95,17 +91,6 @@ export function trimClaims(
 		}
 		rmSync(path.join(outDir, relativePath), { force: true });
 		deleted++;
-	}
-
-	// Docs are claimed per feature too (ai owns docs/AI与MCP.md).
-	for (const id of disabled) {
-		for (const doc of featureMeta(id).docs) {
-			const absolute = path.join(outDir, doc);
-			if (existsSync(absolute) && statSync(absolute).isFile()) {
-				rmSync(absolute, { force: true });
-				deleted++;
-			}
-		}
 	}
 
 	pruneEmptyDirs(outDir);
@@ -128,7 +113,6 @@ export function deleteTemplateOnlyFiles(
 		"apps/api/tests/route-contributions.test.ts",
 		"apps/web/tests/web-registry.test.ts",
 	];
-	const aiDisabled = ["apps/api/tests/search-fts.test.ts"];
 	let deleted = 0;
 	for (const relativePath of always) {
 		const absolute = path.join(outDir, relativePath);
@@ -144,7 +128,7 @@ export function deleteTemplateOnlyFiles(
 		}
 	}
 	if (!preset.enabled.has("search")) {
-		const absolute = path.join(outDir, aiDisabled[1]);
+		const absolute = path.join(outDir, "apps/api/tests/search-fts.test.ts");
 		if (existsSync(absolute)) {
 			rmSync(absolute, { force: true });
 			deleted++;
