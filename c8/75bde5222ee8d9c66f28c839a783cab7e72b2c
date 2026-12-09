@@ -1,0 +1,27 @@
+apps/web/src/features/ai/web.ts
+  s_4dacd6f5312766::t_16551e76a476da 40
+apps/web/src/components/org-layout.tsx
+  s_4dacd6f5312766::t_f876542fdd7623 153-157
+  s_4dacd6f5312766::t_16551e76a476da 24,152
+packages/ui/src/components/calendar.tsx
+  s_4dacd6f5312766::t_5b97b6b23e0e1c 12,17,20,35,41,57-58,181
+  s_4dacd6f5312766::t_f876542fdd7623 21-34,36-40,42-56
+apps/web/src/features/web-types.ts
+  s_4dacd6f5312766::t_5b97b6b23e0e1c 132,134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c875bde5222ee8d9c66f28c839a783cab7e72b2c",
+  "prompts": {},
+  "sessions": {
+    "s_4dacd6f5312766": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a259ac-6af8-7410-8230-4c33532fc3fe",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
