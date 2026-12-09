@@ -44,12 +44,14 @@ export const createV1App = (dependencies: Dependencies) => {
 				? undefined
 				: fail(c, ApiErrorCode.VALIDATION, formatZodError(result.error), 400),
 	});
-	const rateLimiter = rateLimit(planService, dependencies.apiRateLimiters);
+	const resourceMiddleware = [
+		requireApiKey(apiKeyDao),
+		rateLimit(planService, dependencies.apiRateLimiters),
+		forbidFrozenOrg(memberDao),
+	] as const;
 
 	for (const base of ["/projects", "/issues", "/labels"]) {
-		app.use(`${base}/*`, requireApiKey(apiKeyDao));
-		app.use(`${base}/*`, rateLimiter);
-		app.use(`${base}/*`, forbidFrozenOrg(memberDao));
+		app.use(`${base}/*`, ...resourceMiddleware);
 	}
 
 	app.openapi(listProjectsRoute, async (c) => {
@@ -152,16 +154,24 @@ export const createV1App = (dependencies: Dependencies) => {
 		description: "API key (sk_...)",
 	});
 
-	app.doc("/openapi.json", {
-		openapi: "3.0.3",
-		info: {
-			title: "Issue Tracker Public API",
-			version: "1.0.0",
-			description:
-				"Public API authenticated with Bearer API keys (sk_...). All endpoints are rate limited per key. Issues expose parentId; issue relations are not exposed by this API version yet.",
-		},
-		servers: [{ url: "/api/v1" }],
-		security: [{ bearerAuth: [] }],
+	// The registered routes are fixed for this app instance. Serialize their document
+	// on first use so other requests pay no generation cost, including at startup.
+	let documentJson: string | undefined;
+	app.get("/openapi.json", (c) => {
+		documentJson ??= JSON.stringify(
+			app.getOpenAPIDocument({
+				openapi: "3.0.3",
+				info: {
+					title: "Issue Tracker Public API",
+					version: "1.0.0",
+					description:
+						"Public API authenticated with Bearer API keys (sk_...). All endpoints are rate limited per key. Issues expose parentId; issue relations are not exposed by this API version yet.",
+				},
+				servers: [{ url: "/api/v1" }],
+				security: [{ bearerAuth: [] }],
+			}),
+		);
+		return c.body(documentJson, 200, { "Content-Type": "application/json" });
 	});
 
 	app.onError(createErrorHandler("v1"));
