@@ -13,7 +13,11 @@ export type OptimisticPatches =
 	| Promise<OptimisticPatch | readonly OptimisticPatch[]>;
 
 /** Cache value captured before the first patch was applied. */
-export type OptimisticSnapshot = { queryKey: QueryKey; previous: unknown };
+export type OptimisticSnapshot = {
+	queryKey: QueryKey;
+	previous: unknown;
+	applied: unknown;
+};
 
 /**
  * Typed patch builder. `update` receives the value currently cached under
@@ -52,16 +56,22 @@ export async function applyOptimisticPatches(
 	for (const { queryKey, update } of patches) {
 		client.setQueryData<unknown>(queryKey, update);
 	}
-	return snapshots;
+	return snapshots.map((snapshot) => ({
+		...snapshot,
+		applied: client.getQueryData(snapshot.queryKey),
+	}));
 }
 
-/** Restores every snapshotted key; keys that were not cached stay untouched. */
+/** A later write owns its cached value. Let the settling refetch reconcile overlapping writes. */
 export function rollbackOptimisticPatches(
 	client: QueryClient,
 	snapshots: readonly OptimisticSnapshot[] | undefined,
 ) {
-	for (const { queryKey, previous } of snapshots ?? []) {
-		if (previous !== undefined) {
+	for (const { queryKey, previous, applied } of snapshots ?? []) {
+		if (
+			previous !== undefined &&
+			Object.is(client.getQueryData(queryKey), applied)
+		) {
 			client.setQueryData(queryKey, previous);
 		}
 	}

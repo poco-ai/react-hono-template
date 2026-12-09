@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query";
 import {
 	issueSubscriptionKey,
 	notificationsRootKey,
@@ -12,6 +13,7 @@ import {
 	notificationHash,
 	notificationsListKey,
 	notificationsQuery,
+	reconcileNotificationQueries,
 	updateIssueSubscription,
 } from "../src/features/notifications/data";
 import { inboxSearchSchema } from "../src/features/notifications/search";
@@ -140,4 +142,44 @@ test("inbox URL filter falls back to all for unknown or empty values", () => {
 test("comment notifications deep link to the comment anchor", () => {
 	assert.equal(notificationHash({ commentId: "c-1" }), "comment-c-1");
 	assert.equal(notificationHash({ commentId: null }), undefined);
+});
+
+test("an active inbox refills a removed row from the next server page", async () => {
+	const client = new QueryClient();
+	const ids = Array.from({ length: 21 }, (_, i) => String(i));
+	await withRequests(
+		() =>
+			Response.json({
+				ok: true,
+				data: {
+					page: 1,
+					pageSize: 20,
+					total: ids.length,
+					unread: ids.length,
+					items: ids.slice(0, 20).map((id) => ({ id })),
+				},
+			}),
+		async () => {
+			const observer = new InfiniteQueryObserver(
+				client,
+				notificationsQuery("org", "unread"),
+			);
+			const unsubscribe = observer.subscribe(() => {});
+			try {
+				await observer.refetch();
+				assert.equal(observer.getCurrentResult().hasNextPage, true);
+				ids.shift();
+				await reconcileNotificationQueries(client, "org");
+				const { data, hasNextPage } = observer.getCurrentResult();
+				assert.deepEqual(
+					data?.pages[0]?.items.map((row) => row.id),
+					ids,
+				);
+				assert.equal(hasNextPage, false);
+			} finally {
+				unsubscribe();
+				client.clear();
+			}
+		},
+	);
 });

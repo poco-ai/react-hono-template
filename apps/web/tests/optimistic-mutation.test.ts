@@ -67,3 +67,15 @@ test("rollback tolerates a missing onMutate result", () => {
 	rollbackOptimisticPatches(client, undefined);
 	assert.deepEqual(client.getQueryData(key), { kept: true });
 });
+
+test("a failed older write does not restore rows removed by another write", async () => {
+	const client = new QueryClient();
+	const key = ["notifications"];
+	client.setQueryData(key, ["a", "b", "c"]);
+	const archive = (id: string) =>
+		optimisticPatch<string[]>(key, (old) => old?.filter((item) => item !== id));
+	const first = await applyOptimisticPatches(client, [archive("a")]);
+	await applyOptimisticPatches(client, [archive("b")]);
+	rollbackOptimisticPatches(client, first);
+	assert.equal(client.getQueryData<string[]>(key)?.includes("b"), false);
+});

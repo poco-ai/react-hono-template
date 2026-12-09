@@ -186,8 +186,17 @@ export function useCreateAiConversation(
 	return useInvalidatingMutation({
 		mutationFn: (input: CreateAiConversationInput) =>
 			createAiConversation(orgId, input),
-		invalidate: (queryClient) =>
-			invalidateAiConversationQueries(queryClient, orgId),
+		invalidate: (queryClient, _input, conversation) => {
+			queryClient.setQueryData(
+				aiConversationDetailQuery(orgId, conversation.id).queryKey,
+				{
+					conversation,
+					messages: [],
+					pendingApprovals: [],
+				},
+			);
+			return invalidateAiConversationQueries(queryClient, orgId);
+		},
 		callbacks,
 	});
 }

@@ -137,6 +137,7 @@ export function AiChatPanel() {
 					)}
 
 					<AiComposer
+						onPrompt={sendPrompt}
 						compact
 						contextLabel={ambientContextLabel}
 						disabled={conversationLoading}

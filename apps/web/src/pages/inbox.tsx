@@ -73,7 +73,7 @@ export function InboxPage({
 		unread.data?.unread ?? notifications.data?.pages[0]?.unread ?? 0;
 
 	const openNotification = (notification: NotificationDto) => {
-		if (!notification.readAt) {
+		if (!frozen && !notification.readAt) {
 			markRead.mutate(notification.id);
 		}
 		void navigate({
@@ -280,7 +280,12 @@ export function InboxPage({
 						variant="outline"
 						size="sm"
 						className="self-start"
-						disabled={notifications.isFetchingNextPage}
+						disabled={
+							notifications.isFetching ||
+							markRead.isPending ||
+							archive.isPending ||
+							markAllRead.isPending
+						}
 						onClick={() => void notifications.fetchNextPage()}
 					>
 						{notifications.isFetchingNextPage ? <Spinner /> : null}

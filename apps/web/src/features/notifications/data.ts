@@ -328,25 +328,11 @@ const markAllReadLocally = (
 	})),
 });
 
-/**
- * The optimistic pages stay usable without refetching. They are marked stale
- * rather than refetched: under the unread filter a locally removed row can
- * shift the server offset until the next mount/focus reconciles, which is
- * preferable to blanking the list on every read. The counter is refetched
- * because it is not paginated.
- */
-const markNotificationCachesStale = (
-	queryClient: QueryClient,
+/** Removing a row shifts every later offset. Re-read the mounted pages in order. */
+export const reconcileNotificationQueries = (
+	client: QueryClient,
 	orgId: string,
-) => {
-	void queryClient.invalidateQueries({
-		queryKey: notificationsRootKey(orgId),
-		refetchType: "none",
-	});
-	void queryClient.invalidateQueries({
-		queryKey: notificationsUnreadCountKey(orgId),
-	});
-};
+) => client.invalidateQueries({ queryKey: notificationsRootKey(orgId) });
 
 export function useMarkNotificationRead(
 	orgId: string,
@@ -382,16 +368,13 @@ export function useMarkNotificationRead(
 				...unreadCounterPatches(queryClient, orgId, nextUnread),
 			];
 		},
-		// The optimistic pages stay usable without refetching (and without
-		// offset drift). On success, reconcile with the timestamp the server
-		// persisted; in every case mark the pages stale and refresh the counter.
 		invalidate: (client, _notificationId, data) => {
 			if (data) {
 				updateNotificationLists(client, orgId, (list, filter) =>
 					filter === "unread" ? list : applyReadAt(list, data.id, data.readAt),
 				);
 			}
-			markNotificationCachesStale(client, orgId);
+			reconcileNotificationQueries(client, orgId);
 		},
 		callbacks,
 	});
@@ -424,7 +407,7 @@ export function useMarkAllNotificationsRead(
 			if (data) {
 				applyUnreadCount(client, orgId, data.unread);
 			}
-			markNotificationCachesStale(client, orgId);
+			reconcileNotificationQueries(client, orgId);
 		},
 		callbacks,
 	});
@@ -462,7 +445,7 @@ export function useArchiveNotification(
 				...unreadCounterPatches(queryClient, orgId, nextUnread),
 			];
 		},
-		invalidate: (client) => markNotificationCachesStale(client, orgId),
+		invalidate: (client) => reconcileNotificationQueries(client, orgId),
 		callbacks,
 	});
 }

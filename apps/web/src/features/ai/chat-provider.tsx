@@ -172,7 +172,7 @@ function ChatRuntime({
 	conversationId: string | null;
 	initialMessages: UIMessage[];
 	transport: ReturnType<typeof createAiChatTransport>;
-	pendingPrompt: () => string | null;
+	pendingPrompt: (id: string | null) => string | null;
 	onStateChange: (
 		conversationId: string | null,
 		state: ChatRuntimeState,
@@ -219,13 +219,13 @@ function ChatRuntime({
 		}
 		const timer = window.setTimeout(() => {
 			consumedRef.current = true;
-			const prompt = pendingPrompt();
+			const prompt = pendingPrompt(conversationId);
 			if (prompt) {
 				void chat.sendMessage({ text: prompt });
 			}
 		}, 0);
 		return () => window.clearTimeout(timer);
-	}, [chat, pendingPrompt]);
+	}, [chat, pendingPrompt, conversationId]);
 
 	return null;
 }
@@ -247,7 +247,8 @@ export function AiChatProvider({
 		useState<ChatRuntimeState>(EMPTY_RUNTIME);
 	const [panelOpen, setPanelOpenState] = useState(() => readPanelState(orgId));
 	const runtimeRef = useRef<ChatRuntimeHandle>(null);
-	const pendingPromptRef = useRef<string | null>(null);
+	const pendingPromptRef = useRef<{ id: string; text: string } | null>(null);
+	const createRequest = useRef<object | null>(null);
 
 	const conversations = useQuery(aiConversationListQuery(orgId));
 	const usage = useQuery(aiUsageQuery(orgId));
@@ -395,10 +396,11 @@ export function AiChatProvider({
 		[],
 	);
 
-	const consumePendingPrompt = useCallback(() => {
+	const consumePendingPrompt = useCallback((id: string | null) => {
 		const prompt = pendingPromptRef.current;
+		if (!prompt || prompt.id !== id) return null;
 		pendingPromptRef.current = null;
-		return prompt;
+		return prompt.text;
 	}, []);
 
 	// A failed detail fetch leaves the pending prompt unsent; discard it.
@@ -410,11 +412,13 @@ export function AiChatProvider({
 
 	const setActiveConversation = useCallback((id: string | null) => {
 		pendingPromptRef.current = null;
+		createRequest.current = null;
 		setActiveConversationId(id);
 	}, []);
 
 	const newChat = useCallback(() => {
 		pendingPromptRef.current = null;
+		createRequest.current = null;
 		setActiveConversationId(null);
 	}, []);
 
@@ -428,6 +432,7 @@ export function AiChatProvider({
 		}
 		orgRef.current = orgId;
 		pendingPromptRef.current = null;
+		createRequest.current = null;
 		setActiveConversationId(null);
 		setRuntimeState(EMPTY_RUNTIME);
 		setPanelOpenState(readPanelState(orgId));
@@ -490,11 +495,7 @@ export function AiChatProvider({
 	const sendPrompt = useCallback(
 		async (text: string): Promise<string | null> => {
 			const prompt = text.trim();
-			if (
-				!prompt ||
-				availability === "disabled" ||
-				availability === "unconfigured"
-			) {
+			if (!prompt || availability !== "ready") {
 				return null;
 			}
 
@@ -507,22 +508,26 @@ export function AiChatProvider({
 				return activeConversationId;
 			}
 
-			if (createConversation.isPending) {
+			if (createRequest.current || createConversation.isPending) {
 				return null;
 			}
 
-			pendingPromptRef.current = prompt;
+			const request = {};
+			createRequest.current = request;
 			try {
 				const conversation = await createConversation.mutateAsync(
 					ambientContext
 						? { contextType: ambientContext.type, contextId: ambientContext.id }
 						: {},
 				);
+				if (createRequest.current !== request) return null;
+				pendingPromptRef.current = { id: conversation.id, text: prompt };
 				setActiveConversationId(conversation.id);
 				return conversation.id;
 			} catch {
-				pendingPromptRef.current = null;
 				return null;
+			} finally {
+				if (createRequest.current === request) createRequest.current = null;
 			}
 		},
 		[activeConversationId, ambientContext, availability, createConversation],

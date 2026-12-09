@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate, useParams, useRouter } from "@tanstack/react-router";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,6 +22,7 @@ export function AiChatPage({ conversationId }: { conversationId?: string }) {
 	const { t } = useTranslation();
 	const { orgId } = useParams({ from: "/_auth/orgs/$orgId" });
 	const navigate = useNavigate();
+	const router = useRouter();
 	const {
 		activeConversationId,
 		activeConversation,
@@ -74,16 +75,21 @@ export function AiChatPage({ conversationId }: { conversationId?: string }) {
 		void navigate({ to: "/orgs/$orgId/ai", params: { orgId } });
 	};
 
-	const handlePrompt = (prompt: string) => {
-		void (async () => {
-			const id = await sendPrompt(prompt);
-			if (id && id !== conversationId) {
-				void navigate({
-					to: "/orgs/$orgId/ai/$conversationId",
-					params: { orgId, conversationId: id },
-				});
-			}
-		})();
+	const handlePrompt = async (prompt: string) => {
+		if ((conversationId ?? null) !== activeConversationId) return null;
+		const submittedFrom = router.state.location.href;
+		const id = await sendPrompt(prompt);
+		if (
+			id &&
+			id !== conversationId &&
+			router.state.location.href === submittedFrom
+		) {
+			void navigate({
+				to: "/orgs/$orgId/ai/$conversationId",
+				params: { orgId, conversationId: id },
+			});
+		}
+		return id;
 	};
 
 	const unavailable =
@@ -128,7 +134,16 @@ export function AiChatPage({ conversationId }: { conversationId?: string }) {
 				<AiMessageList messages={messages} streaming={streaming} />
 			)}
 
-			{!unavailable ? <AiComposer contextLabel={contextLabel} /> : null}
+			{!unavailable ? (
+				<AiComposer
+					contextLabel={contextLabel}
+					disabled={
+						conversationLoading ||
+						(conversationId ?? null) !== activeConversationId
+					}
+					onPrompt={handlePrompt}
+				/>
+			) : null}
 		</div>
 	);
 }

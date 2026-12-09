@@ -1,10 +1,4 @@
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import {
-	InputGroup,
-	InputGroupAddon,
-	InputGroupTextarea,
-} from "@workspace/ui/components/input-group";
 import {
 	Popover,
 	PopoverContent,
@@ -14,11 +8,11 @@ import {
 	PopoverTrigger,
 } from "@workspace/ui/components/popover";
 import { Progress } from "@workspace/ui/components/progress";
-import { cn } from "@workspace/ui/lib/utils";
-import { ArrowUp, Hash, Square } from "lucide-react";
-import { type KeyboardEvent, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAiChat } from "@/features/ai/chat-provider";
+
+import { AiPromptForm, type AiPromptFormProps } from "./prompt-form";
 
 /** Inline usage meter; details live in a popover instead of a side column. */
 function AiUsageMeter() {
@@ -116,112 +110,17 @@ function AiUsageMeter() {
 	);
 }
 
-export function AiComposer({
-	contextLabel,
-	compact = false,
-	disabled = false,
-	className,
-}: {
-	contextLabel?: string | null;
-	compact?: boolean;
-	disabled?: boolean;
-	className?: string;
-}) {
-	const { t } = useTranslation();
-	const { sendPrompt, stop, streaming, availability } = useAiChat();
-	const [value, setValue] = useState("");
-
-	const unavailable =
-		disabled || availability === "disabled" || availability === "unconfigured";
-	const canSend = value.trim().length > 0 && !streaming && !unavailable;
-
-	const submit = () => {
-		if (!canSend) {
-			return;
-		}
-		const prompt = value;
-		setValue("");
-		void sendPrompt(prompt);
-	};
-
-	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-		if (
-			event.key === "Enter" &&
-			!event.shiftKey &&
-			!event.nativeEvent.isComposing
-		) {
-			event.preventDefault();
-			submit();
-		}
-	};
-
+export function AiComposer(
+	props: Omit<AiPromptFormProps, "stop" | "streaming" | "usage">,
+) {
+	const { stop, streaming, availability } = useAiChat();
 	return (
-		<form
-			className={cn("border-t bg-background p-3", compact && "p-2", className)}
-			onSubmit={(event) => {
-				event.preventDefault();
-				submit();
-			}}
-		>
-			<InputGroup
-				className={cn("mx-auto w-full", compact ? "max-w-full" : "max-w-3xl")}
-			>
-				<InputGroupTextarea
-					value={value}
-					rows={compact ? 2 : 3}
-					placeholder={t("ai.composerPlaceholder")}
-					aria-label={t("ai.composerPlaceholder")}
-					disabled={unavailable}
-					onChange={(event) => setValue(event.target.value)}
-					onKeyDown={onKeyDown}
-				/>
-				<InputGroupAddon
-					align="block-end"
-					className="flex-wrap justify-between gap-2 border-t px-2 pt-2 pb-1.5 [.border-t]:pt-2"
-				>
-					<div className="flex min-w-0 flex-1 items-center gap-2">
-						<Badge
-							variant={contextLabel ? "outline" : "ghost"}
-							className="max-w-[min(18rem,45%)] min-w-0"
-						>
-							<Hash />
-							<span className="truncate">
-								{contextLabel ?? t("ai.context.none")}
-							</span>
-						</Badge>
-						<AiUsageMeter />
-					</div>
-					<div className="flex shrink-0 items-center gap-2">
-						{compact ? null : (
-							<span className="text-muted-foreground hidden text-[11px] sm:inline">
-								{t("ai.composerHint")}
-							</span>
-						)}
-						{streaming ? (
-							<Button
-								type="button"
-								size="icon-sm"
-								variant="secondary"
-								aria-label={t("ai.stop")}
-								title={t("ai.stop")}
-								onClick={stop}
-							>
-								<Square />
-							</Button>
-						) : (
-							<Button
-								type="submit"
-								size="icon-sm"
-								aria-label={t("ai.send")}
-								title={t("ai.send")}
-								disabled={!canSend}
-							>
-								<ArrowUp />
-							</Button>
-						)}
-					</div>
-				</InputGroupAddon>
-			</InputGroup>
-		</form>
+		<AiPromptForm
+			{...props}
+			stop={stop}
+			streaming={streaming}
+			disabled={props.disabled || availability !== "ready"}
+			usage={<AiUsageMeter />}
+		/>
 	);
 }
