@@ -1,0 +1,23 @@
+.github/workflows/ci.yml
+  s_7fd5181e96f921::t_2d997f5067e1d7 38-39,55-77,84-86
+apps/web/package.json
+  s_7fd5181e96f921::t_a27305f3ded8cd 8
+apps/web/scripts/check-built-css.ts
+  s_7fd5181e96f921::t_9661524ce5428e 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "960dae141610490f11ffe04f6827489adf48f69a",
+  "prompts": {},
+  "sessions": {
+    "s_7fd5181e96f921": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a259ca-728a-70b2-ac42-a0c195a0b481",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
