@@ -670,92 +670,6 @@ function rewriteReadme(outDir: string, preset: ResolvedSelection): void {
 	writeOut(outDir, relativePath, `${header}${joined}`);
 }
 
-/** Markdown docs that describe template-only workflows or trimmed features. */
-function rewriteAgentsDoc(outDir: string, preset: ResolvedSelection): void {
-	const relativePath = "AGENTS.md";
-	let source = readOut(outDir, relativePath);
-	source = removeMarkdownSection(
-		source,
-		"## AI & MCP",
-		!preset.enabled.has("ai"),
-	);
-	// The generated project has no packages/create-app: the template's test
-	// description mentions its selection tests, which do not exist there.
-	source = source.replaceAll("create-app selection-resolution, ", "");
-	if (!preset.enabled.has("ai")) {
-		// configure-ai.yml is trimmed with the feature; keep the deploy-api
-		// description but drop its stale concurrency-group sentence.
-		source = source.replaceAll(
-			" Shares a concurrency group with `configure-ai.yml`: an active run is not cancelled, but only one pending run is retained.",
-			"",
-		);
-	}
-	const lines = source.split("\n").filter((line) => {
-		if (line.includes("presets/") || line.includes("packages/create-app")) {
-			return false;
-		}
-		// The create-app command itself is template-only; the generated
-		// project's package.json drops that script.
-		if (line.startsWith("- `bun run create-app")) {
-			return false;
-		}
-		if (line.includes("route-contributions.test.ts")) return false;
-		// The generated project never ships the template-only CI matrix, and
-		// configure-ai.yml is deleted together with the ai feature.
-		if (line.startsWith("- `preset-matrix.yml`")) return false;
-		if (!preset.enabled.has("ai") && line.startsWith("- `configure-ai.yml`")) {
-			return false;
-		}
-		if (!preset.enabled.has("billing") && line.startsWith("- Billing:")) {
-			return false;
-		}
-		if (
-			!preset.enabled.has("webhooks") &&
-			line.startsWith("- Webhook retries")
-		) {
-			return false;
-		}
-		if (!preset.enabled.has("public-api") && line.startsWith("- Public API:")) {
-			return false;
-		}
-		if (
-			!preset.enabled.has("search") &&
-			line.startsWith("- Full-text search")
-		) {
-			return false;
-		}
-		if (
-			!preset.enabled.has("mcp") &&
-			line.includes("MCP_") &&
-			line.includes("vars")
-		) {
-			return false;
-		}
-		return true;
-	});
-	const header =
-		preset.mode === "custom"
-			? `> 本项目由 react-hono-template 自定义选择生成（${preset.features.length} 个特性，minimal 基座，已裁剪未启用特性）。\n\n`
-			: `> 本项目由 react-hono-template 的 \`${preset.name}\` preset 生成（已裁剪未启用特性）。\n\n`;
-	writeOut(outDir, relativePath, `${header}${lines.join("\n")}`);
-}
-
-function removeMarkdownSection(
-	source: string,
-	heading: string,
-	remove: boolean,
-): string {
-	if (!remove) return source;
-	const start = source.indexOf(heading);
-	if (start === -1) return source;
-	const rest = source.slice(start + heading.length);
-	const next = rest.search(/^## /m);
-	return (
-		source.slice(0, start) +
-		(next === -1 ? "" : rest.slice(next).replace(/^## /, "## "))
-	);
-}
-
 function rewriteRootPackage(outDir: string): void {
 	const relativePath = "package.json";
 	const parsed = JSON.parse(readOut(outDir, relativePath)) as {
@@ -871,7 +785,6 @@ export function rewriteAggregators(
 	rewriteWrangler(outDir, preset);
 	rewriteDevVars(outDir, preset);
 	rewriteReadme(outDir, preset);
-	rewriteAgentsDoc(outDir, preset);
 	rewriteRootPackage(outDir);
 	rewriteApiTsconfig(outDir);
 	rewriteTests(outDir, preset);

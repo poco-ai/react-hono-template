@@ -15,4 +15,4 @@ bun run deploy
 
 线上示例：<https://react-hono-web.poco-ai.workers.dev>。请求 API 时用构建时注入的 `import.meta.env.VITE_API_URL`。
 
-上线和目录约定见 [docs/部署.md](../../docs/部署.md)、[docs/架构.md](../../docs/架构.md)。
+上线步骤见 [docs/部署.md](../../docs/部署.md)。

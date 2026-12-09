@@ -1,8 +1,8 @@
 # AI 与 MCP
 
-应用内助手（`/ai`，以及全局 `Cmd/Ctrl+J` 侧栏）和远程 MCP（`POST /mcp`）共用 `apps/api/src/capabilities` 里的一套能力。聊天适配器对接 AI SDK，MCP 适配器对接协议。鉴权、入参校验和输出裁剪都在能力执行器里，新增一个操作会同时出现在两边。
+应用内助手（`/ai`，以及全局 `Cmd/Ctrl+J` 侧栏）和远程 MCP（`POST /mcp`）共用一套业务操作。鉴权、入参校验和输出裁剪都在能力执行器里，新增一个操作会同时出现在两边。
 
-组织成员、角色、API Key 范围、组织是否冻结，都在这一层判断。适配器不再加一套权限。
+组织成员、角色、API Key 范围、组织是否冻结，决定可以使用哪些操作。
 
 ## 对话
 
@@ -33,9 +33,3 @@
 Free / Pro 的 `aiMonthlyTokens`、`aiRequestsPerMinute`、`aiMaxSteps` 在 `packages/shared/src/plans.ts`。对话用量按组织、用户、自然日写进 D1，调用模型前检查。MCP 不扣 AI token，走套餐的 API 限流。
 
 组织的 AI 设置页可以开关功能、选模型、设保留时间和严格写入。超过保留期的会话由定时任务清掉。
-
-## Workers 上的约束
-
-认证实例在每个 isolate 里懒创建。MCP OAuth 插件初始化时会写一条 `oauth_resource`，而 Workers 不允许在模块顶层做 D1 I/O。不要把 `createAuth` 挪回文件顶层。
-
-工具调用的审计在 `ai_tool_calls`。`activities.source` / `source_id` 留给来源标记。

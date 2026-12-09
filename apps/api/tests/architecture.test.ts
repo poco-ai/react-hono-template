@@ -10,8 +10,7 @@ import {
 } from "../../../presets/schema";
 
 /**
- * Phase 0 architecture guardrails for the template refactor
- * (docs/模板化重构方案.md §4).
+ * Architecture checks for the template.
  *
  * 1. `presets/features/*.json` and `presets/presets/*.json` validate against
  *    the zod schemas; the dependency graph is acyclic and hard dependencies

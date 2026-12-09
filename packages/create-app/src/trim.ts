@@ -106,7 +106,6 @@ export function deleteTemplateOnlyFiles(
 	preset: ResolvedSelection,
 ): number {
 	const always = [
-		"docs/模板化重构方案.md",
 		".github/workflows/preset-matrix.yml",
 		"apps/api/tests/architecture.test.ts",
 		"apps/api/tests/compose-order.test.ts",

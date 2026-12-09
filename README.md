@@ -66,7 +66,7 @@ apps/api           Hono API，部署到 Cloudflare Workers
 apps/web           React 单页应用，部署为 Workers 静态资源
 packages/shared    前后端共用的 Zod schema、套餐限额、错误码
 packages/ui        shadcn/ui 组件
-docs               部署、环境变量、架构和生产说明
+docs               部署、环境变量和生产说明
 ```
 
 ## 常用命令
@@ -88,8 +88,6 @@ docs               部署、环境变量、架构和生产说明
 | [环境变量](docs/环境变量.md) | 全部配置项，本地和生产怎么放 |
 | [部署](docs/部署.md) | 首次上线、CI、发布前检查 |
 | [自建部署](docs/自建部署.md) | Bun、PostgreSQL、Redis、Docker Compose |
-| [架构](docs/架构.md) | 目录、分层、加一个资源要动哪里 |
-| [架构审查](docs/架构审查.md) | 已修复的问题、保留的设计、后续优先级 |
 | [AI 与 MCP](docs/AI与MCP.md) | 对话、工具调用、远程 MCP |
 | [生产说明](docs/生产说明.md) | 模板里故意留下的简化，以及对应的升级方向 |
 

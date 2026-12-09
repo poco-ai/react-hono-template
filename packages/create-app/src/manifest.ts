@@ -39,7 +39,7 @@ const CUSTOM_BASE_PRESET = "minimal";
 /**
  * Docs every custom-generated project keeps, regardless of the selection.
  * Deliberately a superset of the minimal preset's declared `docs`: env vars
- * and architecture describe the platform foundation every selection shares,
+ * describe the platform foundation every selection shares,
  * so they stay useful even when features are trimmed.
  */
 const BASE_DOCS = [
@@ -47,7 +47,6 @@ const BASE_DOCS = [
 	"docs/本地开发.md",
 	"docs/部署.md",
 	"docs/环境变量.md",
-	"docs/架构.md",
 ];
 
 function loadJsonDir(relativeDir: string): Map<string, unknown> {

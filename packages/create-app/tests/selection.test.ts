@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { statSync } from "node:fs";
+import path from "node:path";
 import { test } from "node:test";
 import {
 	customBaseFeatures,
@@ -6,6 +8,7 @@ import {
 	getPreset,
 	listFeatures,
 	listPresets,
+	REPO_ROOT,
 	resolveSelection,
 } from "../src/manifest";
 
@@ -25,7 +28,6 @@ const BASE_DOCS = [
 	"docs/本地开发.md",
 	"docs/部署.md",
 	"docs/环境变量.md",
-	"docs/架构.md",
 ];
 
 test("preset mode: minimal expands to the nine baseline features", () => {
@@ -149,5 +151,22 @@ test("display metadata: every feature and preset declares label and description"
 		const decl = getPreset(name);
 		assert.ok(decl.label, `preset "${name}" needs a label`);
 		assert.ok(decl.description, `preset "${name}" needs a description`);
+	}
+});
+
+test("each selectable documentation file exists in the template", () => {
+	const docs = new Set([
+		...listPresets().flatMap(
+			(preset) => resolveSelection({ preset }).decl.docs ?? [],
+		),
+		...listFeatures().flatMap(
+			({ id }) => resolveSelection({ features: [id] }).decl.docs ?? [],
+		),
+	]);
+	for (const doc of docs) {
+		assert.ok(
+			statSync(path.join(REPO_ROOT, doc), { throwIfNoEntry: false })?.isFile(),
+			doc,
+		);
 	}
 });

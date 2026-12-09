@@ -15,7 +15,7 @@ import type { MobileTabItem, SettingsNavItem } from "../src/features/web-types";
 import en from "../src/i18n/locales/en";
 
 /**
- * Phase 5 registry invariants (docs/模板化重构方案.md §9).
+ * Web feature registry invariants.
  *
  * The shell renders from `features/registry.ts`; these tests keep the
  * create-app-facing declarations honest:
