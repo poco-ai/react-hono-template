@@ -4,7 +4,7 @@ Bun + Turborepo monorepo: Vite/React SPA (`apps/web`) and Hono API (`apps/api`),
 
 ## Commands
 
-Package manager is **bun** (`packageManager: bun@1.4.2`, `bun.lock`). Do not use npm/pnpm/yarn.
+Package manager is **bun** (`packageManager: bun@1.4.5`, `bun.lock`). Do not use npm/pnpm/yarn.
 
 - `bun install`
 - `bun run dev` — turbo dev: runs web (Vite on :5173) and api (`wrangler dev` on :8787) together. Web proxies `/api` → :8787, so both must be running for local API calls.

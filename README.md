@@ -46,7 +46,7 @@
 
 ## 快速开始
 
-需要 [Bun](https://bun.sh) 1.4 及以上。
+本仓库使用 [Bun](https://bun.sh) 1.4.5；本地工具链需要 Node.js 22.22.1 或更高版本。
 
 ```sh
 bun install
