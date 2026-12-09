@@ -10,7 +10,7 @@ export const SCHEDULED_INTERVAL_MS = 15 * 60 * 1000;
  * 15-minute pass. The lock is not released early.
  */
 export const withRedisLock = async (
-	redis: RedisLike,
+	redis: Pick<RedisLike, "set">,
 	ttlMs: number,
 	fn: () => Promise<void>,
 ): Promise<boolean> => {
@@ -21,7 +21,7 @@ export const withRedisLock = async (
 };
 
 export const startScheduledLoop = (
-	redis: RedisLike,
+	redis: Pick<RedisLike, "set">,
 	run: () => Promise<void>,
 	intervalMs = SCHEDULED_INTERVAL_MS,
 ) => {

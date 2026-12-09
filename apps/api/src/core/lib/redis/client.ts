@@ -24,11 +24,11 @@ export type RedisLike = {
 	incr(key: string): Promise<number>;
 	pexpire(key: string, ttlMs: number): Promise<number>;
 	lpush(key: string, value: string): Promise<number>;
-	rpop(key: string): Promise<string | null>;
-	zadd(key: string, score: number, member: string): Promise<number>;
-	zrangebyscore(key: string, min: number, max: number): Promise<string[]>;
-	zrem(key: string, member: string): Promise<number>;
-	hset(key: string, field: string, value: string): Promise<number>;
+	eval(
+		script: string,
+		keyCount: number,
+		...args: (string | number)[]
+	): Promise<unknown>;
 	hgetall(key: string): Promise<Record<string, string>>;
 	hdel(key: string, field: string): Promise<number>;
 	quit(): Promise<unknown>;

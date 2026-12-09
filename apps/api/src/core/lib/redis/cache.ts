@@ -2,7 +2,9 @@ import { createJsonCache } from "../kv/json-cache";
 import type { CacheStore } from "../kv/types";
 import type { RedisLike } from "./client";
 
-export const createRedisCache = (redis: RedisLike): CacheStore =>
+export const createRedisCache = (
+	redis: Pick<RedisLike, "get" | "set" | "del">,
+): CacheStore =>
 	createJsonCache({
 		label: "redis",
 		read: (key) => redis.get(key),

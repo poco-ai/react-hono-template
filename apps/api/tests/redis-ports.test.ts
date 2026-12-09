@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import Redis from "ioredis";
 import { createRedisCache } from "../src/core/lib/redis/cache";
-import type { RedisLike } from "../src/core/lib/redis/client";
 import { createRedisRateLimiter } from "../src/core/lib/redis/rate-limit";
 import { withRedisLock } from "../src/core/lib/redis/scheduler";
 import {
@@ -12,12 +12,8 @@ import {
 } from "../src/core/lib/redis/webhook-queue";
 import type { WebhookDeliveryService } from "../src/features/webhooks/services/webhook-delivery.service";
 
-class MemoryRedis implements RedisLike {
+class MemoryRedis {
 	private strings = new Map<string, { value: string; expiresAt?: number }>();
-	private lists = new Map<string, string[]>();
-	private zsets = new Map<string, { member: string; score: number }[]>();
-	private hashes = new Map<string, Map<string, string>>();
-
 	private live(key: string) {
 		const row = this.strings.get(key);
 		if (!row) return null;
@@ -67,64 +63,6 @@ class MemoryRedis implements RedisLike {
 		row.expiresAt = Date.now() + ttlMs;
 		return 1;
 	}
-
-	async lpush(key: string, value: string) {
-		const list = this.lists.get(key) ?? [];
-		list.unshift(value);
-		this.lists.set(key, list);
-		return list.length;
-	}
-
-	async rpop(key: string) {
-		const list = this.lists.get(key) ?? [];
-		const value = list.pop() ?? null;
-		this.lists.set(key, list);
-		return value;
-	}
-
-	async zadd(key: string, score: number, member: string) {
-		const rows = this.zsets.get(key) ?? [];
-		const existing = rows.find((row) => row.member === member);
-		if (existing) existing.score = score;
-		else rows.push({ member, score });
-		this.zsets.set(key, rows);
-		return existing ? 0 : 1;
-	}
-
-	async zrangebyscore(key: string, min: number, max: number) {
-		return (this.zsets.get(key) ?? [])
-			.filter((row) => row.score >= min && row.score <= max)
-			.map((row) => row.member);
-	}
-
-	async zrem(key: string, member: string) {
-		const rows = this.zsets.get(key) ?? [];
-		const next = rows.filter((row) => row.member !== member);
-		this.zsets.set(key, next);
-		return rows.length - next.length;
-	}
-
-	async hset(key: string, field: string, value: string) {
-		const hash = this.hashes.get(key) ?? new Map<string, string>();
-		const created = hash.has(field) ? 0 : 1;
-		hash.set(field, value);
-		this.hashes.set(key, hash);
-		return created;
-	}
-
-	async hgetall(key: string) {
-		return Object.fromEntries(this.hashes.get(key) ?? []);
-	}
-
-	async hdel(key: string, field: string) {
-		const hash = this.hashes.get(key);
-		if (!hash?.delete(field)) return 0;
-		return 1;
-	}
-
-	async quit() {
-		return "OK";
-	}
 }
 
 test("redis cache round-trips json through the shared store", async () => {
@@ -164,8 +102,27 @@ test("redis lock is held until the ttl expires", async () => {
 	assert.equal(runs, 1);
 });
 
-test("webhook jobs are consumed from the redis list", async () => {
-	const redis = new MemoryRedis();
+const redisUrl = process.env.REDIS_URL;
+const queueRedis = (t: { after: (fn: () => Promise<void>) => void }) => {
+	if (!redisUrl)
+		throw new Error("REDIS_URL is required for queue integration tests");
+	const redis = new Redis(redisUrl, {
+		keyPrefix: `queue-test:${crypto.randomUUID()}:`,
+	});
+	t.after(async () => {
+		try {
+			await redis.del("webhook:ready", "webhook:processing", "webhook:delayed");
+		} finally {
+			await redis.quit();
+		}
+	});
+	return redis;
+};
+
+test("webhook jobs are consumed from the redis list", {
+	skip: !redisUrl,
+}, async (t) => {
+	const redis = queueRedis(t);
 	const queue = createRedisWebhookQueue(redis);
 	const seen: string[] = [];
 	const deliveries = {
@@ -180,8 +137,10 @@ test("webhook jobs are consumed from the redis list", async () => {
 	assert.equal(await drainWebhookQueue(redis, deliveries), 0);
 });
 
-test("webhook polling avoids overlapping drains and finishes the active delivery on stop", async () => {
-	const redis = new MemoryRedis();
+test("webhook polling avoids overlapping drains and finishes the active delivery on stop", {
+	skip: !redisUrl,
+}, async (t) => {
+	const redis = queueRedis(t);
 	const queue = createRedisWebhookQueue(redis);
 	const seen: string[] = [];
 	const started = Promise.withResolvers<void>();
@@ -220,4 +179,34 @@ test("webhook polling avoids overlapping drains and finishes the active delivery
 		release.resolve();
 		await stop();
 	}
+});
+
+test("an expired processing lease survives restart and retries only once", {
+	skip: !redisUrl,
+}, async (t) => {
+	const redis = queueRedis(t);
+	const deliveryId = "interrupted";
+	await redis.hset(
+		"webhook:processing",
+		deliveryId,
+		JSON.stringify({ deliveryId, attempts: 1, claimedAt: 0 }),
+	);
+	const seen: number[] = [];
+	const target = {
+		deliverFromQueue: async (_id: string, attempt: number) => {
+			seen.push(attempt);
+			return attempt === 2 ? "failed" : "success";
+		},
+	};
+	await Promise.all([
+		drainWebhookQueue(redis, target),
+		drainWebhookQueue(redis, target),
+	]);
+	assert.deepEqual(seen, [2]);
+	const delayed = await redis.zrange("webhook:delayed", 0, -1);
+	assert.equal(delayed.length, 1);
+	await redis.zadd("webhook:delayed", 0, delayed[0]);
+	await drainWebhookQueue(redis, target);
+	assert.deepEqual(seen, [2, 3]);
+	assert.equal(await redis.hlen("webhook:processing"), 0);
 });

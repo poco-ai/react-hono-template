@@ -124,7 +124,12 @@ export const createWebhookDeliveryDao = (db: Database) => ({
 		await db
 			.update(webhookDeliveries)
 			.set(patch)
-			.where(eq(webhookDeliveries.id, id));
+			.where(
+				and(
+					eq(webhookDeliveries.id, id),
+					eq(webhookDeliveries.attempts, patch.attempts),
+				),
+			);
 	},
 
 	resetForRedelivery: async (orgId: string, id: string): Promise<boolean> => {

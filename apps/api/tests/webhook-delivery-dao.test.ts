@@ -54,3 +54,26 @@ test("claimAttempt allows the next attempt after a failure but never after succe
 	assert.equal(row?.status, "success");
 	assert.equal(row?.attempts, 2);
 });
+
+test("a late consumer cannot overwrite the outcome of a newer attempt", async () => {
+	const dao = await seedDelivery();
+	assert.equal(await dao.claimAttempt("del-1", 1), true);
+	assert.equal(await dao.claimAttempt("del-1", 2), true);
+	const result = {
+		attempts: 2,
+		status: "success",
+		responseStatus: 204,
+		lastAttemptAt: new Date(),
+		lastError: null,
+	};
+	await dao.recordAttempt("del-1", result);
+	await dao.recordAttempt("del-1", {
+		...result,
+		attempts: 1,
+		status: "failed",
+		responseStatus: 503,
+	});
+	const row = await dao.findByIdUnscoped("del-1");
+	assert.equal(row?.status, "success");
+	assert.equal(row?.attempts, 2);
+});

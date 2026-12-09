@@ -9,7 +9,7 @@ import type { RedisLike } from "./client";
 
 /** Fixed window counter. The limit lives in `PLANS`, not in a binding. */
 export const createRedisRateLimiter = (
-	redis: RedisLike,
+	redis: Pick<RedisLike, "incr" | "pexpire">,
 	limit: number,
 	namespace: string,
 	windowMs = RATE_LIMIT_WINDOW_MS,
@@ -25,7 +25,7 @@ export const createRedisRateLimiter = (
 });
 
 export const createPlanRateLimiters = (
-	redis: RedisLike,
+	redis: Pick<RedisLike, "incr" | "pexpire">,
 ): { api: PlanRateLimiters; ai: AiRateLimitersPort } => ({
 	api: {
 		free: createRedisRateLimiter(redis, PLANS.free.apiRateLimit, "api:free"),
