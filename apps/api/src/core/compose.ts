@@ -156,6 +156,8 @@ export type CoreServices = CoreContextServices & {
 export type FeatureLookup = {
 	/** DAO factories finish before services, independently of manifest order. */
 	daos<T extends { daos: object }>(id: string): T["daos"];
+	/** `daos` for optional (soft) dependencies: undefined when trimmed. */
+	findDaos<T extends { daos: object }>(id: string): T["daos"] | undefined;
 	/** Typed accessor for another feature's registration (daos + services). */
 	get<T>(id: string): T;
 	/** `get` for optional (soft) dependencies: undefined when trimmed. */
@@ -420,6 +422,8 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 	const quotaUsageSinks: QuotaUsageSink[] = [];
 	const features: FeatureLookup = {
 		daos: (id) => (daosByFeature.get(id) ?? missing(id)) as never,
+		findDaos: <T extends { daos: object }>(id: string) =>
+			daosByFeature.get(id) as T["daos"] | undefined,
 		get: (id) => (lookup(id) ?? missing(id)) as never,
 		find: <T>(id: string) => lookup(id) as T | undefined,
 	};

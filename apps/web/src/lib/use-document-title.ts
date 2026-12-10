@@ -1,6 +1,7 @@
 import { useEffect } from "react";
+import { BRAND } from "@/lib/brand";
 
-const BASE_TITLE = "React Hono Template";
+const BASE_TITLE = BRAND.name;
 
 /**
  * Sets the document title for the current page. Server rendering is not used,

@@ -21,20 +21,15 @@ import {
 	TooltipTrigger,
 } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
-import {
-	Building2,
-	Gauge,
-	type LucideIcon,
-	Shield,
-	User,
-	Users,
-} from "lucide-react";
+import { Building2, Gauge, type LucideIcon, User, Users } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LogoMark } from "@/components/logo";
 import { ACTIVE_ITEM_CLASS } from "@/components/org-sidebar-item-class";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserDropdown } from "@/components/user-dropdown";
 import { useSession } from "@/features/auth/data";
+import { BRAND } from "@/lib/brand";
 
 type PlatformRoute = "/account" | "/admin" | "/admin/users" | "/admin/orgs";
 
@@ -129,7 +124,7 @@ function PlatformSidebarContent() {
 									/>
 								}
 							>
-								<Shield className="size-4" />
+								<LogoMark className="size-5" />
 							</TooltipTrigger>
 							<TooltipContent side="right">{t("nav.backToApp")}</TooltipContent>
 						</Tooltip>
@@ -145,8 +140,8 @@ function PlatformSidebarContent() {
 								"h-9 min-w-0 flex-1 justify-start px-2 text-left font-semibold",
 							)}
 						>
-							<Shield className="size-4 shrink-0" />
-							<span className="truncate">React Hono Template</span>
+							<LogoMark className="size-5" />
+							<span className="truncate">{BRAND.name}</span>
 						</Link>
 						{collapseTrigger}
 					</div>
@@ -239,7 +234,7 @@ export function PlatformLayout({ children }: { children: ReactNode }) {
 				<header className="bg-background sticky top-0 z-40 flex h-12 items-center gap-2 border-b px-3 md:hidden">
 					<SidebarTrigger aria-label={t("nav.openMenu")} />
 					<span className="min-w-0 flex-1 truncate text-sm font-medium">
-						React Hono Template
+						{BRAND.name}
 					</span>
 					<ThemeToggle />
 				</header>

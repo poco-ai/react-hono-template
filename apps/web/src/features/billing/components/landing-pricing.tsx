@@ -1,12 +1,16 @@
+import { Link } from "@tanstack/react-router";
 import { PLANS, type PlanLimits } from "@workspace/shared";
 import { Badge } from "@workspace/ui/components/badge";
+import { buttonVariants } from "@workspace/ui/components/button";
 import {
 	Card,
 	CardContent,
 	CardDescription,
+	CardFooter,
 	CardHeader,
 	CardTitle,
 } from "@workspace/ui/components/card";
+import { cn } from "@workspace/ui/lib/utils";
 import { useTranslation } from "react-i18next";
 
 const MB = 1024 * 1024;
@@ -95,7 +99,7 @@ export function LandingPricing() {
 								{plan.price}
 							</CardDescription>
 						</CardHeader>
-						<CardContent>
+						<CardContent className="flex-1">
 							<ul className="flex flex-col gap-2">
 								{limitRows(plan.plan).map((row) => (
 									<li
@@ -108,6 +112,19 @@ export function LandingPricing() {
 								))}
 							</ul>
 						</CardContent>
+						<CardFooter>
+							<Link
+								to="/register"
+								className={cn(
+									buttonVariants({
+										variant: plan.key === "pro" ? "default" : "outline",
+									}),
+									"w-full",
+								)}
+							>
+								{t("landing.ctaPrimary")}
+							</Link>
+						</CardFooter>
 					</Card>
 				))}
 			</div>

@@ -34,8 +34,8 @@ export const createBillingService = ({
 }: {
 	billingDao: BillingDao;
 	memberDao: MemberDao;
-	projectDao: ProjectDao;
-	webhookDao: WebhookDao;
+	projectDao?: Pick<ProjectDao, "countByOrg">;
+	webhookDao?: Pick<WebhookDao, "countByOrg">;
 	stripeSetup: StripeSetup;
 	mockEnabled: boolean;
 	plans: PlanService;
@@ -81,8 +81,8 @@ export const createBillingService = ({
 			const subscription = await billingDao.findByOrg(orgId);
 			const [members, projects, webhooks, storage] = await Promise.all([
 				memberDao.countByOrg(orgId),
-				projectDao.countByOrg(orgId),
-				webhookDao.countByOrg(orgId),
+				projectDao ? projectDao.countByOrg(orgId) : Promise.resolve(0),
+				webhookDao ? webhookDao.countByOrg(orgId) : Promise.resolve(0),
 				storageUsage ? storageUsage.getOrgUsage(orgId) : Promise.resolve(null),
 			]);
 			const overview = quota

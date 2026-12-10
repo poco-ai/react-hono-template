@@ -103,180 +103,190 @@ export function AdminOrgsPage() {
 	const mutationError = freezeMutation.error ?? unfreezeMutation.error;
 
 	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>{t("adminOrgs.title")}</CardTitle>
-			</CardHeader>
-			<CardContent className="flex flex-col gap-4">
-				<InputGroup className="max-w-xs">
-					<InputGroupInput
-						placeholder={t("adminOrgs.searchPlaceholder")}
-						value={searchInput}
-						onChange={(e) => setSearchInput(e.target.value)}
-						onKeyDown={(e) => {
-							if (e.key === "Escape") {
-								clearSearch();
-							}
-						}}
-					/>
-					{searchInput && (
-						<InputGroupAddon align="inline-end">
-							<InputGroupButton
-								size="icon-xs"
-								aria-label={t("common.clear")}
-								onClick={clearSearch}
-							>
-								<X />
-							</InputGroupButton>
-						</InputGroupAddon>
-					)}
-				</InputGroup>
-
-				{mutationError && <MutationError error={mutationError} />}
-
-				<Table>
-					{!listEmpty && (
-						<TableHeader>
-							<TableRow>
-								<TableHead>{t("adminOrgs.org")}</TableHead>
-								<TableHead className="hidden sm:table-cell">
-									{t("adminOrgs.plan")}
-								</TableHead>
-								<TableHead className="hidden sm:table-cell">
-									{t("adminOrgs.members")}
-								</TableHead>
-								<TableHead className="hidden md:table-cell">
-									{t("adminOrgs.issues")}
-								</TableHead>
-								<TableHead className="hidden lg:table-cell">
-									{t("adminOrgs.created")}
-								</TableHead>
-								<TableHead className="hidden md:table-cell">
-									{t("adminOrgs.status")}
-								</TableHead>
-								<TableHead className="text-right">
-									{t("adminOrgs.actions")}
-								</TableHead>
-							</TableRow>
-						</TableHeader>
-					)}
-					<TableBody>
-						{result?.items.map((org) => (
-							<TableRow key={org.id}>
-								<TableCell>
-									<div className="font-medium">{org.name}</div>
-									<div className="text-muted-foreground text-xs font-mono">
-										{org.slug}
-									</div>
-								</TableCell>
-								<TableCell className="hidden sm:table-cell">
-									{org.plan === "pro" ? (
-										<Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-											{t("adminOrgs.planPro")}
-										</Badge>
-									) : (
-										<Badge variant="outline">{t("adminOrgs.planFree")}</Badge>
-									)}
-								</TableCell>
-								<TableCell className="hidden sm:table-cell">
-									{org.members}
-								</TableCell>
-								<TableCell className="hidden md:table-cell">
-									{org.issues}
-								</TableCell>
-								<TableCell className="hidden text-muted-foreground text-xs lg:table-cell">
-									{formatDate(org.createdAt)}
-								</TableCell>
-								<TableCell className="hidden md:table-cell">
-									{org.frozen ? (
-										<Badge variant="destructive">{t("adminOrgs.frozen")}</Badge>
-									) : (
-										<Badge variant="outline">{t("adminOrgs.active")}</Badge>
-									)}
-								</TableCell>
-								<TableCell className="text-right">
-									<div className="flex justify-end gap-2">
-										{webAdminOrgActions().map(({ id, component: Action }) => (
-											<Action key={id} org={org} />
-										))}
-										{org.frozen ? (
-											<Button
-												variant="outline"
-												size="sm"
-												disabled={mutating}
-												onClick={() => unfreezeMutation.mutate(org.id)}
-											>
-												{t("adminOrgs.unfreeze")}
-											</Button>
-										) : (
-											<Button
-												variant="destructive"
-												size="sm"
-												disabled={mutating}
-												onClick={() => setFreezeTarget(org)}
-											>
-												{t("adminOrgs.freeze")}
-											</Button>
-										)}
-									</div>
-								</TableCell>
-							</TableRow>
-						))}
-						{orgsQuery.isPending && (
-							<TableRow>
-								<TableCell
-									colSpan={7}
-									className="text-muted-foreground h-16 text-center"
+		<div className="flex flex-col gap-6">
+			<h1 className="text-2xl font-semibold tracking-tight">
+				{t("adminOrgs.title")}
+			</h1>
+			<Card>
+				<CardHeader>
+					<CardTitle>{t("adminOrgs.title")}</CardTitle>
+				</CardHeader>
+				<CardContent className="flex flex-col gap-4">
+					<InputGroup className="max-w-xs">
+						<InputGroupInput
+							placeholder={t("adminOrgs.searchPlaceholder")}
+							value={searchInput}
+							onChange={(e) => setSearchInput(e.target.value)}
+							onKeyDown={(e) => {
+								if (e.key === "Escape") {
+									clearSearch();
+								}
+							}}
+						/>
+						{searchInput && (
+							<InputGroupAddon align="inline-end">
+								<InputGroupButton
+									size="icon-xs"
+									aria-label={t("common.clear")}
+									onClick={clearSearch}
 								>
-									{t("common.loading")}
-								</TableCell>
-							</TableRow>
+									<X />
+								</InputGroupButton>
+							</InputGroupAddon>
 						)}
-						{orgsQuery.isError && (
-							<TableRow>
-								<TableCell colSpan={7} className="text-center text-destructive">
-									{apiErrorMessage(t, orgsQuery.error)}
-								</TableCell>
-							</TableRow>
-						)}
-						{listEmpty && (
-							<TableRow>
-								<TableCell colSpan={7} className="p-0">
-									<EmptyState title={t("admin.noResults")} />
-								</TableCell>
-							</TableRow>
-						)}
-					</TableBody>
-				</Table>
+					</InputGroup>
 
-				<div className="text-muted-foreground flex items-center justify-between text-sm">
-					<span>
-						{result ? t("adminOrgs.orgCount", { total: result.total }) : ""}
-					</span>
-					<TablePagination
-						page={page}
-						total={result?.total}
-						totalPages={totalPages}
-						onPageChange={gotoPage}
-						disabled={orgsQuery.isPending}
-					/>
-				</div>
-			</CardContent>
+					{mutationError && <MutationError error={mutationError} />}
 
-			<ConfirmDialog
-				open={freezeTarget !== null}
-				onOpenChange={(open) => !open && setFreezeTarget(null)}
-				title={t("adminOrgs.freezeTitle")}
-				description={t("adminOrgs.freezeDescription", {
-					name: freezeTarget?.name ?? "",
-				})}
-				confirmLabel={t("adminOrgs.freeze")}
-				pending={freezeMutation.isPending}
-				error={freezeMutation.error}
-				onConfirm={() => {
-					if (freezeTarget) freezeMutation.mutate(freezeTarget.id);
-				}}
-			/>
-		</Card>
+					<Table>
+						{!listEmpty && (
+							<TableHeader>
+								<TableRow>
+									<TableHead>{t("adminOrgs.org")}</TableHead>
+									<TableHead className="hidden sm:table-cell">
+										{t("adminOrgs.plan")}
+									</TableHead>
+									<TableHead className="hidden sm:table-cell">
+										{t("adminOrgs.members")}
+									</TableHead>
+									<TableHead className="hidden md:table-cell">
+										{t("adminOrgs.issues")}
+									</TableHead>
+									<TableHead className="hidden lg:table-cell">
+										{t("adminOrgs.created")}
+									</TableHead>
+									<TableHead className="hidden md:table-cell">
+										{t("adminOrgs.status")}
+									</TableHead>
+									<TableHead className="text-right">
+										{t("adminOrgs.actions")}
+									</TableHead>
+								</TableRow>
+							</TableHeader>
+						)}
+						<TableBody>
+							{result?.items.map((org) => (
+								<TableRow key={org.id}>
+									<TableCell>
+										<div className="font-medium">{org.name}</div>
+										<div className="text-muted-foreground text-xs font-mono">
+											{org.slug}
+										</div>
+									</TableCell>
+									<TableCell className="hidden sm:table-cell">
+										{org.plan === "pro" ? (
+											<Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+												{t("adminOrgs.planPro")}
+											</Badge>
+										) : (
+											<Badge variant="outline">{t("adminOrgs.planFree")}</Badge>
+										)}
+									</TableCell>
+									<TableCell className="hidden sm:table-cell">
+										{org.members}
+									</TableCell>
+									<TableCell className="hidden md:table-cell">
+										{org.issues}
+									</TableCell>
+									<TableCell className="hidden text-muted-foreground text-xs lg:table-cell">
+										{formatDate(org.createdAt)}
+									</TableCell>
+									<TableCell className="hidden md:table-cell">
+										{org.frozen ? (
+											<Badge variant="destructive">
+												{t("adminOrgs.frozen")}
+											</Badge>
+										) : (
+											<Badge variant="outline">{t("adminOrgs.active")}</Badge>
+										)}
+									</TableCell>
+									<TableCell className="text-right">
+										<div className="flex justify-end gap-2">
+											{webAdminOrgActions().map(({ id, component: Action }) => (
+												<Action key={id} org={org} />
+											))}
+											{org.frozen ? (
+												<Button
+													variant="outline"
+													size="sm"
+													disabled={mutating}
+													onClick={() => unfreezeMutation.mutate(org.id)}
+												>
+													{t("adminOrgs.unfreeze")}
+												</Button>
+											) : (
+												<Button
+													variant="destructive"
+													size="sm"
+													disabled={mutating}
+													onClick={() => setFreezeTarget(org)}
+												>
+													{t("adminOrgs.freeze")}
+												</Button>
+											)}
+										</div>
+									</TableCell>
+								</TableRow>
+							))}
+							{orgsQuery.isPending && (
+								<TableRow>
+									<TableCell
+										colSpan={7}
+										className="text-muted-foreground h-16 text-center"
+									>
+										{t("common.loading")}
+									</TableCell>
+								</TableRow>
+							)}
+							{orgsQuery.isError && (
+								<TableRow>
+									<TableCell
+										colSpan={7}
+										className="text-center text-destructive"
+									>
+										{apiErrorMessage(t, orgsQuery.error)}
+									</TableCell>
+								</TableRow>
+							)}
+							{listEmpty && (
+								<TableRow>
+									<TableCell colSpan={7} className="p-0">
+										<EmptyState title={t("admin.noResults")} />
+									</TableCell>
+								</TableRow>
+							)}
+						</TableBody>
+					</Table>
+
+					<div className="text-muted-foreground flex items-center justify-between text-sm">
+						<span>
+							{result ? t("adminOrgs.orgCount", { total: result.total }) : ""}
+						</span>
+						<TablePagination
+							page={page}
+							total={result?.total}
+							totalPages={totalPages}
+							onPageChange={gotoPage}
+							disabled={orgsQuery.isPending}
+						/>
+					</div>
+				</CardContent>
+
+				<ConfirmDialog
+					open={freezeTarget !== null}
+					onOpenChange={(open) => !open && setFreezeTarget(null)}
+					title={t("adminOrgs.freezeTitle")}
+					description={t("adminOrgs.freezeDescription", {
+						name: freezeTarget?.name ?? "",
+					})}
+					confirmLabel={t("adminOrgs.freeze")}
+					pending={freezeMutation.isPending}
+					error={freezeMutation.error}
+					onConfirm={() => {
+						if (freezeTarget) freezeMutation.mutate(freezeTarget.id);
+					}}
+				/>
+			</Card>
+		</div>
 	);
 }

@@ -16,6 +16,8 @@ import { ChevronsUpDown, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { OrganizationSwitcher } from "@/components/auth/organization/organization-switcher";
 
+const SEARCH_SHORTCUT = "⌘K";
+
 export function OrgSidebarHeader({
 	currentOrg,
 	orgsPending,
@@ -105,7 +107,12 @@ export function OrgSidebarHeader({
 					</Button>
 				}
 			/>
-			<TooltipContent>{t("nav.search")}</TooltipContent>
+			<TooltipContent>
+				{t("nav.search")}{" "}
+				<kbd className="text-muted-foreground ml-1 font-mono text-[10px]">
+					{SEARCH_SHORTCUT}
+				</kbd>
+			</TooltipContent>
 		</Tooltip>
 	);
 
