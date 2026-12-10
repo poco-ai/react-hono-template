@@ -1,9 +1,6 @@
-export const DEFAULT_TRUSTED_ORIGINS = [
-	"http://localhost:5173",
-	"https://react-hono-web.poco-ai.workers.dev",
-];
+export const DEFAULT_TRUSTED_ORIGINS = ["http://localhost:5173"];
 
-/** Comma-separated origin list. Empty values keep the Cloudflare defaults. */
+/** Comma-separated origin list. Empty values keep the local development default. */
 export const resolveTrustedOrigins = (value: string | undefined): string[] => {
 	const origins = (value ?? "")
 		.split(",")

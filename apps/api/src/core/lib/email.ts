@@ -80,6 +80,46 @@ export function buildPasswordResetEmail({
 	return { subject: "Reset your password", text, html };
 }
 
+const escapeHtml = (value: string) =>
+	value
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
+
+export function buildInvitationEmail({
+	organizationName,
+	inviterName,
+	role,
+	url,
+}: {
+	organizationName: string;
+	inviterName?: string | null;
+	role?: string | null;
+	url: string;
+}): EmailMessage {
+	const safeOrg = escapeHtml(organizationName);
+	const inviterLabel = inviterName?.trim()
+		? `${inviterName.trim()} invited you`
+		: "You have been invited";
+	const safeInviterLabel = escapeHtml(inviterLabel);
+	const roleText = role ? ` as ${role}` : "";
+	const safeRoleText = escapeHtml(roleText);
+	const text = `${inviterLabel} to join ${organizationName}${roleText}. Accept the invitation: ${url}`;
+	const html = `<div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+  <p>${safeInviterLabel} to join <strong>${safeOrg}</strong>${safeRoleText}.</p>
+  <p><a href="${escapeHtml(url)}">Accept invitation</a></p>
+  <p>If you were not expecting this invitation, you can ignore this email.</p>
+</div>`;
+
+	return {
+		subject: `You're invited to join ${organizationName}`,
+		text,
+		html,
+	};
+}
+
 const credentialsFor = (config: EmailDeliveryConfig) => {
 	const apiKey = config.resendApiKey?.trim();
 	const from = config.from?.trim();
@@ -223,6 +263,53 @@ export const sendPasswordResetEmail = async (
 
 	await postResendEmail(
 		{ to, message: buildPasswordResetEmail({ url }) },
+		credentials,
+		fetchImpl,
+	);
+};
+
+/**
+ * Sends an organization invitation email via Resend when configured, or logs
+ * the invite link locally when `allowInsecureLogging` is enabled. When no email
+ * provider is configured, returns silently so out-of-band invite links still work.
+ */
+export const sendInvitationEmail = async (
+	{
+		to,
+		organizationName,
+		inviterName,
+		role,
+		url,
+	}: {
+		to: string;
+		organizationName: string;
+		inviterName?: string | null;
+		role?: string | null;
+		url: string;
+	},
+	config: EmailDeliveryConfig,
+	{ fetchImpl = fetch }: { fetchImpl?: typeof fetch } = {},
+) => {
+	const credentials = credentialsFor(config);
+	if (!credentials) {
+		if (config.allowInsecureLogging) {
+			logInsecureDelivery(config, [
+				`[auth] Organization invitation for ${to} (${organizationName}): ${url}`,
+			]);
+		}
+		return;
+	}
+
+	await postResendEmail(
+		{
+			to,
+			message: buildInvitationEmail({
+				organizationName,
+				inviterName,
+				role,
+				url,
+			}),
+		},
 		credentials,
 		fetchImpl,
 	);

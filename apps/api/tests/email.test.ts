@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	buildInvitationEmail,
 	buildOtpEmail,
 	buildPasswordResetEmail,
 	buildVerificationEmail,
 	type EmailDeliveryConfig,
+	sendInvitationEmail,
 	sendOtpEmail,
 	sendPasswordResetEmail,
 	sendVerificationEmail,
@@ -178,5 +180,44 @@ test("sendOtpEmail surfaces Resend failures", async () => {
 			{ fetchImpl },
 		),
 		/401/,
+	);
+});
+
+test("invitation emails deliver via Resend and silently skip when no email provider is configured", async () => {
+	const url = "https://app.example.com/invite?id=inv-123";
+	const built = buildInvitationEmail({
+		organizationName: "Acme <Inc>",
+		inviterName: "Alice",
+		role: "admin",
+		url,
+	});
+	assert.match(built.subject, /Acme <Inc>/);
+	assert.match(built.text, /inv-123/);
+	assert.match(built.html, /Acme &lt;Inc&gt;/);
+
+	let captured: { url: string; init: RequestInit } | undefined;
+	const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+		captured = { url: String(input), init: init ?? {} };
+		return new Response(JSON.stringify({ id: "email-id" }), { status: 200 });
+	}) as typeof fetch;
+
+	await sendInvitationEmail(
+		{
+			to: "invitee@example.com",
+			organizationName: "Acme",
+			inviterName: "Alice",
+			role: "member",
+			url,
+		},
+		{ resendApiKey: "re_test", from: "Acme <no-reply@example.com>" },
+		{ fetchImpl },
+	);
+	assert.ok(captured);
+	assert.equal(captured.url, "https://api.resend.com/emails");
+
+	// Without Resend and without insecure logging, out-of-band link sharing still succeeds.
+	await sendInvitationEmail(
+		{ to: "invitee@example.com", organizationName: "Acme", url },
+		{ allowInsecureLogging: false },
 	);
 });

@@ -16,6 +16,7 @@ import type { AuthPolicyService } from "../services/auth-policy.service";
 import { ac, roles } from "./access";
 import {
 	type EmailDeliveryConfig,
+	sendInvitationEmail,
 	sendOtpEmail,
 	sendPasswordResetEmail,
 	sendVerificationEmail,
@@ -130,6 +131,7 @@ export const createAuth = ({
 	trustedOrigins,
 	policy,
 	baseURL,
+	appWebUrl,
 	social,
 	email,
 	mcp,
@@ -143,6 +145,7 @@ export const createAuth = ({
 	trustedOrigins: string[];
 	policy: AuthPolicyService;
 	baseURL?: string;
+	appWebUrl?: string;
 	social?: SocialProvidersConfig;
 	email?: EmailDeliveryConfig;
 	mcp?: McpAuthConfig;
@@ -289,6 +292,24 @@ export const createAuth = ({
 				// enumeration stays blocked because better-auth requires a
 				// verified email for `list-user-invitations`.
 				requireEmailVerificationOnInvitation: false,
+				sendInvitationEmail: async (data) => {
+					const webOrigin = (
+						appWebUrl?.trim() ||
+						trustedOrigins[0] ||
+						"http://localhost:5173"
+					).replace(/\/+$/, "");
+					const url = `${webOrigin}/invite?id=${encodeURIComponent(data.id)}`;
+					await sendInvitationEmail(
+						{
+							to: data.email,
+							organizationName: data.organization.name,
+							inviterName: data.inviter.user.name,
+							role: data.role,
+							url,
+						},
+						emailConfig,
+					);
+				},
 				schema: {
 					organization: {
 						additionalFields: {

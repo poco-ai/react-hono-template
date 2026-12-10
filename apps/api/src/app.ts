@@ -1,8 +1,10 @@
 import { ApiErrorCode } from "@workspace/shared";
 import type { Context } from "hono";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
+import { secureHeaders } from "hono/secure-headers";
 import { composeModules } from "./core/compose";
 import { createAuth } from "./core/lib/auth";
 import type { BackgroundFn } from "./core/lib/background";
@@ -16,10 +18,13 @@ import { handleScheduled } from "./scheduled";
 
 const csvExposeHeaders = [
 	"Content-Disposition",
+	"X-Request-Id",
 	"X-Issue-Count",
 	"X-Issue-Total",
 	"X-Issue-Truncated",
 ];
+
+const API_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
 
 export const createApp = (platform: AppPlatform) => {
 	const app = new Hono();
@@ -41,6 +46,7 @@ export const createApp = (platform: AppPlatform) => {
 			trustedOrigins: platform.trustedOrigins,
 			policy: dependencies.services.authPolicyService,
 			baseURL: platform.authBaseURL,
+			appWebUrl: platform.appWebUrl,
 			social: platform.social,
 			email: platform.email,
 			dialect: platform.dialect,
@@ -95,14 +101,23 @@ export const createApp = (platform: AppPlatform) => {
 	// webhook, /mcp, /api/auth/*) are outside the sub-apps and need the same
 	// envelope guarantee as the main and v1 APIs.
 	app.onError(createErrorHandler("worker"));
+	app.use(
+		"*",
+		secureHeaders({
+			xFrameOptions: "DENY",
+			referrerPolicy: "strict-origin-when-cross-origin",
+		}),
+	);
 	app.use("*", async (c, next) => {
 		const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+		const requestId =
+			c.req.header("cf-ray") ??
+			c.req.header("x-request-id") ??
+			crypto.randomUUID();
+		c.header("X-Request-Id", requestId);
 		await runWithRequestMeta(
 			{
-				requestId:
-					c.req.header("cf-ray") ??
-					c.req.header("x-request-id") ??
-					crypto.randomUUID(),
+				requestId,
 				ipAddress: c.req.header("cf-connecting-ip") ?? forwarded ?? null,
 				userAgent: c.req.header("user-agent") ?? null,
 			},
@@ -110,6 +125,14 @@ export const createApp = (platform: AppPlatform) => {
 		);
 	});
 	app.use(logger());
+	app.use(
+		"/api/*",
+		bodyLimit({
+			maxSize: API_BODY_LIMIT_BYTES,
+			onError: (c) =>
+				fail(c, ApiErrorCode.INVALID_PARAM, "Request body too large", 413),
+		}),
+	);
 	app.use(
 		"/api/*",
 		cors({
@@ -176,6 +199,7 @@ export const createApp = (platform: AppPlatform) => {
 	const stripeWebhook = composed.stripeWebhook;
 	if (stripeWebhook) app.post("/api/stripe/webhook", stripeWebhook);
 	app.notFound((c) => fail(c, ApiErrorCode.NOT_FOUND, "Route not found", 404));
+	app.get("/healthz", (c) => c.json({ ok: true }));
 	app.get("/", (c) => c.text("Hello Hono!"));
 
 	const runScheduled = (background?: BackgroundFn) =>

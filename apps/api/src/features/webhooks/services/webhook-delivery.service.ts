@@ -1,3 +1,4 @@
+import { isAllowedWebhookUrl } from "@workspace/shared";
 import type { BackgroundFn } from "../../../core/lib/background";
 import type { CleanupHandler } from "../../../core/lib/ports/cleanup";
 import {
@@ -67,6 +68,13 @@ const postWebhook = async (
 	let lastError: string | null = null;
 	const timestamp = Math.floor(Date.now() / 1000);
 	try {
+		if (!isAllowedWebhookUrl(url)) {
+			return {
+				success: false,
+				responseStatus: null,
+				lastError: "Webhook URL is blocked by egress policy",
+			};
+		}
 		const [legacySignature, standardSignature] = await Promise.all([
 			signLegacyPayload(payload, secret),
 			signStandardWebhook({ id: deliveryId, timestamp, payload, secret }),

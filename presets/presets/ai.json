@@ -4,5 +4,14 @@
 	"description": "SaaS plus the capability registry, AI chat and MCP",
 	"extends": "saas",
 	"features": ["+capabilities", "+ai", "+mcp"],
-	"platform": ["cloudflare", "bun-selfhost"]
+	"platform": ["cloudflare", "bun-selfhost"],
+	"docs": [
+		"README.md",
+		"docs/本地开发.md",
+		"docs/部署.md",
+		"docs/自建部署.md",
+		"docs/环境变量.md",
+		"docs/AI与MCP.md",
+		"docs/生产说明.md"
+	]
 }

@@ -131,7 +131,7 @@ export async function collectMissingInput(
 	if (dir === undefined) {
 		const answer = await ui.text({
 			message: "Where should the project be created?",
-			placeholder: "./my-app",
+			placeholder: "../my-app",
 			validate: (value) =>
 				value === undefined || value.trim().length === 0
 					? "Enter a directory path"

@@ -4,6 +4,7 @@ import type { MemberDao } from "../src/core/dao/member.dao";
 import { createCleanupScheduledJob } from "../src/core/jobs/cleanup-job";
 import type { BackgroundFn } from "../src/core/lib/background";
 import { createCleanupService } from "../src/core/services/cleanup.service";
+import { createAiConversationCleanupHandler } from "../src/features/ai/services/ai-conversation.service";
 import { createAttachmentDao } from "../src/features/attachments/dao/attachment.dao";
 import {
 	createMediaAssetDao,
@@ -488,4 +489,19 @@ test("an interrupted cleanup keeps its reservation until storage and quota both 
 	);
 	assert.equal(saved.key, freshKey);
 	assert.equal(await pendingUploadDao.findByKey(freshKey), null);
+});
+
+test("cleanup deletes expired AI conversations via cleanup handler", async () => {
+	const now = new Date("2026-10-20T12:00:00.000Z");
+	const counts = await createCleanupService({
+		memberDao: {
+			deleteExpiredPending: async () => 0,
+		} as unknown as MemberDao,
+		handlers: [
+			createAiConversationCleanupHandler({
+				deleteExpired: async (asOf) => (asOf === now ? 4 : 0),
+			}),
+		],
+	}).cleanup(now);
+	assert.equal(counts.deletedConversations, 4);
 });

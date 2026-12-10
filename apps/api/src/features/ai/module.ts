@@ -25,7 +25,10 @@ import { createOrgAiSettingsDao } from "./dao/org-ai-settings.dao";
 import { createAiProvider, getAiProviderInfo } from "./provider";
 import { createAiRoutes } from "./routes";
 import { createAiChatService } from "./services/ai-chat.service";
-import { createAiConversationService } from "./services/ai-conversation.service";
+import {
+	createAiConversationCleanupHandler,
+	createAiConversationService,
+} from "./services/ai-conversation.service";
 import { createAiUsageService } from "./services/ai-usage.service";
 import { createOrgAiSettingsService } from "./services/org-ai-settings.service";
 
@@ -189,6 +192,9 @@ export const aiModule = {
 			// default — the capability executor blocks every write tool
 			// while frozen.
 			freezeWriteExempt: ["/ai/chat"],
+			cleanupHandlers: [
+				createAiConversationCleanupHandler(ctx.daos.aiConversationDao),
+			],
 			quotaUsageSinks: [aiUsageSink],
 			extras: {
 				ai: { provider: aiProviderInfo, capabilities: capabilityLayer },
