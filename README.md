@@ -59,6 +59,24 @@ bun run dev
 
 到这一步就可以在本地用起来：账单走模拟模式，附件在配好存储之前会返回 503，验证码和重置链接打在 Worker 控制台。接对象存储、邮件、Stripe 或真实模型见[本地开发](docs/本地开发.md)。
 
+如需按预设裁剪生成独立新项目（如 `minimal` / `saas` / `ai`），可执行：
+
+```sh
+bun run create-app ../my-app --preset saas --verify
+```
+
+## 内置 AI Agent Skills
+
+仓库在 [`.agents/skills/`](.agents/skills/) 下内置了 5 个轻量交互式 Skill（并配合根目录 [AGENTS.md](AGENTS.md) 架构说明），方便新手开发者与 AI Coding Agent（Antigravity / Codex / Claude Code 等）一步步完成环境配置与功能迭代：
+
+| Skill | 适用场景 |
+| --- | --- |
+| [`bootstrap-env`](.agents/skills/bootstrap-env/SKILL.md) | 零基础本地起步：自动体检并引导安装 Node/fnm/nvm、Bun、国内网络镜像、`.dev.vars` 与本地 D1 |
+| [`setup-cloud`](.agents/skills/setup-cloud/SKILL.md) | 交互式配置 Cloudflare Workers（D1/KV/R2/Queues/Secrets/CI）或 Docker 自建与三方服务 |
+| [`customize-starter`](.agents/skills/customize-starter/SKILL.md) | 预设裁剪、品牌换皮与去 [tweakcn.com](https://tweakcn.com/) 一键替换 `theme.css` 主题 |
+| [`add-feature`](.agents/skills/add-feature/SKILL.md) | 1→N 轻量功能迭代：3–5 个问题定契约，按 6 步垂直切片规范同步落地前后端、双库迁移、i18n 与 AI/MCP 工具 |
+| [`preflight-ship`](.agents/skills/preflight-ship/SKILL.md) | 发布前 CI 全量体检、生产安全红线扫描与远程迁移审批门禁 |
+
 ## 目录
 
 ```text

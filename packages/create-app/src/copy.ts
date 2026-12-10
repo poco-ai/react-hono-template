@@ -13,6 +13,7 @@ import { REPO_ROOT } from "./manifest";
 // An unpacked source release has no Git index. Only its declared project inputs ship.
 const RELEASE_FILES = [
 	"{.dockerignore,.gitignore,README.md,AGENTS.md,biome.json,bun.lock,docker-compose.yml,package.json,tsconfig.base.json,turbo.json}",
+	".agents/skills/**/*.md",
 	".github/workflows/*.yml",
 	".husky/pre-commit",
 	"deploy/Caddyfile",
