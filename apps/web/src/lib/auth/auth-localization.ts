@@ -1,5 +1,6 @@
 import type {
 	AuthLocalization,
+	Localization,
 	SettingsLocalization,
 } from "@better-auth-ui/core";
 import type { EmailOtpLocalization } from "@better-auth-ui/core/plugins/email-otp";
@@ -114,19 +115,46 @@ export function accountSettingsLocalization(
 		reauthenticationTitle: t("securityUi.reauthenticationTitle"),
 		reauthenticationDescription: t("securityUi.reauthenticationDescription"),
 		reauthenticationAction: t("securityUi.reauthenticationAction"),
+		avatar: t("account.avatar"),
+		avatarChangedSuccess: t("account.avatarChangedSuccess"),
+		avatarDeletedSuccess: t("account.avatarDeletedSuccess"),
+		changeAvatar: t("account.changeAvatar"),
+		changeEmail: t("account.changeEmail"),
+		changeEmailSuccess: t("account.changeEmailSuccess"),
 		changePassword: t("account.passwordTitle"),
 		changePasswordSuccess: t("account.passwordUpdated"),
+		copiedToClipboard: t("common.copied"),
+		copyToClipboard: t("common.copy"),
 		currentPassword: t("account.currentPassword"),
 		currentPasswordPlaceholder: t("account.currentPassword"),
+		deleteAvatar: t("account.deleteAvatar"),
 		profileUpdatedSuccess: t("account.nameUpdated"),
 		cancel: t("common.cancel"),
 		dangerZone: t("settings.dangerZone"),
+		delete: t("common.delete"),
 		optional: t("common.optional"),
 		saveChanges: t("settings.save"),
 		setPassword: t("account.setPassword"),
 		setPasswordDescription: t("account.setPasswordDescription"),
+		updateEmail: t("account.updateEmail"),
 		updatePassword: t("resetPassword.submit"),
+		uploadAvatar: t("account.uploadAvatar"),
 		userProfile: t("account.profileTitle"),
+	};
+}
+
+export function authErrorsLocalization(
+	t: TFunction,
+): Partial<Localization["errors"]> {
+	return {
+		generic: t("errors.generic"),
+		sessionExpired: t("errors.codes.UNAUTHORIZED"),
+		permissionDenied: t("errors.codes.FORBIDDEN"),
+		rateLimited: t("errors.rateLimited"),
+		copyFailed: t("errors.copyFailed"),
+		imageUploadFailed: t("errors.imageUploadFailed"),
+		imageDeleteFailed: t("errors.imageDeleteFailed"),
+		roleHasMembers: t("errors.roleHasMembers"),
 	};
 }
 
@@ -179,11 +207,13 @@ export function organizationFlowLocalization(
 			"orgUi.cancelSelectedInvitationsDescription",
 		),
 		canceled: t("orgUi.canceled"),
+		changeLogo: t("orgUi.changeLogo"),
 		changeMemberRole: t("orgUi.changeRole"),
 		changeMemberRoleDescription: t("orgUi.changeRoleDescription"),
 		clear: t("common.clear"),
 		columns: t("orgUi.columns"),
 		createOrganization: t("org.create"),
+		deleteLogo: t("orgUi.deleteLogo"),
 		deleteNamePrompt: t("settings.deleteDialogDescription", {
 			name: "{{name}}",
 		}),
@@ -214,6 +244,9 @@ export function organizationFlowLocalization(
 		leaveOrganizationDescription: t("settings.leaveDescription"),
 		leftOrganization: t("orgUi.leftOrganization"),
 		limitReached: t("errors.codes.PLAN_LIMIT_EXCEEDED"),
+		logo: t("orgUi.logo"),
+		logoChangedSuccess: t("orgUi.logoChangedSuccess"),
+		logoDeletedSuccess: t("orgUi.logoDeletedSuccess"),
 		manage: t("org.settings"),
 		member: t("members.member"),
 		memberRemoved: t("toast.memberRemoved"),
@@ -225,6 +258,7 @@ export function organizationFlowLocalization(
 		namePlaceholder: t("onboarding.orgNamePlaceholder"),
 		nextPage: t("orgUi.nextPage"),
 		noInvitations: t("members.noPending"),
+		noOrganizations: t("orgUi.noOrganizations"),
 		onlyOwnerActionDisabled: t("settings.soleOwnerHint"),
 		organization: t("orgUi.organization"),
 		organizationDeleted: t("orgUi.organizationDeleted"),
@@ -257,6 +291,7 @@ export function organizationFlowLocalization(
 		removeSelectedMembersDescription: t(
 			"orgUi.removeSelectedMembersDescription",
 		),
+		resendInvitation: t("orgUi.resendInvitation"),
 		return: t("invite.continue"),
 		role: t("common.role"),
 		rowsPerPage: t("orgUi.rowsPerPage"),
@@ -272,6 +307,7 @@ export function organizationFlowLocalization(
 		slugInvalid: t("form.errors.slugPattern"),
 		slugPlaceholder: t("onboarding.slugPlaceholder"),
 		status: t("members.status"),
+		uploadLogo: t("orgUi.uploadLogo"),
 		userInvitationsEmptyDescription: t("orgUi.userInvitationsEmpty"),
 		verifyEmailToViewInvitations: t("orgUi.verifyEmail"),
 		verifyEmailToViewInvitationsDescription: t("orgUi.verifyEmailDescription"),

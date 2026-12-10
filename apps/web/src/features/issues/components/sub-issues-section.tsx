@@ -10,10 +10,9 @@ import {
 	ItemTitle,
 } from "@workspace/ui/components/item";
 import { Progress, ProgressLabel } from "@workspace/ui/components/progress";
-import { ListPlus, ListTree } from "lucide-react";
+import { ListPlus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { EmptyState } from "@/components/empty-state";
 import { CreateIssueDialog } from "@/features/issues/components/create-issue-dialog";
 import { PriorityBadge } from "@/features/issues/components/priority-badge";
 import { StatusBadge } from "@/features/issues/components/status-badge";
@@ -89,11 +88,9 @@ export function SubIssuesSection({
 			) : null}
 
 			{subIssues.length === 0 ? (
-				<EmptyState
-					icon={ListTree}
-					title={t("issues.subIssues.empty")}
-					description={t("issues.subIssues.description")}
-				/>
+				<p className="text-muted-foreground text-sm">
+					{t("issues.subIssues.empty")}
+				</p>
 			) : (
 				<ItemGroup>
 					{subIssues.map((child) => (

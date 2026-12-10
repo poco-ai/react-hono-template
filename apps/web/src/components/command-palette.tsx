@@ -200,7 +200,19 @@ export function CommandPalette({
 		isAdmin,
 	};
 	const paletteActions = buildPaletteActions(actionCtx);
+	const normalizedTerm = inputTerm.toLowerCase();
+	const matchedActions =
+		normalizedTerm.length > 0
+			? paletteActions.filter((action) => {
+					const label = t(action.labelKey).toLowerCase();
+					if (label.includes(normalizedTerm)) return true;
+					return (action.keywords ?? []).some((kw) =>
+						kw.toLowerCase().includes(normalizedTerm),
+					);
+				})
+			: paletteActions;
 	const hasSearchResults =
+		matchedActions.length > 0 ||
 		issueResults.length > 0 ||
 		results.comments.length > 0 ||
 		results.projects.length > 0 ||
@@ -408,6 +420,27 @@ export function CommandPalette({
 										</span>
 									</CommandItem>
 								))}
+							</CommandGroup>
+						)}
+						{matchedActions.length > 0 && (
+							<CommandGroup heading={t("command.groups.actions")}>
+								{matchedActions.map((action) => {
+									const Icon = action.icon;
+									return (
+										<CommandItem
+											key={action.id}
+											value={`${action.id} ${t(action.labelKey)}`}
+											keywords={[searchableKeyword, ...(action.keywords ?? [])]}
+											onSelect={() => run(() => action.run(actionCtx))}
+										>
+											<Icon />
+											{t(action.labelKey)}
+											{action.shortcut && (
+												<CommandShortcut>{action.shortcut}</CommandShortcut>
+											)}
+										</CommandItem>
+									);
+								})}
 							</CommandGroup>
 						)}
 						{showEmpty && !hasSearchResults && (

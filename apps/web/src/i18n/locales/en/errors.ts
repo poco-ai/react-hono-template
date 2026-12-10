@@ -48,6 +48,11 @@ const errors = {
 		"Owners must transfer ownership before leaving the organization.",
 	invalidEmailOrPassword: "Invalid email or password.",
 	userAlreadyExists: "An account with this email already exists.",
+	imageUploadFailed: "Couldn't upload this image. Try another image.",
+	imageDeleteFailed: "Couldn't delete the image. Please try again.",
+	copyFailed: "Couldn't copy. Try again.",
+	rateLimited: "Too many attempts. Please wait and try again.",
+	roleHasMembers: "Move members to another role before deleting this role.",
 };
 
 export default errors;

@@ -93,7 +93,9 @@ export function AiChatPage({ conversationId }: { conversationId?: string }) {
 	};
 
 	const unavailable =
-		availability === "disabled" || availability === "unconfigured";
+		availability === "deployment-disabled" ||
+		availability === "disabled" ||
+		availability === "unconfigured";
 	const providerLabel =
 		usage.data?.provider.modelId ?? usage.data?.provider.kind ?? null;
 	const contextLabel = conversationContext
@@ -119,10 +121,7 @@ export function AiChatPage({ conversationId }: { conversationId?: string }) {
 			{error ? <AiErrorAlert error={error} className="mx-3 mt-3" /> : null}
 
 			{unavailable ? (
-				<AiUnavailable
-					orgId={orgId}
-					reason={availability === "disabled" ? "disabled" : "unconfigured"}
-				/>
+				<AiUnavailable orgId={orgId} reason={availability} />
 			) : conversationLoading ? (
 				<div className="text-muted-foreground flex flex-1 items-center justify-center gap-2 text-sm">
 					<Spinner />

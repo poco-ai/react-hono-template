@@ -28,6 +28,7 @@ import { adminFlowLocalization } from "@/lib/auth/admin-localization";
 import { adminPlugin } from "@/lib/auth/admin-plugin";
 import {
 	accountSettingsLocalization,
+	authErrorsLocalization,
 	authFlowLocalization,
 	emailOtpFlowLocalization,
 	organizationFlowLocalization,
@@ -220,6 +221,10 @@ function RootComponent() {
 			localization: {
 				...enUS.localization,
 				auth,
+				errors: {
+					...enUS.localization.errors,
+					...authErrorsLocalization(t),
+				},
 				settings: {
 					...enUS.localization.settings,
 					...accountSettingsLocalization(t),

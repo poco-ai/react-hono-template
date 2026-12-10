@@ -15,6 +15,15 @@ const account: typeof en.account = {
 	passwordFailed: "密码更新失败，请检查当前密码后重试。",
 	setPassword: "设置密码",
 	setPasswordDescription: "你还没有密码。可以发送重置链接来设置一个。",
+	avatar: "头像",
+	changeAvatar: "更换头像",
+	uploadAvatar: "上传头像",
+	deleteAvatar: "删除头像",
+	avatarChangedSuccess: "头像已更新。",
+	avatarDeletedSuccess: "头像已删除。",
+	changeEmail: "更改邮箱",
+	updateEmail: "更新邮箱",
+	changeEmailSuccess: "请查收邮件以确认更改。",
 };
 
 export default account;

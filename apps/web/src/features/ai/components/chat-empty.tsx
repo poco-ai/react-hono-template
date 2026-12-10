@@ -80,10 +80,22 @@ export function AiUnavailable({
 	className,
 }: {
 	orgId: string;
-	reason: "disabled" | "unconfigured";
+	reason: "deployment-disabled" | "disabled" | "unconfigured";
 	className?: string;
 }) {
 	const { t } = useTranslation();
+	const titleKey =
+		reason === "deployment-disabled"
+			? "ai.errors.deploymentDisabled"
+			: reason === "disabled"
+				? "ai.errors.disabled"
+				: "ai.errors.notConfigured";
+	const descriptionKey =
+		reason === "deployment-disabled"
+			? "ai.errors.deploymentDisabledDescription"
+			: reason === "disabled"
+				? "ai.errors.disabledDescription"
+				: "ai.errors.notConfiguredDescription";
 
 	return (
 		<Empty className={cn("min-h-0 flex-1 p-6", className)}>
@@ -91,24 +103,12 @@ export function AiUnavailable({
 				<EmptyMedia variant="icon">
 					<Sparkles />
 				</EmptyMedia>
-				<EmptyTitle>
-					{t(
-						reason === "disabled"
-							? "ai.errors.disabled"
-							: "ai.errors.notConfigured",
-					)}
-				</EmptyTitle>
-				<EmptyDescription>
-					{t(
-						reason === "disabled"
-							? "ai.errors.disabledDescription"
-							: "ai.errors.notConfiguredDescription",
-					)}
-				</EmptyDescription>
+				<EmptyTitle>{t(titleKey)}</EmptyTitle>
+				<EmptyDescription>{t(descriptionKey)}</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>
 				<Link
-					to="/orgs/$orgId/settings"
+					to="/orgs/$orgId/settings/ai"
 					params={{ orgId }}
 					className={buttonVariants({ variant: "outline", size: "sm" })}
 				>

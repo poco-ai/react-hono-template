@@ -90,6 +90,9 @@ const ai = {
 	},
 	errors: {
 		title: "AI request failed",
+		deploymentDisabled: "AI is disabled for this deployment.",
+		deploymentDisabledDescription:
+			"Set AI_ENABLED=true on the API worker (with AI_PROVIDER=mock for local testing or an OpenAI-compatible provider) to turn on the assistant.",
 		disabled: "AI is disabled for this organization.",
 		disabledDescription:
 			"Ask an organization owner or admin to enable AI in the organization settings.",
@@ -208,6 +211,10 @@ const ai = {
 		strictMcpWrites: "Block MCP writes",
 		strictMcpWritesDescription:
 			"When enabled, MCP clients are read-only; use the in-app assistant for approved writes.",
+		deploymentDisabledBadge: "Disabled",
+		deploymentDisabledTitle: "AI is disabled for this deployment",
+		deploymentDisabledDescription:
+			"Set AI_ENABLED=true on the API worker (with AI_PROVIDER=mock locally or an OpenAI-compatible provider) before organization members can chat.",
 		notConfiguredTitle: "AI provider not configured",
 		notConfiguredDescription:
 			"Set AI_PROVIDER=openai-compatible with AI_BASE_URL, AI_API_KEY and AI_MODEL on the API worker.",

@@ -218,7 +218,7 @@ export function IssueFilterControls({
 				>
 					<SelectValue>
 						<span className="text-muted-foreground">
-							{t("issues.filterAssignee")}:
+							{t("issues.filterAssignee")}:{" "}
 						</span>
 						<span
 							className={cn(

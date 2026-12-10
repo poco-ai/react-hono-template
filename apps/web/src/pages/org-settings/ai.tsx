@@ -111,15 +111,33 @@ export function AiSettingsPage({ orgId }: { orgId: string }) {
 			<PageHeader
 				title={t("settings.ai")}
 				badge={
-					<Badge variant={provider.mock ? "secondary" : "outline"}>
-						{provider.mock
-							? t("ai.settings.mock")
-							: (provider.modelId ?? t("ai.settings.noModel"))}
+					<Badge
+						variant={
+							!provider.enabled
+								? "outline"
+								: provider.mock
+									? "secondary"
+									: "outline"
+						}
+					>
+						{!provider.enabled
+							? t("ai.settings.deploymentDisabledBadge")
+							: provider.mock
+								? t("ai.settings.mock")
+								: (provider.modelId ?? t("ai.settings.noModel"))}
 					</Badge>
 				}
 			/>
 
-			{!provider.configured ? (
+			{!provider.enabled ? (
+				<Alert>
+					<CircleAlert />
+					<AlertTitle>{t("ai.settings.deploymentDisabledTitle")}</AlertTitle>
+					<AlertDescription>
+						{t("ai.settings.deploymentDisabledDescription")}
+					</AlertDescription>
+				</Alert>
+			) : !provider.configured ? (
 				<Alert variant="destructive">
 					<CircleAlert />
 					<AlertTitle>{t("ai.settings.notConfiguredTitle")}</AlertTitle>
@@ -225,7 +243,9 @@ export function AiSettingsPage({ orgId }: { orgId: string }) {
 							}
 						>
 							<SelectTrigger id="ai-default-model">
-								<SelectValue />
+								<SelectValue>
+									{draft?.defaultModel ?? t("ai.settings.providerDefault")}
+								</SelectValue>
 							</SelectTrigger>
 							<SelectContent>
 								<SelectItem value={DEFAULT_MODEL}>

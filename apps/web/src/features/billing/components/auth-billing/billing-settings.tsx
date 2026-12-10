@@ -69,15 +69,15 @@ export type BillingSettingsProps = {
 	readOnly?: boolean;
 };
 
-const formatPrice = (amount: number, currency: string) => {
+const formatPrice = (amount: number, currency: string, locale?: string) => {
 	const fractionDigits =
-		new Intl.NumberFormat(undefined, {
+		new Intl.NumberFormat(locale, {
 			style: "currency",
 			currency,
 		}).resolvedOptions().maximumFractionDigits ?? 2;
 	const divisor = 10 ** fractionDigits;
 
-	return new Intl.NumberFormat(undefined, {
+	return new Intl.NumberFormat(locale, {
 		style: "currency",
 		currency,
 		maximumFractionDigits: amount % divisor === 0 ? 0 : fractionDigits,
@@ -105,6 +105,7 @@ function PlanCard({
 	onChoose: (plan: BillingPlan, priceId: string) => void;
 }) {
 	const localization = useBillingLocalization();
+	const { i18n } = useTranslation();
 	const price = plan.prices.find((entry) => entry.interval === interval);
 	if (!price) return null;
 	const isCurrent = currentPlanId === plan.id;
@@ -136,7 +137,7 @@ function PlanCard({
 			<CardContent className="flex flex-1 flex-col gap-4">
 				<div>
 					<span className="text-2xl font-semibold tracking-tight">
-						{formatPrice(price.amount, price.currency)}
+						{formatPrice(price.amount, price.currency, i18n.language)}
 					</span>
 					{plan.seatBased && (
 						<span className="ml-1 text-xs text-muted-foreground">{suffix}</span>
@@ -193,7 +194,7 @@ export function BillingSettings({
 					: localization.oneTime,
 		value,
 	}));
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const error = plans.error ?? state.error ?? checkout.error ?? portal.error;
 	return (
 		<div className={cn("flex flex-col gap-6", className)}>
@@ -205,9 +206,6 @@ export function BillingSettings({
 			{readOnly && (
 				<p className="text-sm text-muted-foreground">{t("billing.readOnly")}</p>
 			)}
-			<div className="flex flex-col gap-1">
-				<h2 className="text-base font-semibold">{localization.billing}</h2>
-			</div>
 
 			<Card>
 				<CardHeader>
@@ -233,7 +231,7 @@ export function BillingSettings({
 							<p className="text-sm text-muted-foreground">
 								{localization.renewsOn.replace(
 									"{{date}}",
-									new Intl.DateTimeFormat(undefined, {
+									new Intl.DateTimeFormat(i18n.language, {
 										dateStyle: "medium",
 									}).format(subscription.currentPeriodEnd),
 								)}
@@ -294,7 +292,7 @@ export function BillingSettings({
 								)}
 								<Progress
 									value={
-										usage.limit !== undefined
+										usage.limit !== undefined && usage.limit > 0
 											? Math.min(100, (usage.used / usage.limit) * 100)
 											: 0
 									}

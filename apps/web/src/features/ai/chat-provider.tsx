@@ -36,6 +36,7 @@ import {
 	aiConversationDetailQuery,
 	aiConversationListQuery,
 	aiErrorCode,
+	aiSettingsQuery,
 	aiTimezone,
 	aiUsageQuery,
 	createAiChatTransport,
@@ -51,7 +52,12 @@ import { APP_HOTKEYS } from "@/lib/hotkeys";
 
 const PANEL_STORAGE_PREFIX = "ai:panel:";
 
-export type AiAvailability = "loading" | "ready" | "disabled" | "unconfigured";
+export type AiAvailability =
+	| "loading"
+	| "ready"
+	| "deployment-disabled"
+	| "disabled"
+	| "unconfigured";
 
 type ChatRuntimeState = {
 	conversationId: string | null;
@@ -250,11 +256,21 @@ export function AiChatProvider({
 	const pendingPromptRef = useRef<{ id: string; text: string } | null>(null);
 	const createRequest = useRef<object | null>(null);
 
-	const conversations = useQuery(aiConversationListQuery(orgId));
-	const usage = useQuery(aiUsageQuery(orgId));
+	const aiSettings = useQuery(aiSettingsQuery(orgId));
+	const aiOperational = Boolean(
+		aiSettings.data?.provider.enabled && aiSettings.data?.settings.enabled,
+	);
+	const conversations = useQuery({
+		...aiConversationListQuery(orgId),
+		enabled: aiOperational,
+	});
+	const usage = useQuery({
+		...aiUsageQuery(orgId),
+		enabled: aiOperational,
+	});
 	const detailQuery = useQuery({
 		...aiConversationDetailQuery(orgId, activeConversationId ?? ""),
-		enabled: activeConversationId !== null,
+		enabled: aiOperational && activeConversationId !== null,
 	});
 	const createConversation = useCreateAiConversation(orgId);
 
@@ -465,17 +481,38 @@ export function AiChatProvider({
 	// Availability / usage
 	// ---------------------------------------------------------------------
 	const availability = useMemo<AiAvailability>(() => {
+		if (aiSettings.isPending) {
+			return "loading";
+		}
+		if (aiSettings.data) {
+			if (!aiSettings.data.provider.enabled) {
+				return "deployment-disabled";
+			}
+			if (!aiSettings.data.settings.enabled) {
+				return "disabled";
+			}
+			return aiSettings.data.provider.configured ? "ready" : "unconfigured";
+		}
 		if (usage.isPending) {
 			return "loading";
 		}
 		if (!usage.data) {
 			return aiErrorCode(usage.error) === "AI_DISABLED" ? "disabled" : "ready";
 		}
-		if (!usage.data.enabled || !usage.data.provider.enabled) {
+		if (!usage.data.provider.enabled) {
+			return "deployment-disabled";
+		}
+		if (!usage.data.enabled) {
 			return "disabled";
 		}
 		return usage.data.provider.configured ? "ready" : "unconfigured";
-	}, [usage.isPending, usage.data, usage.error]);
+	}, [
+		aiSettings.isPending,
+		aiSettings.data,
+		usage.isPending,
+		usage.data,
+		usage.error,
+	]);
 
 	const usagePercent = useMemo(() => {
 		if (!usage.data || usage.data.limits.monthlyTokens <= 0) {

@@ -40,6 +40,14 @@ const orgUi = {
 	leftOrganization: "You left the organization.",
 	organizationDeleted: "Organization deleted.",
 	slugTaken: "That slug is already in use.",
+	logo: "Logo",
+	changeLogo: "Change logo",
+	uploadLogo: "Upload logo",
+	deleteLogo: "Delete logo",
+	logoChangedSuccess: "Logo updated.",
+	logoDeletedSuccess: "Logo removed.",
+	noOrganizations: "No organizations",
+	resendInvitation: "Resend invitation",
 };
 
 export default orgUi;

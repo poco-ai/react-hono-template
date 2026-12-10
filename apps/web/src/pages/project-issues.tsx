@@ -470,7 +470,7 @@ export function ProjectIssuesPage({
 							/>
 						)}
 					</div>
-					<div className="flex max-md:flex-wrap items-center gap-2">
+					<div className="flex flex-wrap items-center gap-2">
 						{webProjectHeaderActions().map(({ id, component: Action }) => (
 							<Action key={id} {...projectPageContext} />
 						))}
@@ -499,11 +499,19 @@ export function ProjectIssuesPage({
 							spacing={0}
 							variant="outline"
 						>
-							<ToggleGroupItem value="list" size="sm">
+							<ToggleGroupItem
+								value="list"
+								size="sm"
+								aria-label={t("issues.viewList")}
+							>
 								<List />
 								<span className="hidden md:inline">{t("issues.viewList")}</span>
 							</ToggleGroupItem>
-							<ToggleGroupItem value="board" size="sm">
+							<ToggleGroupItem
+								value="board"
+								size="sm"
+								aria-label={t("issues.viewBoard")}
+							>
 								<Columns3 />
 								<span className="hidden md:inline">
 									{t("issues.viewBoard")}

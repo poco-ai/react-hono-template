@@ -11,6 +11,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@workspace/ui/components/select";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
 	Table,
 	TableBody,
@@ -21,6 +22,7 @@ import {
 } from "@workspace/ui/components/table";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { TablePagination } from "@/components/table-pagination";
@@ -29,6 +31,14 @@ import { apiErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
 import { pageCount } from "@/lib/pagination";
 import { useDocumentTitle } from "@/lib/use-document-title";
+
+const toLocalDateTimeInput = (iso?: string): string => {
+	if (!iso) return "";
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return "";
+	const pad = (n: number) => String(n).padStart(2, "0");
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
 
 export function AuditSettingsPage({ orgId }: { orgId: string }) {
 	const { t } = useTranslation();
@@ -68,7 +78,11 @@ export function AuditSettingsPage({ orgId }: { orgId: string }) {
 								actorId: search.actorId,
 								from: search.from,
 								to: search.to,
-							}).finally(() => setExporting(false));
+							})
+								.catch((err: unknown) => {
+									toast.error(apiErrorMessage(t, err));
+								})
+								.finally(() => setExporting(false));
 						}}
 					>
 						{t("audit.export")}
@@ -126,7 +140,7 @@ export function AuditSettingsPage({ orgId }: { orgId: string }) {
 					<FieldLabel>{t("audit.from")}</FieldLabel>
 					<Input
 						type="datetime-local"
-						value={search.from ? search.from.slice(0, 16) : ""}
+						value={toLocalDateTimeInput(search.from)}
 						onChange={(event) =>
 							updateSearch({
 								from: event.target.value
@@ -140,7 +154,7 @@ export function AuditSettingsPage({ orgId }: { orgId: string }) {
 					<FieldLabel>{t("audit.to")}</FieldLabel>
 					<Input
 						type="datetime-local"
-						value={search.to ? search.to.slice(0, 16) : ""}
+						value={toLocalDateTimeInput(search.to)}
 						onChange={(event) =>
 							updateSearch({
 								to: event.target.value
@@ -151,56 +165,92 @@ export function AuditSettingsPage({ orgId }: { orgId: string }) {
 					/>
 				</Field>
 			</div>
-			<Table>
-				<TableHeader>
-					<TableRow>
-						<TableHead>{t("audit.time")}</TableHead>
-						<TableHead>{t("audit.action")}</TableHead>
-						<TableHead>{t("audit.actor")}</TableHead>
-						<TableHead>{t("audit.target")}</TableHead>
-						<TableHead>{t("audit.result")}</TableHead>
-					</TableRow>
-				</TableHeader>
-				<TableBody>
-					{query.data?.items.map((event) => (
-						<TableRow key={event.id}>
-							<TableCell className="text-muted-foreground text-xs">
-								{formatDateTime(
-									typeof event.createdAt === "string"
-										? event.createdAt
-										: new Date(event.createdAt).toISOString(),
-								)}
-							</TableCell>
-							<TableCell>
-								{(AUDIT_ACTIONS as readonly string[]).includes(event.action)
-									? t(`audit.actions.${event.action as AuditAction}`)
-									: event.action}
-							</TableCell>
-							<TableCell className="font-mono text-xs">
-								{event.actorId ?? event.actorType}
-							</TableCell>
-							<TableCell className="text-xs">
-								{[event.targetType, event.targetId].filter(Boolean).join(" ")}
-							</TableCell>
-							<TableCell>{event.result}</TableCell>
-						</TableRow>
-					))}
-					{query.isError && (
+			<div className="overflow-x-auto">
+				<Table>
+					<TableHeader>
 						<TableRow>
-							<TableCell colSpan={5} className="text-center text-destructive">
-								{apiErrorMessage(t, query.error)}
-							</TableCell>
+							<TableHead>{t("audit.time")}</TableHead>
+							<TableHead>{t("audit.action")}</TableHead>
+							<TableHead>{t("audit.actor")}</TableHead>
+							<TableHead>{t("audit.target")}</TableHead>
+							<TableHead>{t("audit.result")}</TableHead>
 						</TableRow>
-					)}
-					{!query.isPending && query.data?.items.length === 0 && (
-						<TableRow>
-							<TableCell colSpan={5} className="p-0">
-								<EmptyState title={t("audit.empty")} />
-							</TableCell>
-						</TableRow>
-					)}
-				</TableBody>
-			</Table>
+					</TableHeader>
+					<TableBody>
+						{query.isPending &&
+							["row-1", "row-2", "row-3", "row-4"].map((key) => (
+								<TableRow key={key} aria-hidden="true">
+									<TableCell>
+										<Skeleton className="h-4 w-28" />
+									</TableCell>
+									<TableCell>
+										<Skeleton className="h-4 w-32" />
+									</TableCell>
+									<TableCell>
+										<Skeleton className="h-4 w-24" />
+									</TableCell>
+									<TableCell>
+										<Skeleton className="h-4 w-32" />
+									</TableCell>
+									<TableCell>
+										<Skeleton className="h-4 w-14" />
+									</TableCell>
+								</TableRow>
+							))}
+						{query.data?.items.map((event) => {
+							const actorText = event.actorId ?? event.actorType;
+							const targetText = [event.targetType, event.targetId]
+								.filter(Boolean)
+								.join(" ");
+							return (
+								<TableRow key={event.id}>
+									<TableCell className="text-muted-foreground whitespace-nowrap text-xs">
+										{formatDateTime(
+											typeof event.createdAt === "string"
+												? event.createdAt
+												: new Date(event.createdAt).toISOString(),
+										)}
+									</TableCell>
+									<TableCell className="whitespace-nowrap">
+										{(AUDIT_ACTIONS as readonly string[]).includes(event.action)
+											? t(`audit.actions.${event.action as AuditAction}`)
+											: event.action}
+									</TableCell>
+									<TableCell
+										className="max-w-36 truncate font-mono text-xs"
+										title={actorText}
+									>
+										{actorText}
+									</TableCell>
+									<TableCell
+										className="max-w-44 truncate text-xs"
+										title={targetText}
+									>
+										{targetText}
+									</TableCell>
+									<TableCell className="whitespace-nowrap">
+										{event.result}
+									</TableCell>
+								</TableRow>
+							);
+						})}
+						{query.isError && (
+							<TableRow>
+								<TableCell colSpan={5} className="text-center text-destructive">
+									{apiErrorMessage(t, query.error)}
+								</TableCell>
+							</TableRow>
+						)}
+						{!query.isPending && query.data?.items.length === 0 && (
+							<TableRow>
+								<TableCell colSpan={5} className="p-0">
+									<EmptyState title={t("audit.empty")} />
+								</TableCell>
+							</TableRow>
+						)}
+					</TableBody>
+				</Table>
+			</div>
 			<TablePagination
 				page={page}
 				total={query.data?.total}

@@ -2,6 +2,7 @@
  * Structural Tailwind entry — DO NOT paste theme tokens here.
  * Swap themes in ./theme.css instead (paste the tweakcn export there).
  */
+@import "@fontsource-variable/geist";
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";

@@ -35,6 +35,11 @@ const errors: typeof en.errors = {
 	orgLeaveOwner: "所有者需先转移所有权才能退出组织。",
 	invalidEmailOrPassword: "邮箱或密码错误。",
 	userAlreadyExists: "该邮箱已注册过账号。",
+	imageUploadFailed: "图片上传失败，请换一张图片重试。",
+	imageDeleteFailed: "图片删除失败，请重试。",
+	copyFailed: "复制失败，请重试。",
+	rateLimited: "操作过于频繁，请稍后再试。",
+	roleHasMembers: "请先将该角色的成员移至其他角色后再删除。",
 };
 
 export default errors;

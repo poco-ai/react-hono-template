@@ -10,6 +10,7 @@ export function ApiDocsManageKeysLink({ orgId }: { orgId: string }) {
 		<Button
 			variant="outline"
 			size="sm"
+			nativeButton={false}
 			className={buttonVariants({ variant: "outline", size: "sm" })}
 			render={<Link to="/orgs/$orgId/settings/api-keys" params={{ orgId }} />}
 		>

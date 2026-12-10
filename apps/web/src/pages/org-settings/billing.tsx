@@ -21,7 +21,7 @@ export function BillingSettingsPage({ orgId }: { orgId: string }) {
 	const { checkout } = useSearch({
 		from: "/_auth/orgs/$orgId/settings/billing",
 	});
-	const { canManage } = useOrgRole(orgId);
+	const { canManage, isPending: rolePending } = useOrgRole(orgId);
 	const [bannerDismissed, setBannerDismissed] = useState(false);
 	const [confirmation, setConfirmation] = useState<"upgrade" | "downgrade">();
 	const resolveConfirmation = useRef<((accepted: boolean) => void) | undefined>(
@@ -77,7 +77,7 @@ export function BillingSettingsPage({ orgId }: { orgId: string }) {
 					organizationId: orgId,
 					organizationSlug: orgId,
 				}}
-				readOnly={!canManage}
+				readOnly={!rolePending && !canManage}
 			/>
 			<UpgradeDialog
 				open={confirmation === "upgrade"}

@@ -31,12 +31,11 @@ import {
 	SelectValue,
 } from "@workspace/ui/components/select";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { Link2, ListTree, Plus, X } from "lucide-react";
+import { Link2, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { EmptyState } from "@/components/empty-state";
 import { MutationError } from "@/components/mutation-error";
 import {
 	IssueSearchPicker,
@@ -156,11 +155,9 @@ export function RelationsSection({
 			) : relations.isError ? (
 				<MutationError error={relations.error} />
 			) : total === 0 ? (
-				<EmptyState
-					icon={ListTree}
-					title={t("issues.relations.empty")}
-					description={t("issues.relations.description")}
-				/>
+				<p className="text-muted-foreground text-sm">
+					{t("issues.relations.empty")}
+				</p>
 			) : (
 				GROUP_KEYS.map((key) =>
 					groups[key].length === 0 ? null : (

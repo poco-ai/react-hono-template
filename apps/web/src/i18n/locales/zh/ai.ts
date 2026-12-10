@@ -88,6 +88,9 @@ const ai: typeof en.ai = {
 	},
 	errors: {
 		title: "AI 请求失败",
+		deploymentDisabled: "当前部署未开启 AI 助手。",
+		deploymentDisabledDescription:
+			"请在 API 环境变量中设置 AI_ENABLED=true（本地测试可用 AI_PROVIDER=mock，生产可配置 OpenAI-compatible 服务商）。",
 		disabled: "此组织已停用 AI。",
 		disabledDescription: "请联系组织所有者或管理员，在组织设置中启用 AI。",
 		notConfigured: "尚未配置 AI 提供方。",
@@ -197,6 +200,10 @@ const ai: typeof en.ai = {
 		strictMcpWrites: "禁止 MCP 写入",
 		strictMcpWritesDescription:
 			"开启后 MCP 客户端只能读取；写入请使用站内助手并走审批。",
+		deploymentDisabledBadge: "未开启",
+		deploymentDisabledTitle: "当前部署未开启 AI",
+		deploymentDisabledDescription:
+			"请先在 API Worker 环境变量中设置 AI_ENABLED=true（本地测试可配 AI_PROVIDER=mock，或配置 OpenAI-compatible 服务商）。",
 		notConfiguredTitle: "AI 服务商未配置",
 		notConfiguredDescription:
 			"请在 API Worker 上设置 AI_PROVIDER=openai-compatible、AI_BASE_URL、AI_API_KEY 和 AI_MODEL。",

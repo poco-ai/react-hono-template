@@ -15,6 +15,15 @@ const account = {
 	setPassword: "Set a password",
 	setPasswordDescription:
 		"You don't have a password yet. Request a reset link to set one up.",
+	avatar: "Avatar",
+	changeAvatar: "Change avatar",
+	uploadAvatar: "Upload avatar",
+	deleteAvatar: "Delete avatar",
+	avatarChangedSuccess: "Avatar updated.",
+	avatarDeletedSuccess: "Avatar removed.",
+	changeEmail: "Change email",
+	updateEmail: "Update email",
+	changeEmailSuccess: "Check your email to confirm the change.",
 };
 
 export default account;

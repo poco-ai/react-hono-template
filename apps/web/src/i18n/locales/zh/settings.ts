@@ -14,7 +14,7 @@ const settings: typeof en.settings = {
 	billing: "订阅与账单",
 	audit: "审计",
 	orgName: "组织名称",
-	slug: "Slug",
+	slug: "组织标识",
 	save: "保存更改",
 	updateFailed: "更新组织失败",
 	dangerZone: "危险操作",

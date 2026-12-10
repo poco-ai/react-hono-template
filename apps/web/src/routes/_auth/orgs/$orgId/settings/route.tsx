@@ -27,7 +27,7 @@ function SettingsLayout() {
 
 	return (
 		<div className="mx-auto w-full max-w-4xl px-6 py-8">
-			<nav className="flex gap-1 overflow-x-auto pb-8">
+			<nav className="flex gap-1 overflow-x-auto pb-6 md:flex-wrap md:overflow-visible">
 				{links.map((link) => (
 					<Link
 						key={link.id}

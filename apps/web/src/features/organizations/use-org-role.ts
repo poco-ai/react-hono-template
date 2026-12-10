@@ -12,5 +12,5 @@ export function useOrgRole(orgId: string) {
 	const role = memberRole.data?.role;
 	const canManage =
 		role !== undefined && (MANAGE_ROLES as readonly string[]).includes(role);
-	return { role, canManage };
+	return { role, canManage, isPending: memberRole.isPending };
 }

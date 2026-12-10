@@ -36,7 +36,15 @@ const orgUi: typeof en.orgUi = {
 	verifyEmailDescription: "验证邮箱地址后即可查看邀请。",
 	leftOrganization: "你已退出该组织。",
 	organizationDeleted: "组织已删除。",
-	slugTaken: "该 slug 已被占用。",
+	slugTaken: "该组织标识已被占用。",
+	logo: "图标",
+	changeLogo: "更换图标",
+	uploadLogo: "上传图标",
+	deleteLogo: "删除图标",
+	logoChangedSuccess: "组织图标已更新。",
+	logoDeletedSuccess: "组织图标已删除。",
+	noOrganizations: "暂无组织",
+	resendInvitation: "重新发送邀请",
 };
 
 export default orgUi;
