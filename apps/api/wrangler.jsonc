@@ -10,7 +10,7 @@
 		{
 			"binding": "DB",
 			"database_name": "react-hono-db",
-			"database_id": "92f43dc5-a6b1-4917-bd76-7d6856d53b36",
+			"database_id": "d9972c1e-73c5-4d0b-8a37-649f06b46fee",
 			"migrations_dir": "drizzle",
 			"migrations_pattern": "drizzle/*/migration.sql"
 		}
