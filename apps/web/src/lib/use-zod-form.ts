@@ -2,6 +2,7 @@ import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
 import type { TFunction } from "i18next";
 import { type FormEvent, useCallback, useMemo } from "react";
 import { ZodError, type ZodType } from "zod";
+import { toastApiError } from "./errors";
 import {
 	type FieldErrorKeys,
 	type FieldErrors,
@@ -59,15 +60,11 @@ export function useZodForm<
 	): { success: true; data: TResult } | { success: false; error: ZodError } => {
 		try {
 			return schema.safeParse(value);
-		} catch (error) {
+		} catch {
 			return {
 				success: false,
 				error: new ZodError([
-					{
-						code: "custom",
-						message: error instanceof Error ? error.message : String(error),
-						path: [],
-					},
+					{ code: "custom", message: t("errors.codes.VALIDATION"), path: [] },
 				]),
 			};
 		}
@@ -123,6 +120,9 @@ export function useZodForm<
 			// or the submit threw; `errorMap.onSubmit` is the single source here.
 			const error = form.state.errorMap.onSubmit;
 			if (error instanceof ZodError) {
+				// Root issues have no field to render them. Never expose raw preprocess errors.
+				if (error.issues.some((issue) => issue.path.length === 0))
+					toastApiError(t, { code: "VALIDATION" });
 				focusFirstInvalidField(
 					fieldErrorsFromZod(error, t, patternKeys),
 					inputIds ?? {},

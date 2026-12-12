@@ -7,7 +7,6 @@ import {
 	getAuthLinkURL,
 	isPasswordCompromisedError,
 	validateEmailAddress,
-	validateMatchingValue,
 	validateStringLength,
 } from "@better-auth-ui/core";
 import {
@@ -43,6 +42,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { passwordValidators } from "@/lib/auth/password";
 import { useContinueAfterAppSessionRefresh } from "@/lib/auth/use-sign-in-continuation";
 import {
 	getAuthAdditionalFieldValidators,
@@ -175,6 +175,7 @@ export function SignUp({
 		() => additionalFields?.filter((field) => field.signUp) ?? [],
 		[additionalFields],
 	);
+	const passwords = passwordValidators(emailAndPassword, localization.auth);
 	const form = useAuthForm({
 		defaultValues: {
 			additionalFields: getAdditionalFieldDefaultValues(signUpFields),
@@ -347,20 +348,7 @@ export function SignUp({
 									<form.AppField
 										name="password"
 										validators={{
-											onChange: ({ value }) =>
-												validateStringLength(value, {
-													maxLength: emailAndPassword?.maxPasswordLength,
-													maxLengthMessage: localization.auth.tooLong.replace(
-														"{{max}}",
-														String(emailAndPassword?.maxPasswordLength),
-													),
-													minLength: emailAndPassword?.minPasswordLength,
-													minLengthMessage: localization.auth.tooShort.replace(
-														"{{min}}",
-														String(emailAndPassword?.minPasswordLength),
-													),
-													requiredMessage: localization.auth.fieldRequired,
-												}),
+											onChange: ({ value }) => passwords.password(value),
 										}}
 									>
 										{(field) => {
@@ -438,24 +426,9 @@ export function SignUp({
 											validators={{
 												onChangeListenTo: ["password"],
 												onChange: ({ fieldApi, value }) =>
-													validateStringLength(value, {
-														maxLength: emailAndPassword?.maxPasswordLength,
-														maxLengthMessage: localization.auth.tooLong.replace(
-															"{{max}}",
-															String(emailAndPassword?.maxPasswordLength),
-														),
-														minLength: emailAndPassword?.minPasswordLength,
-														minLengthMessage:
-															localization.auth.tooShort.replace(
-																"{{min}}",
-																String(emailAndPassword?.minPasswordLength),
-															),
-														requiredMessage: localization.auth.fieldRequired,
-													}) ??
-													validateMatchingValue(
+													passwords.confirm(
 														value,
 														fieldApi.form.getFieldValue("password"),
-														localization.auth.passwordsDoNotMatch,
 													),
 											}}
 										>
