@@ -1,0 +1,29 @@
+apps/api/drizzle/20261212140011_activity_project_recent/snapshot.json
+  s_d971602bbbfa33::t_ff8a6306a4c27a 2-8694
+  s_d971602bbbfa33::t_dd3e2c5104cd52 1
+apps/api/src/core/schema.ts
+  s_d971602bbbfa33::t_d4e6fc77e7699b 299-304
+apps/api/drizzle-pg/20261212140011_activity_project_recent/migration.sql
+  s_d971602bbbfa33::t_dd3e2c5104cd52 1
+apps/api/drizzle/20261212140011_activity_project_recent/migration.sql
+  s_d971602bbbfa33::t_dd3e2c5104cd52 1
+apps/api/drizzle-pg/20261212140011_activity_project_recent/snapshot.json
+  s_d971602bbbfa33::t_ff8a6306a4c27a 2-76
+  s_d971602bbbfa33::t_dd3e2c5104cd52 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f42de1d0c7a0ee96c52a11745321fd9cf0091131",
+  "prompts": {},
+  "sessions": {
+    "s_d971602bbbfa33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a83-2e0a-7442-8c72-439d9f1a02ab",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
