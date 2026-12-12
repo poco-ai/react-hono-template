@@ -416,19 +416,7 @@ export const createAttachmentService = ({
 			number: number,
 		): Promise<AttachmentWithUrlDto[]> => {
 			const issue = await requireIssue(orgId, projectId, number);
-			const rows = await attachmentDao.listByIssue(orgId, issue.id);
-			if (!storage) {
-				return rows.map((row) => ({ ...row, url: null }));
-			}
-			return Promise.all(
-				rows.map(async (row) => ({
-					...row,
-					url: await storage.presignGet(
-						row.key,
-						ATTACHMENT_DOWNLOAD_URL_EXPIRES_IN,
-					),
-				})),
-			);
+			return withUrls(await attachmentDao.listByIssue(orgId, issue.id));
 		},
 
 		remove: async (
