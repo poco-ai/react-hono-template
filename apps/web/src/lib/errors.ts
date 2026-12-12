@@ -1,5 +1,6 @@
 import type { ApiErrorCode } from "@workspace/shared";
 import type { TFunction } from "i18next";
+import { toast } from "sonner";
 import type en from "@/i18n/locales/en";
 
 type Join<P extends string, K extends string> = P extends "" ? K : `${P}.${K}`;
@@ -45,19 +46,29 @@ export const isNotFoundError = (err: unknown): boolean => {
 	return code === "NOT_FOUND" || (code?.endsWith("_NOT_FOUND") ?? false);
 };
 
+export const isAbortError = (error: unknown): boolean =>
+	typeof error === "object" &&
+	error !== null &&
+	(error as { name?: unknown }).name === "AbortError";
+
+const RETRYABLE_CODES = new Set([
+	"RATE_LIMITED",
+	"INTERNAL_ERROR",
+	"NETWORK_ERROR",
+	"INVALID_RESPONSE",
+]);
+
 export const isClientError = (err: unknown): boolean => {
 	const code = errorCode(err);
-	if (code === "RATE_LIMITED") {
-		return false;
-	}
-	return code !== undefined && code !== "INTERNAL_ERROR";
+	return code !== undefined && !RETRYABLE_CODES.has(code);
 };
 
 // Whitelist of API error codes that have a dedicated translation, typed so
-// that keys must exist in the en locale. Codes not listed here (and network
-// failures, which carry no code) fall back to `fallbackKey`/`errors.generic`.
+// that keys must exist in the en locale. Unlisted codes and uncoded errors fall back to `fallbackKey`/`errors.generic`.
 const CODE_MESSAGE_KEYS: Partial<Record<ApiErrorCode, ErrorKey>> &
 	Record<string, ErrorKey> = {
+	NETWORK_ERROR: "errors.network",
+	INVALID_RESPONSE: "errors.invalidResponse",
 	ORG_FROZEN: "errors.codes.ORG_FROZEN",
 	PLAN_LIMIT_EXCEEDED: "errors.codes.PLAN_LIMIT_EXCEEDED",
 	NOT_FOUND: "errors.codes.NOT_FOUND",
@@ -97,12 +108,16 @@ export const apiErrorMessage = (
 	const code = errorCode(error);
 	if (code) {
 		const key = CODE_MESSAGE_KEYS[code];
-		if (key) {
+		if (typeof key === "string") {
 			return t(key);
 		}
-		if (code === "NOT_FOUND" || code.endsWith("_NOT_FOUND")) {
+		if (code.endsWith("_NOT_FOUND")) {
 			return t("errors.codes.NOT_FOUND");
 		}
 	}
 	return t(fallbackKey);
 };
+
+export function toastApiError(t: TFunction, error: unknown) {
+	if (!isAbortError(error)) toast.error(apiErrorMessage(t, error));
+}

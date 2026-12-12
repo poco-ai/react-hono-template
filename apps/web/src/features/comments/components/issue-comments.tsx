@@ -86,7 +86,6 @@ export function IssueComments({
 	const deleteFileMutation = useDeleteAttachment(orgId, projectId, issueNumber);
 	const uploadErrorKey =
 		extras.uploadErrorKey ?? (() => "errors.generic" as const);
-	const [body, setBody] = useState("");
 	const [editorResetKey, setEditorResetKey] = useState(0);
 	const [focusRequest, setFocusRequest] = useState(0);
 	const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(
@@ -138,7 +137,6 @@ export function IssueComments({
 						}),
 					);
 				}
-				setBody("");
 				draft.clear();
 				setReplyTo(null);
 				setEditorResetKey((key) => key + 1);
@@ -290,8 +288,6 @@ export function IssueComments({
 			)}
 
 			<CommentComposer
-				body={body}
-				onBodyChange={setBody}
 				replyTo={replyTo}
 				onCancelReply={() => setReplyTo(null)}
 				mentions={mentionCandidates}
@@ -300,7 +296,7 @@ export function IssueComments({
 				resetKey={editorResetKey}
 				focusRequest={focusRequest}
 				draft={draft}
-				onSubmit={() =>
+				onSubmit={(body) =>
 					createMutation.mutate({
 						body: body.trim(),
 						parentId: replyTo?.id ?? null,

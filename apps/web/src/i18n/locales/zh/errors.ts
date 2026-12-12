@@ -2,6 +2,8 @@ import type en from "../en";
 
 const errors: typeof en.errors = {
 	generic: "出错了，请重试。",
+	network: "网络请求失败，请检查网络连接后重试。",
+	invalidResponse: "服务器响应异常，请重试。",
 	codes: {
 		ORG_FROZEN: "组织已被冻结，请先联系所有者解冻。",
 		PLAN_LIMIT_EXCEEDED: "已达到当前方案上限，请升级后继续。",

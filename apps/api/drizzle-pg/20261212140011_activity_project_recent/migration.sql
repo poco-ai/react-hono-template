@@ -1,0 +1,1 @@
+CREATE INDEX "activities_org_project_recent_idx" ON "activities" ("org_id","project_id","created_at" desc,"id" desc);

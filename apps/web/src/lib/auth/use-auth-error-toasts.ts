@@ -22,6 +22,7 @@ import {
 	isOrganizationQuotaError,
 	organizationActionMessage,
 } from "@/lib/auth/organization-errors";
+import { apiErrorMessage, isAbortError } from "@/lib/errors";
 
 function localizedAuthToast(
 	t: TFunction,
@@ -29,24 +30,23 @@ function localizedAuthToast(
 	raw: string,
 	mutationKey: readonly unknown[] | undefined,
 ): string {
-	const isAccept =
-		mutationKey?.[0] === "auth" &&
-		mutationKey[1] === "organization" &&
-		mutationKey[2] === "acceptInvitation";
-	if (isAccept) return inviteFailureMessage(t, error);
+	const code = getAuthErrorCode(error);
+	if (code === "INVALID_EMAIL_OR_PASSWORD") return apiErrorMessage(t, { code });
+	const organization =
+		mutationKey?.[0] === "auth" && mutationKey[1] === "organization";
+	if (organization && mutationKey[2] === "acceptInvitation")
+		return inviteFailureMessage(t, error);
+	const quota = isOrganizationQuotaError(error);
 	if (
-		mutationKey?.[0] === "auth" &&
-		mutationKey[1] === "organization" &&
-		(isOrganizationQuotaError(error) ||
-			getAuthErrorCode(error) === "ORG_FROZEN" ||
-			getAuthErrorCode(error) === "ORGANIZATION_SLUG_ALREADY_TAKEN" ||
-			getAuthErrorCode(error) === "ORGANIZATION_ALREADY_EXISTS")
+		organization &&
+		(quota ||
+			code === "ORG_FROZEN" ||
+			code === "ORGANIZATION_SLUG_ALREADY_TAKEN" ||
+			code === "ORGANIZATION_ALREADY_EXISTS")
 	) {
 		return organizationActionMessage(t, error);
 	}
-	if (isOrganizationQuotaError(error)) {
-		return t("errors.codes.PLAN_LIMIT_EXCEEDED");
-	}
+	if (quota) return t("errors.codes.PLAN_LIMIT_EXCEEDED");
 	return raw;
 }
 
@@ -63,6 +63,7 @@ export function useAuthErrorToasts() {
 		queryCache.config.onError = (error, query) => {
 			previousQueryOnError?.(error, query);
 
+			if (isAbortError(error)) return;
 			if (!matchQuery({ queryKey: authQueryKeys.all }, query)) return;
 			if (getAuthErrorPresentation(query.meta) !== "toast") return;
 
@@ -92,6 +93,7 @@ export function useAuthErrorToasts() {
 				context,
 			);
 
+			if (isAbortError(error)) return;
 			if (!matchMutation({ mutationKey: authMutationKeys.all }, mutation)) {
 				return;
 			}

@@ -1,7 +1,7 @@
 import type { ApiOk } from "@workspace/shared";
 import type { ClientResponse } from "hono/client";
 import { unwrap } from "@/lib/api";
-import { codedError, errorCode } from "@/lib/errors";
+import { codedError, errorCode, isAbortError } from "@/lib/errors";
 
 const STORAGE_UNAVAILABLE = "STORAGE_UNAVAILABLE";
 
@@ -16,10 +16,7 @@ const storageUnavailableError = () =>
 export const isStorageUnavailableError = (error: unknown): boolean =>
 	errorCode(error) === STORAGE_UNAVAILABLE;
 
-export const isAbortError = (error: unknown): boolean =>
-	typeof error === "object" &&
-	error !== null &&
-	(error as { name?: unknown }).name === "AbortError";
+export { isAbortError };
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 

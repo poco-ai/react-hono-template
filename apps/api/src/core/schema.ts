@@ -296,6 +296,12 @@ export const defineCoreTables = (kit: SchemaKit) => {
 				table.orgId,
 				sql`${table.createdAt} desc`,
 			),
+			index("activities_org_project_recent_idx").on(
+				table.orgId,
+				table.projectId,
+				sql`${table.createdAt} desc`,
+				sql`${table.id} desc`,
+			),
 			index("activities_issueId_idx").on(table.issueId),
 		],
 	);

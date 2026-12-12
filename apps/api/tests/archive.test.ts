@@ -300,6 +300,14 @@ test("sub-issue lists and progress exclude archived children", async () => {
 	assert.deepEqual(parent.subIssueProgress, { done: 1, total: 2 });
 });
 
+test("child existence ignores other organizations, archived and deleted rows", async () => {
+	const { sqlite, issueDao } = setup();
+	assert.equal(await issueDao.hasChildren(ORG, "i1"), true);
+	assert.equal(await issueDao.hasChildren(OTHER_ORG, "i1"), false);
+	sqlite.run("UPDATE issues SET deleted_at = ? WHERE id IN ('i3','i12')", NOW);
+	assert.equal(await issueDao.hasChildren(ORG, "i1"), false);
+});
+
 test("archive hides the issue everywhere, writes activity and keeps the detail page", async () => {
 	const { sqlite, issueService, issueDao } = setup();
 	const archived = await issueService.archiveIssue(ORG, PROJECT, 3, USER);

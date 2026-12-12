@@ -45,7 +45,7 @@ import {
 import { ProjectHealthBadge } from "@/features/projects/components/project-health-badge";
 import { ProjectHealthSelect } from "@/features/projects/components/project-health-select";
 import { projectHealthOf } from "@/features/projects/utils";
-import { apiErrorMessage } from "@/lib/errors";
+import { toastApiError } from "@/lib/errors";
 import { formatDateTime, formatRelativeTime } from "@/lib/format";
 
 type EditingUpdate = {
@@ -108,7 +108,7 @@ export function ProjectUpdatesSheet({
 		},
 		// The confirmation dialog covers the timeline, so surface failures in a
 		// toast instead of an inline error hidden behind the overlay.
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 	});
 
 	const canSubmit =

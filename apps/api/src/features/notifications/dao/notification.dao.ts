@@ -12,7 +12,6 @@ import {
 	isNotNull,
 	isNull,
 	lt,
-	type SQL,
 } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { commentExcerpt } from "../../../core/lib/excerpt";
@@ -139,54 +138,41 @@ const baseQuery = (db: Database) =>
 		.innerJoin(issues, eq(issues.id, notifications.issueId))
 		.innerJoin(projects, eq(projects.id, issues.projectId));
 
+// Archive keeps the issue reachable. Only soft deletion hides a notification.
+// Joining by primary key lets counts look up just this user's matching issues.
+const inboxFilter = (
+	orgId: string,
+	userId: string,
+	filter: NotificationFilter,
+) =>
+	and(
+		eq(notifications.orgId, orgId),
+		eq(notifications.userId, userId),
+		filter === "unread" ? isNull(notifications.readAt) : undefined,
+		isNull(issues.deletedAt),
+	);
+
+const countInbox = (db: Database) =>
+	db
+		.select({ value: count() })
+		.from(notifications)
+		.innerJoin(issues, eq(issues.id, notifications.issueId));
+
 export const createNotificationDao = (db: Database) => ({
 	listByUser: async (
 		orgId: string,
 		userId: string,
 		query: { filter: NotificationFilter; page: number; pageSize: number },
 	): Promise<NotificationListDto> => {
-		const conditions: SQL[] = [
-			eq(notifications.orgId, orgId),
-			eq(notifications.userId, userId),
-			// Soft-deleted issues disappear from the issue page; keeping their
-			// notifications would lead the inbox to a 404. Filter (rather than
-			// join-drop) so the pagination totals stay consistent.
-			inArray(
-				notifications.issueId,
-				db
-					.select({ id: issues.id })
-					.from(issues)
-					.where(isNull(issues.deletedAt)),
-			),
-		];
-		if (query.filter === "unread") {
-			conditions.push(isNull(notifications.readAt));
-		}
-		const where = and(...conditions);
+		const where = inboxFilter(orgId, userId, query.filter);
 		const [rows, totals, unread] = await runBatch(db, (tx) => [
 			baseQuery(tx)
 				.where(where)
 				.orderBy(desc(notifications.createdAt), desc(notifications.id))
 				.limit(query.pageSize)
 				.offset((query.page - 1) * query.pageSize),
-			tx.select({ value: count() }).from(notifications).where(where),
-			tx
-				.select({ value: count() })
-				.from(notifications)
-				.where(
-					and(
-						eq(notifications.orgId, orgId),
-						eq(notifications.userId, userId),
-						isNull(notifications.readAt),
-						inArray(
-							notifications.issueId,
-							tx
-								.select({ id: issues.id })
-								.from(issues)
-								.where(isNull(issues.deletedAt)),
-						),
-					),
-				),
+			countInbox(tx).where(where),
+			countInbox(tx).where(inboxFilter(orgId, userId, "unread")),
 		]);
 		// One extra query for the page's comment previews (never per item).
 		const commentIds = [
@@ -224,24 +210,9 @@ export const createNotificationDao = (db: Database) => ({
 	},
 
 	countUnread: async (orgId: string, userId: string): Promise<number> => {
-		const [row] = await db
-			.select({ value: count() })
-			.from(notifications)
-			.where(
-				and(
-					eq(notifications.orgId, orgId),
-					eq(notifications.userId, userId),
-					isNull(notifications.readAt),
-					// Deleted issues are not reachable from the inbox.
-					inArray(
-						notifications.issueId,
-						db
-							.select({ id: issues.id })
-							.from(issues)
-							.where(isNull(issues.deletedAt)),
-					),
-				),
-			);
+		const [row] = await countInbox(db).where(
+			inboxFilter(orgId, userId, "unread"),
+		);
 		return row?.value ?? 0;
 	},
 

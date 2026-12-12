@@ -11,7 +11,7 @@ import type {
 	UpdateCycleInput,
 } from "@workspace/shared";
 import { invalidateIssueQueries } from "@/features/issues/data";
-import { cyclesRootKey, issueDetailRootKey } from "@/features/keys";
+import { cyclesRootKey } from "@/features/keys";
 import { client, unwrap } from "@/lib/api";
 import { useInvalidatingMutation } from "@/lib/feature-mutation";
 import type { MutationCallbacks } from "@/lib/mutation-callbacks";
@@ -190,23 +190,9 @@ export const cyclesKey = (
 		? ([...cyclesRootKey(orgId, projectId), status] as const)
 		: cyclesRootKey(orgId, projectId);
 
-/**
- * Cycle writes change assignments and progress, so the cycle lists/detail, the
- * issue lists and details, and the project statistics caches all refresh.
- * `invalidateIssueQueries` covers the project root (list rows, details,
- * project stats) plus org-wide issue lists and activity feeds.
- */
+/** Cycle lists and details share the same project root as issue queries. */
 export const invalidateCycleQueries = (
 	queryClient: QueryClient,
 	orgId: string,
-	projectId: string,
-) =>
-	Promise.all([
-		queryClient.invalidateQueries({
-			queryKey: cyclesRootKey(orgId, projectId),
-		}),
-		invalidateIssueQueries(queryClient, orgId),
-		queryClient.invalidateQueries({
-			queryKey: issueDetailRootKey(orgId, projectId),
-		}),
-	]);
+	_projectId: string,
+) => invalidateIssueQueries(queryClient, orgId);

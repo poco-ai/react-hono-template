@@ -36,7 +36,7 @@ import { PriorityBadge } from "@/features/issues/components/priority-badge";
 import { StatusBadge } from "@/features/issues/components/status-badge";
 import { LabelBadge } from "@/features/labels/components/label-badge";
 import type { OrgMember } from "@/features/members/data";
-import { apiErrorMessage } from "@/lib/errors";
+import { apiErrorMessage, toastApiError } from "@/lib/errors";
 import { formatDueDate, formatUtcDate, getDueDateStatus } from "@/lib/format";
 import { pageCount } from "@/lib/pagination";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -104,16 +104,6 @@ export function IssueList({
 	onNewIssue: () => void;
 }) {
 	const { t } = useTranslation();
-	const result = issues.data;
-	const items = result?.items ?? [];
-	const listEmpty = !issues.isPending && result?.items.length === 0;
-	const totalPages = result ? pageCount(result) : 1;
-	const memberById = new Map(members.map((member) => [member.userId, member]));
-	const labelById = new Map(labels.map((label) => [label.id, label]));
-	const allOnPageSelected =
-		(result?.items.length ?? 0) > 0 &&
-		result?.items.every((issue) => selected.has(issue.id));
-	const columnCount = 2 + 1 + columns.length + 1;
 	const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 	const [deleteTarget, setDeleteTarget] = useState<IssueDetailDto | null>(null);
 	const deleteMutation = useDeleteIssue(
@@ -148,6 +138,16 @@ export function IssueList({
 		);
 	}
 
+	const result = issues.data;
+	const items = result?.items ?? [];
+	const listEmpty = !issues.isPending && result?.items.length === 0;
+	const totalPages = result ? pageCount(result) : 1;
+	const memberById = new Map(members.map((member) => [member.userId, member]));
+	const labelById = new Map(labels.map((label) => [label.id, label]));
+	const allOnPageSelected =
+		(result?.items.length ?? 0) > 0 &&
+		result?.items.every((issue) => selected.has(issue.id));
+	const columnCount = 2 + 1 + columns.length + 1;
 	const groups = groupBy
 		? groupIssues(items, groupBy, {
 				statusIds: statuses.map((status) => status.id),
@@ -399,7 +399,7 @@ export function IssueList({
 				onConfirm={() => {
 					deleteMutation.mutate(undefined, {
 						onSuccess: () => toast.success(t("toast.issueDeleted")),
-						onError: (error) => toast.error(apiErrorMessage(t, error)),
+						onError: (error) => toastApiError(t, error),
 						onSettled: () => setDeleteTarget(null),
 					});
 				}}

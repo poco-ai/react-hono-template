@@ -20,7 +20,6 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Languages, Settings, Shield, User } from "lucide-react";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import {
 	UserButton,
 	type UserButtonLink,
@@ -28,7 +27,7 @@ import {
 import { LanguageMenuItems } from "@/components/language-switcher";
 import { type SessionUser, useSignOut } from "@/features/auth/data";
 import type { OrgRole } from "@/features/members/data";
-import { apiErrorMessage } from "@/lib/errors";
+import { toastApiError } from "@/lib/errors";
 
 export function UserDropdown({
 	user,
@@ -49,7 +48,7 @@ export function UserDropdown({
 	const [signOutOpen, setSignOutOpen] = useState(false);
 	const logout = useSignOut({
 		onSuccess: () => navigate({ to: "/login", replace: true }),
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 	});
 
 	const accountLink: UserButtonLink = {

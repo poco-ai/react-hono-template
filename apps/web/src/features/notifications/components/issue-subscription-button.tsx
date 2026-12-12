@@ -12,7 +12,7 @@ import {
 	issueSubscriptionQuery,
 	useUpdateIssueSubscription,
 } from "@/features/notifications/data";
-import { apiErrorMessage } from "@/lib/errors";
+import { toastApiError } from "@/lib/errors";
 
 /**
  * Follow/unfollow toggle for one issue. Shows whether the current user is
@@ -43,7 +43,7 @@ export function IssueSubscriptionButton({
 					: t("notifications.subscription.unsubscribedToast"),
 			);
 		},
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 	});
 
 	const subscribed = subscription.data?.subscribed ?? false;

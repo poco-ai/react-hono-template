@@ -1,7 +1,7 @@
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { apiErrorMessage } from "@/lib/errors";
+import { apiErrorMessage, isAbortError } from "@/lib/errors";
 
 export function MutationError({
 	error,
@@ -12,7 +12,7 @@ export function MutationError({
 }) {
 	const { t } = useTranslation();
 
-	if (!error) {
+	if (!error || isAbortError(error)) {
 		return null;
 	}
 

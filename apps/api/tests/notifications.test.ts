@@ -875,6 +875,35 @@ test("fan-out chunks inserts under D1's bound-parameter limit", async () => {
 	);
 });
 
+test("inbox counts match paged rows for archived issues and repeated notifications", async () => {
+	const { sqlite, db } = setup();
+	seed(sqlite);
+	const dao = createNotificationDao(db);
+	sqlite.exec(`
+		UPDATE issues SET archived_at = 1 WHERE id = 'issue-1';
+		INSERT INTO notifications (id, org_id, user_id, type, issue_id, created_at, read_at) VALUES
+			('a', 'org-1', 'watcher', 'issue_assigned', 'issue-1', 1, NULL),
+			('b', 'org-1', 'watcher', 'issue_commented', 'issue-1', 1, NULL),
+			('c', 'org-1', 'watcher', 'issue_commented', 'issue-1', 2, 3),
+			('d', 'org-1', 'creator', 'issue_assigned', 'issue-1', 3, NULL),
+			('e', 'org-2', 'watcher', 'issue_assigned', 'issue-2', 4, NULL);
+	`);
+	assert.equal(await dao.countUnread("org-1", "watcher"), 2);
+	for (const filter of ["all", "unread"] as const) {
+		const page = await dao.listByUser("org-1", "watcher", {
+			filter,
+			page: 2,
+			pageSize: 1,
+		});
+		assert.equal(page.unread, 2);
+		assert.equal(page.total, filter === "all" ? 3 : 2);
+		assert.deepEqual(
+			page.items.map((item) => item.id),
+			[filter === "all" ? "b" : "a"],
+		);
+	}
+});
+
 test("notifications for soft-deleted issues leave the inbox", async () => {
 	const { sqlite, db } = setup();
 	seed(sqlite);

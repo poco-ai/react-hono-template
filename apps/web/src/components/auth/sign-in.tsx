@@ -4,9 +4,7 @@ import {
 	authMutationKeys,
 	getAuthLinkURL,
 	validateEmailAddress,
-	validateStringLength,
 } from "@better-auth-ui/core";
-
 import {
 	isPasskeyAutoFillEnabled,
 	withPasskeyAutoFill,
@@ -42,6 +40,7 @@ import {
 import { cn } from "cn";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
+import { passwordValidators } from "@/lib/auth/password";
 import { useSignInContinuation } from "@/lib/auth/use-sign-in-continuation";
 import { isAuthFormFieldInvalid, useAuthForm } from "./auth-form";
 import { LastUsedBadge } from "./last-login-method/last-used-badge";
@@ -118,6 +117,7 @@ export function SignIn({
 	const passkeyAutoFill = isPasskeyAutoFillEnabled(plugins);
 
 	const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+	const passwords = passwordValidators(emailAndPassword, localization.auth);
 	const form = useAuthForm({
 		defaultValues: { email: "", password: "", rememberMe: false },
 		onSubmit: async ({ value }) =>
@@ -211,20 +211,7 @@ export function SignIn({
 									<form.AppField
 										name="password"
 										validators={{
-											onChange: ({ value }) =>
-												validateStringLength(value, {
-													maxLength: emailAndPassword?.maxPasswordLength,
-													maxLengthMessage: localization.auth.tooLong.replace(
-														"{{max}}",
-														String(emailAndPassword?.maxPasswordLength),
-													),
-													minLength: emailAndPassword?.minPasswordLength,
-													minLengthMessage: localization.auth.tooShort.replace(
-														"{{min}}",
-														String(emailAndPassword?.minPasswordLength),
-													),
-													requiredMessage: localization.auth.fieldRequired,
-												}),
+											onChange: ({ value }) => passwords.password(value),
 										}}
 									>
 										{(field) => {

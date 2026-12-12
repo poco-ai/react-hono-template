@@ -33,7 +33,7 @@ import {
 	useMarkNotificationRead,
 } from "@/features/notifications/data";
 import { useOrgFrozen } from "@/features/organizations/use-org-frozen";
-import { apiErrorMessage } from "@/lib/errors";
+import { apiErrorMessage, toastApiError } from "@/lib/errors";
 import { formatDateTime, formatRelativeTime } from "@/lib/format";
 import { useDocumentTitle } from "@/lib/use-document-title";
 
@@ -58,14 +58,14 @@ export function InboxPage({
 
 	const markAllRead = useMarkAllNotificationsRead(orgId, {
 		onSuccess: () => toast.success(t("notifications.toast.allRead")),
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 	});
 	const markRead = useMarkNotificationRead(orgId, {
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 	});
 	const archive = useArchiveNotification(orgId, {
 		onSuccess: () => toast.success(t("notifications.toast.archived")),
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 	});
 
 	const items = notifications.data?.pages.flatMap((page) => page.items) ?? [];

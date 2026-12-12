@@ -183,21 +183,7 @@ export const createIssueDao = (db: Database) => {
 
 	return {
 		createWithNumber: async (
-			data: {
-				id: string;
-				orgId: string;
-				projectId: string;
-				title: string;
-				description: string | null;
-				statusId: string;
-				priority: number;
-				assigneeId: string | null;
-				createdById: string | null;
-				dueDate: Date | null;
-				estimate: number | null;
-				parentId: string | null;
-				cycleId: string | null;
-			},
+			data: IssueInsertData,
 			labelIds: string[],
 			activityRows: ActivityInsert[] = [],
 		): Promise<IssueDto> => {
@@ -478,7 +464,7 @@ export const createIssueDao = (db: Database) => {
 
 		hasChildren: async (orgId: string, parentId: string): Promise<boolean> => {
 			const [row] = await db
-				.select({ value: count() })
+				.select({ id: issues.id })
 				.from(issues)
 				.where(
 					and(
@@ -487,8 +473,9 @@ export const createIssueDao = (db: Database) => {
 						isNull(issues.deletedAt),
 						isNull(issues.archivedAt),
 					),
-				);
-			return (row?.value ?? 0) > 0;
+				)
+				.limit(1);
+			return !!row;
 		},
 
 		findPrevNumber: async (

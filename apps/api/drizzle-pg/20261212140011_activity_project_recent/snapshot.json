@@ -1,0 +1,76 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "9929d579-2bc8-4e99-a62f-07b726545da3",
+	"prevIds": ["9246c12d-d1fb-492d-b17b-9b2ddb1fb975"],
+	"footprints": [
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"activities",
+				"activities_org_project_recent_idx"
+			],
+			"writes": [
+				"s|idx|public.activities_org_project_recent_idx",
+				"n|idx|public.activities_org_project_recent_idx",
+				"e|idx|public.activities_org_project_recent_idx",
+				"n|rel|public.activities_org_project_recent_idx"
+			],
+			"reads": [
+				"n|tbl|public.activities",
+				"n|sch|public",
+				"n|col|public.activities.org_id",
+				"n|col|public.activities.project_id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "activities",
+				"name": "activities_org_project_recent_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "org_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "project_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"created_at\" desc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"id\" desc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		}
+	]
+}

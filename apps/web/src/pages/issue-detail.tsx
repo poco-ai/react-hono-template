@@ -58,7 +58,7 @@ import {
 import { useRecordRecentIssue } from "@/features/search/data";
 import { statusesQuery } from "@/features/statuses/data";
 import type { IssueCycleOption } from "@/features/web-types";
-import { apiErrorMessage, isNotFoundError } from "@/lib/errors";
+import { isNotFoundError, toastApiError } from "@/lib/errors";
 import { formatDateTime, formatRelativeTime } from "@/lib/format";
 import { useDocumentTitle } from "@/lib/use-document-title";
 
@@ -127,7 +127,7 @@ export function IssueDetailPage({
 				setArchiveOpen(false);
 			},
 			onError: (error) => {
-				toast.error(apiErrorMessage(t, error));
+				toastApiError(t, error);
 				setArchiveOpen(false);
 			},
 		});

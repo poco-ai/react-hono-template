@@ -179,6 +179,7 @@ function PolicyForm({
 						))}
 					</SelectContent>
 				</Select>
+				<FieldError>{price.fieldErrors.meter}</FieldError>
 			</Field>
 			<price.form.Field name="mode">
 				{(field) => (
@@ -209,6 +210,7 @@ function PolicyForm({
 								))}
 							</SelectContent>
 						</Select>
+						<FieldError>{price.fieldErrors.mode}</FieldError>
 					</Field>
 				)}
 			</price.form.Field>
@@ -222,6 +224,7 @@ function PolicyForm({
 						/>
 					)}
 				</price.form.Field>
+				<FieldError>{price.fieldErrors.included}</FieldError>
 			</Field>
 			<Field>
 				<FieldLabel>{t("adminOrgs.creditRate")}</FieldLabel>
@@ -233,6 +236,7 @@ function PolicyForm({
 						/>
 					)}
 				</price.form.Field>
+				<FieldError>{price.fieldErrors.creditRate}</FieldError>
 			</Field>
 			<MutationError error={policy.error} />
 			<DialogFooter>

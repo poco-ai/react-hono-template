@@ -243,6 +243,66 @@ export const createIssueService = ({
 	webhooks?: WebhookDispatcher;
 	notifications?: IssueNotifications;
 }) => {
+	// Repeated requests return the existing state before checking project
+	// writability, with no additional activity or webhook.
+	const changeArchive =
+		(archived: boolean) =>
+		async (
+			orgId: string,
+			projectId: string,
+			number: number,
+			userId: string | null,
+			background?: BackgroundFn,
+		): Promise<IssueDetailDto> => {
+			const issue = await issueDao.findByProjectAndNumber(
+				orgId,
+				projectId,
+				number,
+			);
+			if (!issue) {
+				throw new ApiError(
+					ApiErrorCode.ISSUE_NOT_FOUND,
+					`Issue #${number} not found`,
+				);
+			}
+			if (Boolean(issue.archivedAt) === archived) {
+				return { ...issue, labelIds: await issueDao.findLabelIds(issue.id) };
+			}
+			const project = await projectDao.findById(orgId, issue.projectId);
+			assertProjectWritable(project);
+			const updated = await issueDao.setArchived(
+				orgId,
+				issue.id,
+				archived ? new Date() : null,
+				userId
+					? buildActivity(
+							orgId,
+							issue.projectId,
+							issue.id,
+							userId,
+							"issue.updated",
+							{
+								field: "archived",
+								oldValue: archived ? null : "archived",
+								newValue: archived ? "archived" : null,
+							},
+						)
+					: undefined,
+			);
+			if (!updated) {
+				throw new ApiError(
+					ApiErrorCode.ISSUE_NOT_FOUND,
+					`Issue #${number} not found`,
+				);
+			}
+			const result = {
+				...updated,
+				labelIds: await issueDao.findLabelIds(issue.id),
+			};
+			await webhooks?.dispatch(orgId, "issue.updated", result, background);
+			return result;
+		};
+
 	const service = {
 		listIssues: async (
 			orgId: string,
@@ -327,122 +387,8 @@ export const createIssueService = ({
 			return { items: await issueDao.listTriage(orgId, query.projectId) };
 		},
 
-		/**
-		 * Archives an issue: it disappears from lists, search, statistics and
-		 * progress bars while the detail page stays reachable. Idempotent.
-		 */
-		archiveIssue: async (
-			orgId: string,
-			projectId: string,
-			number: number,
-			userId: string | null,
-			background?: BackgroundFn,
-		): Promise<IssueDetailDto> => {
-			const issue = await issueDao.findByProjectAndNumber(
-				orgId,
-				projectId,
-				number,
-			);
-			if (!issue) {
-				throw new ApiError(
-					ApiErrorCode.ISSUE_NOT_FOUND,
-					`Issue #${number} not found`,
-				);
-			}
-			if (issue.archivedAt) {
-				return { ...issue, labelIds: await issueDao.findLabelIds(issue.id) };
-			}
-			const project = await projectDao.findById(orgId, issue.projectId);
-			assertProjectWritable(project);
-			const updated = await issueDao.setArchived(
-				orgId,
-				issue.id,
-				new Date(),
-				userId
-					? buildActivity(
-							orgId,
-							issue.projectId,
-							issue.id,
-							userId,
-							"issue.updated",
-							{
-								field: "archived",
-								oldValue: null,
-								newValue: "archived",
-							},
-						)
-					: undefined,
-			);
-			if (!updated) {
-				throw new ApiError(
-					ApiErrorCode.ISSUE_NOT_FOUND,
-					`Issue #${number} not found`,
-				);
-			}
-			const result = {
-				...updated,
-				labelIds: await issueDao.findLabelIds(issue.id),
-			};
-			await webhooks?.dispatch(orgId, "issue.updated", result, background);
-			return result;
-		},
-
-		/** Restores an archived issue to every list/search/progress surface. */
-		restoreIssue: async (
-			orgId: string,
-			projectId: string,
-			number: number,
-			userId: string | null,
-			background?: BackgroundFn,
-		): Promise<IssueDetailDto> => {
-			const issue = await issueDao.findByProjectAndNumber(
-				orgId,
-				projectId,
-				number,
-			);
-			if (!issue) {
-				throw new ApiError(
-					ApiErrorCode.ISSUE_NOT_FOUND,
-					`Issue #${number} not found`,
-				);
-			}
-			if (!issue.archivedAt) {
-				return { ...issue, labelIds: await issueDao.findLabelIds(issue.id) };
-			}
-			const project = await projectDao.findById(orgId, issue.projectId);
-			assertProjectWritable(project);
-			const updated = await issueDao.setArchived(
-				orgId,
-				issue.id,
-				null,
-				userId
-					? buildActivity(
-							orgId,
-							issue.projectId,
-							issue.id,
-							userId,
-							"issue.updated",
-							{
-								field: "archived",
-								oldValue: "archived",
-								newValue: null,
-							},
-						)
-					: undefined,
-			);
-			if (!updated) {
-				throw new ApiError(
-					ApiErrorCode.ISSUE_NOT_FOUND,
-					`Issue #${number} not found`,
-				);
-			}
-			const result = {
-				...updated,
-				labelIds: await issueDao.findLabelIds(issue.id),
-			};
-			await webhooks?.dispatch(orgId, "issue.updated", result, background);
-			return result;
-		},
+		archiveIssue: changeArchive(true),
+		restoreIssue: changeArchive(false),
 
 		getIssueById: async (
 			orgId: string,

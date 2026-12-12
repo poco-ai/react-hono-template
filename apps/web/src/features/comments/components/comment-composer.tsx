@@ -1,7 +1,7 @@
 import { Button } from "@workspace/ui/components/button";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { Paperclip, X } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
 	MarkdownEditor,
@@ -14,14 +14,8 @@ export const COMMENT_ATTACHMENT_ACCEPT =
 
 const COMMENT_MAX_LENGTH = 10000;
 
-/**
- * Comment composer (markdown body, reply banner, draft attachments). Fully
- * controlled: the issue view owns the body/reply state and the post mutation,
- * the attachment draft comes from `useAttachmentDraft`.
- */
+/** Keep keystrokes local so typing does not re-render the comment history. */
 export function CommentComposer({
-	body,
-	onBodyChange,
 	replyTo,
 	onCancelReply,
 	mentions,
@@ -32,8 +26,6 @@ export function CommentComposer({
 	draft,
 	onSubmit,
 }: {
-	body: string;
-	onBodyChange: (value: string) => void;
 	replyTo: { id: string; name: string } | null;
 	onCancelReply: () => void;
 	mentions: MentionCandidate[];
@@ -42,17 +34,20 @@ export function CommentComposer({
 	resetKey: number;
 	focusRequest: number;
 	draft: CommentAttachmentDraft;
-	onSubmit: () => void;
+	onSubmit: (body: string) => void;
 }) {
 	const { t } = useTranslation();
 	const inputRef = useRef<HTMLInputElement>(null);
 
+	// A successful post advances resetKey. Keep the editor mounted for focus.
+	const [draftText, setDraftText] = useState({ resetKey, value: "" });
+	const body = draftText.resetKey === resetKey ? draftText.value : "";
 	const canSubmit = body.trim().length > 0 && body.length <= COMMENT_MAX_LENGTH;
 
 	return (
 		<MarkdownEditor
 			value={body}
-			onChange={onBodyChange}
+			onChange={(value) => setDraftText({ resetKey, value })}
 			resetKey={resetKey}
 			placeholder={
 				replyTo
@@ -144,7 +139,7 @@ export function CommentComposer({
 						<Button
 							size="sm"
 							disabled={frozen || !canSubmit || submitting}
-							onClick={onSubmit}
+							onClick={() => onSubmit(body)}
 						>
 							{submitting && <Spinner />}
 							{replyTo ? t("comments.reply") : t("comments.post")}

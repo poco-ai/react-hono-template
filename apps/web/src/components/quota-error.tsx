@@ -3,7 +3,7 @@ import { CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { webQuotaUpgrade } from "@/features/registry";
 import { isPlanLimitError } from "@/lib/api";
-import { apiErrorMessage } from "@/lib/errors";
+import { apiErrorMessage, isAbortError } from "@/lib/errors";
 
 /**
  * Shared plan-limit error surface. The upgrade link is a registry
@@ -19,7 +19,7 @@ export function QuotaError({
 	canUpgrade: boolean;
 }) {
 	const { t } = useTranslation();
-	if (!error) {
+	if (!error || isAbortError(error)) {
 		return null;
 	}
 	const QuotaUpgrade = webQuotaUpgrade();

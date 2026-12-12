@@ -28,13 +28,13 @@ import {
 	MoreHorizontal,
 	Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/user-avatar";
 import { LabelBadge } from "@/features/labels/components/label-badge";
 import type { OrgMember } from "@/features/members/data";
-import { apiErrorMessage } from "@/lib/errors";
+import { toastApiError } from "@/lib/errors";
 import {
 	formatDate,
 	formatDateTime,
@@ -69,6 +69,17 @@ export const ISSUE_COLUMN_CLASS: Record<IssueListColumn, string> = {
 	updatedAt: "w-28",
 	estimate: "hidden w-20 sm:table-cell",
 };
+
+// Base UI mounts the popup on demand. Build its options only then.
+function MenuOptions<T>({
+	items,
+	children,
+}: {
+	items: readonly T[];
+	children: (item: T) => ReactNode;
+}) {
+	return items.map(children);
+}
 
 export function IssueListRow({
 	orgId,
@@ -129,7 +140,7 @@ export function IssueListRow({
 		}
 		update.mutate(
 			{ id: issue.id, number: issue.number, input },
-			{ onError: (error) => toast.error(apiErrorMessage(t, error)) },
+			{ onError: (error) => toastApiError(t, error) },
 		);
 	};
 
@@ -153,134 +164,131 @@ export function IssueListRow({
 				setArchiveOpen(false);
 			},
 			onError: (error) => {
-				toast.error(apiErrorMessage(t, error));
+				toastApiError(t, error);
 				setArchiveOpen(false);
 			},
 		});
 	};
 
+	const statusOptions = (
+		<MenuOptions items={statuses}>
+			{(status) => (
+				<DropdownMenuItem
+					key={status.id}
+					disabled={status.id === issue.statusId}
+					onClick={() => commit({ statusId: status.id })}
+				>
+					<StatusBadge status={status} />
+				</DropdownMenuItem>
+			)}
+		</MenuOptions>
+	);
+	const unassigned = (
+		<DropdownMenuItem
+			disabled={issue.assigneeId === null}
+			onClick={() => commit({ assigneeId: null })}
+		>
+			{t("common.unassigned")}
+		</DropdownMenuItem>
+	);
+	const memberOptions = (
+		<MenuOptions items={members}>
+			{(member) => (
+				<DropdownMenuItem
+					key={member.userId}
+					disabled={member.userId === issue.assigneeId}
+					onClick={() => commit({ assigneeId: member.userId })}
+				>
+					<UserAvatar name={member.user.name} image={member.user.image} />
+					<span className="truncate">{member.user.name}</span>
+				</DropdownMenuItem>
+			)}
+		</MenuOptions>
+	);
+
+	const fieldMenu = (
+		column: "status" | "priority" | "assignee",
+		value: ReactNode,
+		options: ReactNode,
+	) => {
+		const label = t(`issues.${column}` as const);
+		const isAssignee = column === "assignee";
+		return (
+			<DropdownMenu key={column}>
+				<DropdownMenuTrigger
+					render={
+						<Button
+							variant="ghost"
+							size="sm"
+							className={
+								isAssignee
+									? "-mx-1 h-7 justify-start gap-1.5 px-1"
+									: "-mx-1 h-7 justify-start px-1"
+							}
+							disabled={frozen}
+							aria-label={label}
+						>
+							{value}
+						</Button>
+					}
+				/>
+				<DropdownMenuContent
+					align="start"
+					className={isAssignee ? "min-w-44" : undefined}
+				>
+					<DropdownMenuGroup>
+						<DropdownMenuLabel>{label}</DropdownMenuLabel>
+						{options}
+					</DropdownMenuGroup>
+					{isAssignee && <DropdownMenuSeparator />}
+					{isAssignee && memberOptions}
+				</DropdownMenuContent>
+			</DropdownMenu>
+		);
+	};
 	const renderCell = (column: IssueListColumn) => {
 		switch (column) {
 			case "status":
-				return (
-					<DropdownMenu key={column}>
-						<DropdownMenuTrigger
-							render={
-								<Button
-									variant="ghost"
-									size="sm"
-									className="-mx-1 h-7 justify-start px-1"
-									disabled={frozen}
-									aria-label={t("issues.status")}
-								>
-									<StatusBadge status={issue.status} />
-								</Button>
-							}
-						/>
-						<DropdownMenuContent align="start">
-							<DropdownMenuGroup>
-								<DropdownMenuLabel>{t("issues.status")}</DropdownMenuLabel>
-								{statuses.map((status) => (
-									<DropdownMenuItem
-										key={status.id}
-										disabled={status.id === issue.statusId}
-										onClick={() => commit({ statusId: status.id })}
-									>
-										<StatusBadge status={status} />
-									</DropdownMenuItem>
-								))}
-							</DropdownMenuGroup>
-						</DropdownMenuContent>
-					</DropdownMenu>
+				return fieldMenu(
+					column,
+					<StatusBadge status={issue.status} />,
+					statusOptions,
 				);
 			case "priority":
-				return (
-					<DropdownMenu key={column}>
-						<DropdownMenuTrigger
-							render={
-								<Button
-									variant="ghost"
-									size="sm"
-									className="-mx-1 h-7 justify-start px-1"
-									disabled={frozen}
-									aria-label={t("issues.priority")}
-								>
-									<PriorityBadge value={issue.priority} />
-								</Button>
-							}
-						/>
-						<DropdownMenuContent align="start">
-							<DropdownMenuGroup>
-								<DropdownMenuLabel>{t("issues.priority")}</DropdownMenuLabel>
-								{ISSUE_PRIORITIES.map(({ value }) => (
-									<DropdownMenuItem
-										key={value}
-										disabled={value === issue.priority}
-										onClick={() => commit({ priority: value })}
-									>
-										<PriorityBadge value={value} />
-									</DropdownMenuItem>
-								))}
-							</DropdownMenuGroup>
-						</DropdownMenuContent>
-					</DropdownMenu>
+				return fieldMenu(
+					column,
+					<PriorityBadge value={issue.priority} />,
+					<MenuOptions items={ISSUE_PRIORITIES}>
+						{({ value }) => (
+							<DropdownMenuItem
+								key={value}
+								disabled={value === issue.priority}
+								onClick={() => commit({ priority: value })}
+							>
+								<PriorityBadge value={value} />
+							</DropdownMenuItem>
+						)}
+					</MenuOptions>,
 				);
 			case "assignee":
-				return (
-					<DropdownMenu key={column}>
-						<DropdownMenuTrigger
-							render={
-								<Button
-									variant="ghost"
-									size="sm"
-									className="-mx-1 h-7 justify-start gap-1.5 px-1"
-									disabled={frozen}
-									aria-label={t("issues.assignee")}
-								>
-									{assignee ? (
-										<>
-											<UserAvatar
-												name={assignee.user.name}
-												image={assignee.user.image}
-											/>
-											<span className="max-w-20 truncate text-xs">
-												{assignee.user.name}
-											</span>
-										</>
-									) : (
-										<span className="text-muted-foreground text-xs">
-											{t("common.unassigned")}
-										</span>
-									)}
-								</Button>
-							}
-						/>
-						<DropdownMenuContent align="start" className="min-w-44">
-							<DropdownMenuGroup>
-								<DropdownMenuLabel>{t("issues.assignee")}</DropdownMenuLabel>
-								<DropdownMenuItem
-									disabled={issue.assigneeId === null}
-									onClick={() => commit({ assigneeId: null })}
-								>
-									{t("common.unassigned")}
-								</DropdownMenuItem>
-							</DropdownMenuGroup>
-							<DropdownMenuSeparator />
-							{members.map((member) => (
-								<DropdownMenuItem
-									key={member.userId}
-									disabled={member.userId === issue.assigneeId}
-									onClick={() => commit({ assigneeId: member.userId })}
-								>
-									<UserAvatar
-										name={member.user.name}
-										image={member.user.image}
-									/>
-									<span className="truncate">{member.user.name}</span>
-								</DropdownMenuItem>
-							))}
-						</DropdownMenuContent>
-					</DropdownMenu>
+				return fieldMenu(
+					column,
+					assignee ? (
+						<>
+							<UserAvatar
+								name={assignee.user.name}
+								image={assignee.user.image}
+							/>
+							<span className="max-w-20 truncate text-xs">
+								{assignee.user.name}
+							</span>
+						</>
+					) : (
+						<span className="text-muted-foreground text-xs">
+							{t("common.unassigned")}
+						</span>
+					),
+					unassigned,
 				);
 			case "labels":
 				return issue.labelIds.length > 0 ? (
@@ -429,42 +437,15 @@ export function IssueListRow({
 								<DropdownMenuSubTrigger disabled={frozen}>
 									{t("bulk.changeStatus")}
 								</DropdownMenuSubTrigger>
-								<DropdownMenuSubContent>
-									{statuses.map((status) => (
-										<DropdownMenuItem
-											key={status.id}
-											disabled={status.id === issue.statusId}
-											onClick={() => commit({ statusId: status.id })}
-										>
-											<StatusBadge status={status} />
-										</DropdownMenuItem>
-									))}
-								</DropdownMenuSubContent>
+								<DropdownMenuSubContent>{statusOptions}</DropdownMenuSubContent>
 							</DropdownMenuSub>
 							<DropdownMenuSub>
 								<DropdownMenuSubTrigger disabled={frozen}>
 									{t("bulk.changeAssignee")}
 								</DropdownMenuSubTrigger>
 								<DropdownMenuSubContent>
-									<DropdownMenuItem
-										disabled={issue.assigneeId === null}
-										onClick={() => commit({ assigneeId: null })}
-									>
-										{t("common.unassigned")}
-									</DropdownMenuItem>
-									{members.map((member) => (
-										<DropdownMenuItem
-											key={member.userId}
-											disabled={member.userId === issue.assigneeId}
-											onClick={() => commit({ assigneeId: member.userId })}
-										>
-											<UserAvatar
-												name={member.user.name}
-												image={member.user.image}
-											/>
-											<span className="truncate">{member.user.name}</span>
-										</DropdownMenuItem>
-									))}
+									{unassigned}
+									{memberOptions}
 								</DropdownMenuSubContent>
 							</DropdownMenuSub>
 							<DropdownMenuSeparator />
