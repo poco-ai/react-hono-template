@@ -13,6 +13,7 @@ import {
 import {
 	type QueryClient,
 	queryOptions,
+	type UseMutationOptions,
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
@@ -37,8 +38,8 @@ export function useFreezeOrganization(
 	>,
 ) {
 	return useInvalidatingMutation({
-		mutationFn: (input: string) => freezeOrganization(input),
-		invalidate: (queryClient) => invalidateAdminOrgQueries(queryClient),
+		mutationFn: freezeOrganization,
+		invalidate: invalidateAdminOrgQueries,
 		callbacks,
 	});
 }
@@ -53,8 +54,8 @@ export function useUnfreezeOrganization(
 	>,
 ) {
 	return useInvalidatingMutation({
-		mutationFn: (input: string) => unfreezeOrganization(input),
-		invalidate: (queryClient) => invalidateAdminOrgQueries(queryClient),
+		mutationFn: unfreezeOrganization,
+		invalidate: invalidateAdminOrgQueries,
 		callbacks,
 	});
 }
@@ -92,132 +93,76 @@ export function adminOrganizationsQuery(page: number, search: string) {
 	});
 }
 
-export function useAuthBanAdminUser(
-	...args: Parameters<typeof banAdminUserOptions>
+// Better Auth supplies the mutation key, request and metadata. Keep the
+// mutation pending until the dashboard stats have also refreshed.
+function useAdminUserMutation<TData, TVariables>(
+	options: UseMutationOptions<TData, Error, TVariables>,
 ) {
 	const queryClient = useQueryClient();
-	const options = banAdminUserOptions(...args);
 	return useMutation({
 		...options,
 		onSuccess: async () => {
 			await invalidateAdminUserQueries(queryClient);
 		},
 	});
+}
+
+export function useAuthBanAdminUser(
+	...args: Parameters<typeof banAdminUserOptions>
+) {
+	return useAdminUserMutation(banAdminUserOptions(...args));
 }
 
 export function useCreateAdminUser(
 	...args: Parameters<typeof createAdminUserOptions>
 ) {
-	const queryClient = useQueryClient();
-	const options = createAdminUserOptions(...args);
-	return useMutation({
-		...options,
-		onSuccess: async () => {
-			await invalidateAdminUserQueries(queryClient);
-		},
-	});
+	return useAdminUserMutation(createAdminUserOptions(...args));
 }
 
 export function useImpersonateAdminUser(
 	...args: Parameters<typeof impersonateAdminUserOptions>
 ) {
-	const queryClient = useQueryClient();
-	const options = impersonateAdminUserOptions(...args);
-	return useMutation({
-		...options,
-		onSuccess: async () => {
-			await invalidateAdminUserQueries(queryClient);
-		},
-	});
+	return useAdminUserMutation(impersonateAdminUserOptions(...args));
 }
 
 export function useRemoveAdminUser(
 	...args: Parameters<typeof removeAdminUserOptions>
 ) {
-	const queryClient = useQueryClient();
-	const options = removeAdminUserOptions(...args);
-	return useMutation({
-		...options,
-		onSuccess: async () => {
-			await invalidateAdminUserQueries(queryClient);
-		},
-	});
+	return useAdminUserMutation(removeAdminUserOptions(...args));
 }
 
 export function useRevokeAdminUserSession(
 	...args: Parameters<typeof revokeAdminUserSessionOptions>
 ) {
-	const queryClient = useQueryClient();
-	const options = revokeAdminUserSessionOptions(...args);
-	return useMutation({
-		...options,
-		onSuccess: async () => {
-			await invalidateAdminUserQueries(queryClient);
-		},
-	});
+	return useAdminUserMutation(revokeAdminUserSessionOptions(...args));
 }
 
 export function useRevokeAdminUserSessions(
 	...args: Parameters<typeof revokeAdminUserSessionsOptions>
 ) {
-	const queryClient = useQueryClient();
-	const options = revokeAdminUserSessionsOptions(...args);
-	return useMutation({
-		...options,
-		onSuccess: async () => {
-			await invalidateAdminUserQueries(queryClient);
-		},
-	});
+	return useAdminUserMutation(revokeAdminUserSessionsOptions(...args));
 }
 
 export function useSetAdminUserPassword(
 	...args: Parameters<typeof setAdminUserPasswordOptions>
 ) {
-	const queryClient = useQueryClient();
-	const options = setAdminUserPasswordOptions(...args);
-	return useMutation({
-		...options,
-		onSuccess: async () => {
-			await invalidateAdminUserQueries(queryClient);
-		},
-	});
+	return useAdminUserMutation(setAdminUserPasswordOptions(...args));
 }
 
 export function useSetAdminUserRole(
 	...args: Parameters<typeof setAdminUserRoleOptions>
 ) {
-	const queryClient = useQueryClient();
-	const options = setAdminUserRoleOptions(...args);
-	return useMutation({
-		...options,
-		onSuccess: async () => {
-			await invalidateAdminUserQueries(queryClient);
-		},
-	});
+	return useAdminUserMutation(setAdminUserRoleOptions(...args));
 }
 
 export function useAuthUnbanAdminUser(
 	...args: Parameters<typeof unbanAdminUserOptions>
 ) {
-	const queryClient = useQueryClient();
-	const options = unbanAdminUserOptions(...args);
-	return useMutation({
-		...options,
-		onSuccess: async () => {
-			await invalidateAdminUserQueries(queryClient);
-		},
-	});
+	return useAdminUserMutation(unbanAdminUserOptions(...args));
 }
 
 export function useUpdateAdminUser(
 	...args: Parameters<typeof updateAdminUserOptions>
 ) {
-	const queryClient = useQueryClient();
-	const options = updateAdminUserOptions(...args);
-	return useMutation({
-		...options,
-		onSuccess: async () => {
-			await invalidateAdminUserQueries(queryClient);
-		},
-	});
+	return useAdminUserMutation(updateAdminUserOptions(...args));
 }
