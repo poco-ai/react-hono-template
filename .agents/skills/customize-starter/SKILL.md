@@ -46,6 +46,7 @@ Update all brand touchpoints consistently (never leave `"React Hono Template"` o
 3. **Landing Page & Locales**:
    - `apps/web/src/pages/landing.tsx` + `apps/web/src/i18n/locales/en/landing.ts` & `zh/landing.ts` (keep EN/ZH keys 100% aligned!).
 4. **Package & Worker Names**:
+   - Renaming configuration does not rename remote resources. For authorized provisioning, follow [setup-cloud](../setup-cloud/SKILL.md) with the `cf` CLI. Regenerate API bindings with `bun run --cwd apps/api cf-typegen` after editing the API configuration.
    - Root `package.json` `"name"`, `apps/api/wrangler.jsonc` `"name"`, `apps/web/wrangler.jsonc` `"name"`, `apps/api/src/features/mcp/server.ts` server name (if MCP enabled).
 5. **Theme Swap *(if user provided tweakcn CSS)***:
    - Replace `packages/ui/src/styles/theme.css` with the user's `tweakcn.com` export (keep `@import "tailwindcss"` and `@layer base` inside `globals.css` rather than duplicating them if needed; verify fonts load cleanly).

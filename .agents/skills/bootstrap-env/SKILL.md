@@ -4,7 +4,7 @@ description: >-
   Guides beginner developers from a blank machine (even without Node.js, NVM/fnm,
   Bun, or Git) to a working local development environment for react-hono-template.
   Use when the user asks how to install dependencies, set up Node/NVM/Bun locally,
-  fix bun install or wrangler startup issues, or run the project for the first time.
+  fix bun install or Cloudflare CLI (cf) or local Worker startup issues, or run the project for the first time.
 ---
 
 # Bootstrap Local Environment (`bootstrap-env`)
@@ -24,6 +24,7 @@ Run a single read-only probe command first:
 
 ```sh
 echo "OS: $(uname -s) $(uname -m) | SHELL: $SHELL"
+command -v cf && cf --version || echo "cf: MISSING"
 command -v git && git --version || echo "git: MISSING"
 command -v fnm && fnm --version || echo "fnm: MISSING"
 command -v nvm || [ -s "$HOME/.nvm/nvm.sh" ] && echo "nvm: FOUND" || echo "nvm: MISSING"
@@ -35,7 +36,8 @@ test -d node_modules && echo "node_modules: EXISTS" || echo "node_modules: MISSI
 
 Compare against repository requirements (from `package.json`):
 - **Git**: required
-- **Node.js**: `>= 22.22.1` (required by Wrangler & Vite tooling even though Bun runs workspace scripts)
+- **Cloudflare CLI**: verify `cf --version` and `cf cli search "list D1 migrations"`. If missing, install with `npm install --global cf` after Node setup. Local development does not require `cf auth login`.
+- **Node.js**: `>= 22.22.1` (required by Worker and Vite tooling even though Bun runs workspace scripts)
 - **Bun**: `1.4.5` (pinned in `packageManager`)
 
 ## Phase 1 — Guided Tool Installation (Only for Missing/Outdated Items)
@@ -57,7 +59,7 @@ Walk through missing items **one at a time**, waiting for confirmation or runnin
 3. **China Network / Registry Check**:
    - Note that the template root `.npmrc` sets `registry=https://registry.npmjs.org/`.
    - If `bun install` stalls or fails with network timeouts, ask the user whether they have a local proxy (`HTTP_PROXY`/`HTTPS_PROXY`) or prefer temporarily installing with a China mirror (`bun install --registry https://registry.npmmirror.com`).
-   - Remind proxy users to set `NO_PROXY=localhost,127.0.0.1` so `wrangler dev` does not route local requests through their proxy.
+   - Remind proxy users to set `NO_PROXY=localhost,127.0.0.1` so the local Worker server does not route local requests through their proxy.
 
 ## Phase 2 — Project Initialization & Local Database
 
@@ -73,10 +75,7 @@ Run (or guide the user to run) step-by-step:
    - Ask one optional quick question: *"本地想顺便把 AI 助手（Mock 模拟模式，不用 API Key）也打开体验吗？"*
      - **开启 Mock AI (推荐)** → set `AI_ENABLED=true` and `AI_PROVIDER=mock` in `apps/api/.dev.vars`.
      - **先不开** → leave defaults as-is.
-3. **Apply local D1 migrations** (never use `db:push`—it skips FTS5 search triggers!):
-   ```sh
-   bun run --cwd apps/api db:migrate:local
-   ```
+3. In `apps/api`, follow only the **Local development** section and UUID lookup in [D1 migrations with cf](../preflight-ship/references/d1.md). Never use `db:push`, which skips FTS5 triggers.
 4. **Start the dev servers**:
    ```sh
    bun run dev
@@ -96,5 +95,5 @@ Verify before finishing:
 
 ## Common Troubleshooting
 
-- **Stale local D1 schema errors**: Remove `apps/api/.wrangler/state/v3/d1` and re-run `bun run --cwd apps/api db:migrate:local`.
-- **Port `8787` already in use**: Stop any stray `wrangler dev` or `bun src/server.ts` process before running `bun run dev`.
+- **Stale local D1 schema errors**: Check the DB UUID, local state path and pending list in the local D1 guide. Preserve existing state unless the user explicitly requests a reset.
+- **Port `8787` already in use**: Identify the port owner before stopping a stale local Worker server or `bun src/server.ts` process before running `bun run dev`.

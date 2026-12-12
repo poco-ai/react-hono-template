@@ -52,8 +52,9 @@ Follow the repository's exact invariants in order:
   - `apps/api/src/db/schema.pg.ts`
 - Generate BOTH dialect migrations and apply locally (**NEVER edit previously committed migrations!**):
   ```sh
-  cd apps/api && bun run db:generate && bun run db:generate:pg && bun run db:migrate:local
+  cd apps/api && bun run db:generate && bun run db:generate:pg
   ```
+  From `apps/api`, use the UUID lookup and **Local development** steps in [D1 migrations with cf](../preflight-ship/references/d1.md). Always pass `--local` and the dev server state path.
 
 ### Step 3: API Vertical Slice (`apps/api/src/features/<feature>/`)
 - Implement `dao/`, `dto/`, `services/`, `controllers/`, `routes/`, and `module.ts` (`satisfies FeatureModule<...>`).

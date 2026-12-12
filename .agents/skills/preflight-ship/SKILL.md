@@ -4,7 +4,7 @@ description: >-
   Pre-deployment verification and production safety gate mirroring GitHub
   Actions CI, production config redlines, and remote database migration
   approval checks. Use before pushing to main, releasing a new version, or
-  applying remote D1/PostgreSQL migrations.
+  applying remote D1 migrations with the cf CLI or production PostgreSQL migrations.
 ---
 
 # Pre-Deployment Preflight & Safety Gate (`preflight-ship`)
@@ -51,20 +51,14 @@ Inspect `apps/api/wrangler.jsonc`, `apps/web/wrangler.jsonc`, `apps/api/r2-cors.
 
 ## Phase 3 — Remote Migration Approval Gate
 
-Check if new migrations exist under `apps/api/drizzle/` or `apps/api/drizzle-pg/` since the last deployment:
-- Remind the user that **GitHub Actions `deploy-api.yml` does NOT run `db:migrate:remote` automatically**.
-- **CRITICAL (`AGENTS.md`)**: If remote migrations are pending, display the exact SQL migration file(s) and **ask for explicit approval from the deployment owner** before running:
-  ```sh
-  cd apps/api && bun run db:migrate:remote
-  ```
-- After a remote D1 migration completes, ALWAYS verify the 6 FTS5 triggers are intact (D1 table rebuilds silently drop triggers!):
-  ```sh
-  cd apps/api && bunx wrangler d1 execute DB --remote --command "select name from sqlite_master where type='trigger' and name like '%_search_a%' order by name"
-  ```
-  If fewer than 6 triggers appear, restore them with:
-  ```sh
-  cd apps/api && bunx wrangler d1 execute DB --remote --file=drizzle/fts/search_fts.sql
-  ```
+Use [D1 migrations with cf](references/d1.md) to inspect the actual remote
+pending list, obtain approval, apply and verify. The API deploy workflow does
+not apply migrations. Use `cf auth whoami` to check the active Cloudflare
+session. A missing session in a different CLI does not indicate a missing cf
+login. Do not repurpose AI configuration or deployment workflows to migrate D1.
+
+For self-hosted PostgreSQL, review the pending SQL and obtain explicit deployment
+owner approval before running `bun run --cwd apps/api db:migrate:pg` against production.
 
 ## Phase 4 — Post-Deploy 3-Minute Smoke Checklist
 
