@@ -8,7 +8,7 @@ import "@workspace/ui/globals.css";
 // Installs the zod error map before any form schema runs; must load with i18n.
 import "@/lib/zod-i18n";
 import { ThemeProvider } from "@/components/theme-provider.tsx";
-import { isClientError } from "@/lib/errors";
+import { isAbortError, isClientError } from "@/lib/errors";
 import { HOTKEY_DEFAULTS } from "@/lib/hotkeys";
 import { createAppRouter } from "./router.tsx";
 import "./i18n";
@@ -16,7 +16,8 @@ import "./i18n";
 const queryClient = new QueryClient({
 	defaultOptions: {
 		queries: {
-			retry: (failureCount, error) => !isClientError(error) && failureCount < 3,
+			retry: (failureCount, error) =>
+				!isAbortError(error) && !isClientError(error) && failureCount < 3,
 		},
 	},
 });

@@ -5,7 +5,7 @@ import {
 	type CycleWithProgressDto,
 	useDeleteCycle,
 } from "@/features/cycles/data";
-import { apiErrorMessage } from "@/lib/errors";
+import { toastApiError } from "@/lib/errors";
 
 /** Destructive confirmation: issues survive, they are just detached. */
 export function CycleDeleteDialog({
@@ -23,7 +23,7 @@ export function CycleDeleteDialog({
 }) {
 	const { t } = useTranslation();
 	const deleteMutation = useDeleteCycle(orgId, projectId, {
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 	});
 
 	const confirm = () => {

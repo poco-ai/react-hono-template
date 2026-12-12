@@ -2,7 +2,7 @@ import type { AppType } from "@api/routes";
 import type { ApiOk, ApiResult } from "@workspace/shared";
 import { type ClientResponse, hc } from "hono/client";
 import { i18n } from "@/i18n";
-import { apiErrorMessage, errorCode } from "@/lib/errors";
+import { apiErrorMessage, errorCode, isAbortError } from "@/lib/errors";
 
 export const client = hc<AppType>(import.meta.env?.VITE_API_URL ?? "", {
 	init: { credentials: "include" },
@@ -11,15 +11,23 @@ export const client = hc<AppType>(import.meta.env?.VITE_API_URL ?? "", {
 export async function unwrap<T>(
 	res: ClientResponse<ApiOk<T>> | Promise<ClientResponse<ApiOk<T>>>,
 ): Promise<T> {
-	const response = await res;
-	const body = (await response.json()) as ApiResult<T>;
-	if (body.ok) {
-		return body.data;
+	let status: number | undefined;
+	let code = "INVALID_RESPONSE";
+	let cause: unknown;
+	try {
+		const response = await res;
+		status = response.status;
+		const body = (await response.json()) as ApiResult<T> | null;
+		if (body?.ok === true && "data" in body) return body.data;
+		if (body?.ok === false) code = errorCode(body.error) ?? code;
+	} catch (error) {
+		if (isAbortError(error)) throw error;
+		if (status === undefined) code = "NETWORK_ERROR";
+		cause = error;
 	}
-	const { code } = body.error;
-	throw Object.assign(new Error(apiErrorMessage(i18n.t, body.error)), {
-		code: code as string,
-		status: response.status,
+	throw Object.assign(new Error(apiErrorMessage(i18n.t, { code }), { cause }), {
+		code,
+		status,
 	});
 }
 

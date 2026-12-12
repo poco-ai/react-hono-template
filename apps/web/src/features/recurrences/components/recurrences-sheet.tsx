@@ -45,7 +45,7 @@ import {
 	useDeleteRecurrence,
 	useUpdateRecurrence,
 } from "@/features/recurrences/data";
-import { apiErrorMessage } from "@/lib/errors";
+import { apiErrorMessage, toastApiError } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
 
 /** Project-level list of recurring issues with pause/resume, cadence and delete. */
@@ -71,14 +71,14 @@ export function RecurrencesSheet({
 
 	const updateMutation = useUpdateRecurrence(orgId, projectId, {
 		onSuccess: () => toast.success(t("toast.recurrenceUpdated")),
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 	});
 	const deleteMutation = useDeleteRecurrence(orgId, projectId, {
 		onSuccess: () => {
 			toast.success(t("toast.recurrenceDeleted"));
 			setDeleting(null);
 		},
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 	});
 
 	const recurrences = query.data ?? [];

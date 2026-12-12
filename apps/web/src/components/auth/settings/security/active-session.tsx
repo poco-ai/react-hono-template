@@ -16,7 +16,7 @@ import { LogOut, Monitor, Smartphone, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useSignOut } from "@/features/auth/data";
-import { apiErrorMessage } from "@/lib/errors";
+import { toastApiError } from "@/lib/errors";
 import { formatRelativeTime } from "@/lib/format";
 
 export type ActiveSessionProps = {
@@ -35,7 +35,7 @@ export type ActiveSessionProps = {
 export function ActiveSession({ activeSession }: ActiveSessionProps) {
 	const { t } = useTranslation();
 	const logout = useSignOut({
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 		onSuccess: () => navigate({ to: "/login", replace: true }),
 	});
 	const { authClient, localization, navigate } = useAuth();

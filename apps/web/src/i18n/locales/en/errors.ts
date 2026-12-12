@@ -1,5 +1,8 @@
 const errors = {
 	generic: "Something went wrong. Please try again.",
+	network: "Network request failed. Check your connection and try again.",
+	invalidResponse:
+		"The server returned an unexpected response. Please try again.",
 	codes: {
 		ORG_FROZEN:
 			"This organization is frozen. Ask an owner to unfreeze it first.",

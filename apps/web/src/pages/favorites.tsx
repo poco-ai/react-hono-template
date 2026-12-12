@@ -21,7 +21,7 @@ import { favoritesQuery, useRemoveFavorite } from "@/features/favorites/data";
 import { StatusBadge } from "@/features/issues/components/status-badge";
 import { useOrgFrozen } from "@/features/organizations/use-org-frozen";
 import { ProjectHealthBadge } from "@/features/projects/components/project-health-badge";
-import { apiErrorMessage } from "@/lib/errors";
+import { apiErrorMessage, toastApiError } from "@/lib/errors";
 import { useDocumentTitle } from "@/lib/use-document-title";
 
 const SKELETON_ROWS = ["row-1", "row-2", "row-3"];
@@ -40,7 +40,7 @@ export function FavoritesPage({ orgId }: { orgId: string }) {
 	const favorites = useQuery(favoritesQuery(orgId));
 	const remove = useRemoveFavorite(orgId, {
 		onSuccess: () => toast.success(t("favorites.removed")),
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 	});
 
 	const items = favorites.data ?? [];

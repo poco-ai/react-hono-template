@@ -34,7 +34,7 @@ import { toast } from "sonner";
 import { UserAvatar } from "@/components/user-avatar";
 import { LabelBadge } from "@/features/labels/components/label-badge";
 import type { OrgMember } from "@/features/members/data";
-import { apiErrorMessage } from "@/lib/errors";
+import { toastApiError } from "@/lib/errors";
 import {
 	formatDate,
 	formatDateTime,
@@ -140,7 +140,7 @@ export function IssueListRow({
 		}
 		update.mutate(
 			{ id: issue.id, number: issue.number, input },
-			{ onError: (error) => toast.error(apiErrorMessage(t, error)) },
+			{ onError: (error) => toastApiError(t, error) },
 		);
 	};
 
@@ -164,7 +164,7 @@ export function IssueListRow({
 				setArchiveOpen(false);
 			},
 			onError: (error) => {
-				toast.error(apiErrorMessage(t, error));
+				toastApiError(t, error);
 				setArchiveOpen(false);
 			},
 		});

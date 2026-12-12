@@ -22,12 +22,11 @@ import {
 } from "@workspace/ui/components/table";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { TablePagination } from "@/components/table-pagination";
 import { auditQuery, exportAuditCsv } from "@/features/audit/data";
-import { apiErrorMessage } from "@/lib/errors";
+import { apiErrorMessage, toastApiError } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
 import { pageCount } from "@/lib/pagination";
 import { useDocumentTitle } from "@/lib/use-document-title";
@@ -80,7 +79,7 @@ export function AuditSettingsPage({ orgId }: { orgId: string }) {
 								to: search.to,
 							})
 								.catch((err: unknown) => {
-									toast.error(apiErrorMessage(t, err));
+									toastApiError(t, err);
 								})
 								.finally(() => setExporting(false));
 						}}

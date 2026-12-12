@@ -47,7 +47,7 @@ import {
 	useTriageIssue,
 } from "@/features/triage/data";
 import { dateFormatter } from "@/lib/date";
-import { apiErrorMessage } from "@/lib/errors";
+import { apiErrorMessage, toastApiError } from "@/lib/errors";
 import { useBulkSelection } from "@/lib/use-bulk-selection";
 import { useDocumentTitle } from "@/lib/use-document-title";
 
@@ -109,7 +109,7 @@ export function TriagePage({
 				),
 			);
 		},
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 	});
 	const bulk = useBulkTriageIssues(orgId, {
 		onSuccess: (_data, variables) => {
@@ -117,13 +117,12 @@ export function TriagePage({
 		},
 		onError: (error) => {
 			const partial = bulkPartialFailure(error);
+			if (!partial) return toastApiError(t, error);
 			toast.error(
-				partial
-					? t("bulk.partialFailure", {
-							failed: partial.failed,
-							total: partial.total,
-						})
-					: apiErrorMessage(t, error),
+				t("bulk.partialFailure", {
+					failed: partial.failed,
+					total: partial.total,
+				}),
 			);
 		},
 	});

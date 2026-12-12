@@ -43,7 +43,7 @@ import { ChevronDown, Download, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { apiErrorMessage } from "@/lib/errors";
+import { toastApiError } from "@/lib/errors";
 import {
 	buildIssueCsvPreview,
 	ISSUE_CSV_MAX_FILE_BYTES,
@@ -98,7 +98,7 @@ export async function exportProjectIssuesCsv(
 			);
 		}
 	} catch (error) {
-		toast.error(apiErrorMessage(t, error));
+		toastApiError(t, error);
 	}
 }
 
@@ -196,7 +196,7 @@ export function ImportExportMenu({
 						);
 					}
 				},
-				onError: (error) => toast.error(apiErrorMessage(t, error)),
+				onError: (error) => toastApiError(t, error),
 			},
 		);
 	};

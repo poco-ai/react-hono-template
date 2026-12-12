@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import {
 	favoritesQuery,
 	isFavorited,
 	useToggleFavorite,
 } from "@/features/favorites/data";
-import { apiErrorMessage } from "@/lib/errors";
+import { toastApiError } from "@/lib/errors";
 
 /**
  * Star state for one entity. Optional features expose this through
@@ -21,7 +20,7 @@ export function useFavoriteState(
 	const { t } = useTranslation();
 	const favorites = useQuery(favoritesQuery(orgId));
 	const mutation = useToggleFavorite(orgId, {
-		onError: (error) => toast.error(apiErrorMessage(t, error)),
+		onError: (error) => toastApiError(t, error),
 	});
 	const favorited =
 		entityId !== undefined && isFavorited(favorites.data, entityType, entityId);

@@ -36,7 +36,7 @@ import { PriorityBadge } from "@/features/issues/components/priority-badge";
 import { StatusBadge } from "@/features/issues/components/status-badge";
 import { LabelBadge } from "@/features/labels/components/label-badge";
 import type { OrgMember } from "@/features/members/data";
-import { apiErrorMessage } from "@/lib/errors";
+import { apiErrorMessage, toastApiError } from "@/lib/errors";
 import { formatDueDate, formatUtcDate, getDueDateStatus } from "@/lib/format";
 import { pageCount } from "@/lib/pagination";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -399,7 +399,7 @@ export function IssueList({
 				onConfirm={() => {
 					deleteMutation.mutate(undefined, {
 						onSuccess: () => toast.success(t("toast.issueDeleted")),
-						onError: (error) => toast.error(apiErrorMessage(t, error)),
+						onError: (error) => toastApiError(t, error),
 						onSettled: () => setDeleteTarget(null),
 					});
 				}}
