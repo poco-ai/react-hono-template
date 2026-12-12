@@ -1,0 +1,72 @@
+apps/web/tests/error-codes.test.ts
+  s_d971602bbbfa33::t_0c904de8eeddba 4-12
+  s_d971602bbbfa33::t_97bd05fd0a5062 50-120
+apps/web/src/pages/triage.tsx
+  s_d971602bbbfa33::t_0c904de8eeddba 120,122-125
+  s_d971602bbbfa33::t_c020bf7d6ea84a 50,112
+apps/web/src/components/auth/settings/security/active-session.tsx
+  s_d971602bbbfa33::t_805a923003a90d 19,38
+apps/web/src/components/mutation-error.tsx
+  s_d971602bbbfa33::t_927a0fbbdf955e 4,15
+apps/web/src/components/quota-error.tsx
+  s_d971602bbbfa33::t_d6477d6e65bd58 6,22
+apps/web/src/components/user-dropdown.tsx
+  s_d971602bbbfa33::t_1540ff8034516d 30,51
+apps/web/src/features/cycles/components/cycle-delete-dialog.tsx
+  s_d971602bbbfa33::t_c2e83e9b100255 8,26
+apps/web/src/features/favorites/use-favorite.ts
+  s_d971602bbbfa33::t_b3f6447efc0a85 8,23
+apps/web/src/features/issues/components/import-export-menu.tsx
+  s_d971602bbbfa33::t_871e82daa4e9e5 46,101,199
+apps/web/src/features/issues/components/issue-list-row.tsx
+  s_d971602bbbfa33::t_3dafd3f4310407 37,143,167
+apps/web/src/features/issues/components/issue-list.tsx
+  s_d971602bbbfa33::t_7c6a7107453f08 39,402
+apps/web/src/features/notifications/components/issue-subscription-button.tsx
+  s_d971602bbbfa33::t_cddee40daee152 15,46
+apps/web/src/features/project-updates/components/project-updates-sheet.tsx
+  s_d971602bbbfa33::t_0a6ee82ff3f18c 48,111
+apps/web/src/features/recurrences/components/recurrences-sheet.tsx
+  s_d971602bbbfa33::t_2c2912419b54c9 48,74,81
+apps/web/src/i18n/locales/en/errors.ts
+  s_d971602bbbfa33::t_fdfbe7ae9e03b2 3-5
+apps/web/src/i18n/locales/zh/errors.ts
+  s_d971602bbbfa33::t_6557c5d7c7d49c 5-6
+apps/web/src/lib/api.ts
+  s_d971602bbbfa33::t_af4b6c2d9ba9f1 5,14-26,28-30
+apps/web/src/lib/auth/use-auth-error-toasts.ts
+  s_d971602bbbfa33::t_72cded2ed11b2d 25,33-39,41-45,49,66,96
+apps/web/src/lib/errors.ts
+  s_d971602bbbfa33::t_44b7a12bf960bc 3,49-60,63,67,70-71,111,114,120-123
+apps/web/src/lib/upload.ts
+  s_d971602bbbfa33::t_f5e9db35724550 4,19
+apps/web/src/main.tsx
+  s_d971602bbbfa33::t_1113cd07a54d3f 11,19-20
+apps/web/src/pages/favorites.tsx
+  s_d971602bbbfa33::t_96d23f6d10a7e1 24,43
+apps/web/src/pages/inbox.tsx
+  s_d971602bbbfa33::t_83a2b0bb0e5a4e 36,61,64,68
+apps/web/src/pages/issue-detail.tsx
+  s_d971602bbbfa33::t_06064b044cdb2c 61,130
+apps/web/src/pages/org-settings/audit.tsx
+  s_d971602bbbfa33::t_ba2327f3e920cb 29,82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0da73b6ddc6fc85fd7f9589b04d32ae558c126eb",
+  "prompts": {},
+  "sessions": {
+    "s_d971602bbbfa33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a83-2e0a-7442-8c72-439d9f1a02ab",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0c904de8eeddba": 4
+  }
+}
