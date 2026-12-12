@@ -1,0 +1,21 @@
+apps/web/src/features/admin/data.ts
+  s_d971602bbbfa33::t_dcc9e592724999 16,41-42,57-58,96-99,110-115,119,125,131,137,143,149,155,161,167
+apps/web/tests/admin-ui.test.ts
+  s_d971602bbbfa33::t_78c35e321424e6 3-6,8,43-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f9188bca9fdd968337d5c456d0269148cde9b5a1",
+  "prompts": {},
+  "sessions": {
+    "s_d971602bbbfa33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a83-2e0a-7442-8c72-439d9f1a02ab",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
