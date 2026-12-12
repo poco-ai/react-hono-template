@@ -1,0 +1,19 @@
+apps/api/wrangler.jsonc
+  s_d971602bbbfa33::t_d9fcc3d9504317 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2c2399c0f7f476727c3b974159af1ca17905078f",
+  "prompts": {},
+  "sessions": {
+    "s_d971602bbbfa33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a83-2e0a-7442-8c72-439d9f1a02ab",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
