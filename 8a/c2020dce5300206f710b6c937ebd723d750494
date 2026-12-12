@@ -1,0 +1,42 @@
+.agents/skills/bootstrap-env/SKILL.md
+  s_d971602bbbfa33::t_0c29ce66deb3db 7,27,39-40,62,78,98-99
+.agents/skills/preflight-ship/references/d1.md
+  s_d971602bbbfa33::t_0c29ce66deb3db 1-68
+  s_a64e7934f1c432::t_35836f0b6d22c9 69-73
+.agents/skills/preflight-ship/SKILL.md
+  s_d971602bbbfa33::t_0c29ce66deb3db 7,54-61
+.agents/skills/setup-cloud/SKILL.md
+  s_d971602bbbfa33::t_bf7597afe9967a 4,17-19,21,23-27,38-39,51-78,84-96
+.agents/skills/add-feature/SKILL.md
+  s_d971602bbbfa33::t_0c29ce66deb3db 55,57
+.agents/skills/customize-starter/SKILL.md
+  s_d971602bbbfa33::t_0c29ce66deb3db 49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8ac2020dce5300206f710b6c937ebd723d750494",
+  "prompts": {},
+  "sessions": {
+    "s_a64e7934f1c432": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7c-148d-71d1-9ec3-c49d05ad2c78",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    },
+    "s_d971602bbbfa33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a83-2e0a-7442-8c72-439d9f1a02ab",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0c29ce66deb3db": 9,
+    "t_bf7597afe9967a": 9
+  }
+}
