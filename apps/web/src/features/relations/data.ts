@@ -1,13 +1,9 @@
-import {
-	type QueryClient,
-	queryOptions,
-	useMutation,
-	useQueryClient,
-} from "@tanstack/react-query";
+import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import type { CreateIssueRelationInput } from "@workspace/shared";
 import { invalidateIssueQueries } from "@/features/issues/data";
 import { issueRelationsKey } from "@/features/keys";
 import { client, unwrap } from "@/lib/api";
+import { useInvalidatingMutation } from "@/lib/feature-mutation";
 
 export function issueRelationsQuery(
 	orgId: string,
@@ -61,18 +57,11 @@ export function useCreateIssueRelation(
 	projectId: string,
 	issueNumber: number,
 ) {
-	const queryClient = useQueryClient();
-	return useMutation({
+	return useInvalidatingMutation({
 		mutationFn: (input: CreateIssueRelationInput) =>
 			createIssueRelation(orgId, projectId, issueNumber, input),
-		onSuccess: () => {
-			void invalidateRelationQueries(
-				queryClient,
-				orgId,
-				projectId,
-				issueNumber,
-			);
-		},
+		invalidate: (client) =>
+			invalidateRelationQueries(client, orgId, projectId, issueNumber),
 	});
 }
 
@@ -81,37 +70,18 @@ export function useDeleteIssueRelation(
 	projectId: string,
 	issueNumber: number,
 ) {
-	const queryClient = useQueryClient();
-	return useMutation({
+	return useInvalidatingMutation({
 		mutationFn: (relationId: string) =>
 			deleteIssueRelation(orgId, projectId, issueNumber, relationId),
-		onSuccess: () => {
-			void invalidateRelationQueries(
-				queryClient,
-				orgId,
-				projectId,
-				issueNumber,
-			);
-		},
+		invalidate: (client) =>
+			invalidateRelationQueries(client, orgId, projectId, issueNumber),
 	});
 }
 
-/**
- * Relation writes refresh the issue detail tree and org-wide lists.
- *
- * `issueKey` is a prefix of `issueRelationsKey` (and of the issue's activity
- * key), so invalidating it already covers the relation groups — no separate
- * relations invalidation is needed.
- */
+/** The project root already covers relations, issue details and activities. */
 export const invalidateRelationQueries = (
 	queryClient: QueryClient,
 	orgId: string,
-	projectId: string,
-	issueNumber: number,
-) =>
-	Promise.all([
-		queryClient.invalidateQueries({
-			queryKey: issueRelationsKey(orgId, projectId, issueNumber),
-		}),
-		invalidateIssueQueries(queryClient, orgId),
-	]);
+	_projectId: string,
+	_issueNumber: number,
+) => invalidateIssueQueries(queryClient, orgId);

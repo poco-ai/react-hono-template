@@ -4,7 +4,6 @@ import type {
 } from "@api/features/issues/dto/issue.dto";
 import type { StatusDto } from "@api/features/statuses/dto/status.dto";
 import {
-	type QueryClient,
 	queryOptions,
 	useMutation,
 	useQueryClient,
@@ -16,7 +15,7 @@ import {
 	invalidateIssueQueries,
 	updateIssue,
 } from "@/features/issues/data";
-import { issueDetailRootKey, triageKey, triageRootKey } from "@/features/keys";
+import { triageKey } from "@/features/keys";
 import { client, unwrap } from "@/lib/api";
 import { codedError } from "@/lib/errors";
 import { useInvalidatingMutation } from "@/lib/feature-mutation";
@@ -152,21 +151,6 @@ export const runBulkTriage = async (
 	}
 };
 
-const invalidateTriage = (
-	queryClient: QueryClient,
-	orgId: string,
-	projectIds: Iterable<string>,
-) =>
-	Promise.all([
-		queryClient.invalidateQueries({ queryKey: triageRootKey(orgId) }),
-		invalidateIssueQueries(queryClient, orgId),
-		...Array.from(new Set(projectIds)).map((projectId) =>
-			queryClient.invalidateQueries({
-				queryKey: issueDetailRootKey(orgId, projectId),
-			}),
-		),
-	]);
-
 /** Single accept/decline; the row leaves the queue once the list refreshes. */
 export function useTriageIssue(
 	orgId: string,
@@ -174,8 +158,7 @@ export function useTriageIssue(
 ) {
 	return useInvalidatingMutation({
 		mutationFn: (variables: TriageUpdate) => triageAction(orgId, variables),
-		invalidate: (queryClient, variables) =>
-			invalidateTriage(queryClient, orgId, [variables.issue.projectId]),
+		invalidate: (queryClient) => invalidateIssueQueries(queryClient, orgId),
 		callbacks,
 	});
 }
@@ -195,11 +178,7 @@ export function useBulkTriageIssues(
 		mutationFn: (updates: TriageUpdate[]) =>
 			runBulkTriage(updates, (update) => triageAction(orgId, update)),
 		onSettled: (data, error, variables, onMutateResult, context) => {
-			void invalidateTriage(
-				queryClient,
-				orgId,
-				(variables ?? []).map((update) => update.issue.projectId),
-			);
+			void invalidateIssueQueries(queryClient, orgId);
 			callbacks?.onSettled?.(data, error, variables, onMutateResult, context);
 		},
 	});

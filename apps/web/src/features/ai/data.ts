@@ -254,24 +254,17 @@ export function useDeleteAiConversation(
 // Cache invalidation
 // ---------------------------------------------------------------------------
 
-/** Refresh conversation lists, the given detail and usage after a chat turn. */
+/** The conversations prefix covers lists and every detail, including the active chat. */
 export function invalidateAiConversationQueries(
 	queryClient: QueryClient,
 	orgId: string,
-	conversationId?: string,
+	_conversationId?: string,
 ): Promise<unknown[]> {
 	return Promise.all([
 		queryClient.invalidateQueries({
 			queryKey: aiConversationsRootKey(orgId),
 		}),
 		queryClient.invalidateQueries({ queryKey: aiUsageKey(orgId) }),
-		...(conversationId
-			? [
-					queryClient.invalidateQueries({
-						queryKey: aiConversationDetailKey(orgId, conversationId),
-					}),
-				]
-			: []),
 	]);
 }
 
