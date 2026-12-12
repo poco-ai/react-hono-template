@@ -1,0 +1,35 @@
+apps/web/src/components/auth/reset-password.tsx
+  s_d971602bbbfa33::t_7396f0feacb208 32,100,136,211
+apps/web/src/components/auth/settings/security/change-password.tsx
+  s_d971602bbbfa33::t_893d2320841bc6 39,241,345,423
+apps/web/src/components/auth/sign-in.tsx
+  s_d971602bbbfa33::t_f31b69f0155deb 43,120,214
+apps/web/src/components/auth/sign-up.tsx
+  s_d971602bbbfa33::t_7df62685743c33 45,178,351,429
+apps/web/src/features/billing/components/admin-org-quota-dialog.tsx
+  s_d971602bbbfa33::t_3fdf4f8146ba10 182,213,227,239
+apps/web/src/lib/auth/password.ts
+  s_d971602bbbfa33::t_0c5c47dae5d17d 1-32
+apps/web/src/lib/use-zod-form.ts
+  s_d971602bbbfa33::t_f4439bd828c00a 5,63,67,123-125
+apps/web/tests/form-validation.test.ts
+  s_d971602bbbfa33::t_8688383f847ace 1-89
+presets/features/core.json
+  s_d971602bbbfa33::t_ec4c5ee5533b2f 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a0e20267d32a70fe79d38feab27050ab274ad128",
+  "prompts": {},
+  "sessions": {
+    "s_d971602bbbfa33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a83-2e0a-7442-8c72-439d9f1a02ab",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
