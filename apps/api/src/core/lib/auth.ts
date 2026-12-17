@@ -214,11 +214,6 @@ export const createAuth = ({
 		};
 	}
 
-	if (dialect === "mysql") {
-		throw new Error(
-			"MySQL dialect is not implemented. Use sqlite or postgres.",
-		);
-	}
 	const emailDeliveryReady =
 		Boolean(email?.resendApiKey?.trim() && email?.from?.trim()) ||
 		allowInsecureLogging;

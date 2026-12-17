@@ -17,7 +17,7 @@ import { defineStatusesTables } from "../features/statuses/schema";
 import { defineTemplatesTables } from "../features/templates/schema";
 import { defineViewsTables } from "../features/views/schema";
 import { defineWebhooksTables } from "../features/webhooks/schema";
-import type { SchemaDialect } from "./dialect";
+import type { SqlDialect } from "./dialect";
 import { createSchemaKit } from "./kit";
 
 /**
@@ -29,7 +29,7 @@ import { createSchemaKit } from "./kit";
  * spreads stay literal (no runtime loop) so the returned shape — and therefore
  * `AppSchema` and `db/schema.ts` — keeps its exact per-table keys.
  */
-export const defineSchema = (dialect: SchemaDialect) => {
+export const defineSchema = (dialect: SqlDialect) => {
 	const kit = createSchemaKit(dialect);
 	return {
 		...defineCoreTables(kit),

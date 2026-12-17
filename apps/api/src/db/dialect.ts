@@ -1,41 +1,19 @@
-export type SqlDialect = "sqlite" | "postgres" | "mysql";
+export type SqlDialect = "sqlite" | "postgres";
 
-/** Dialects that have a schema factory. MySQL is reserved and rejected. */
-export type SchemaDialect = Exclude<SqlDialect, "mysql">;
+let current: SqlDialect = "sqlite";
 
-const MYSQL_ERROR =
-	"MySQL dialect is not implemented. Use sqlite (Cloudflare) or postgres (Bun server).";
+export const getSqlDialect = (): SqlDialect => current;
 
-let current: SchemaDialect = "sqlite";
-
-export const getSqlDialect = (): SchemaDialect => current;
-
-/**
- * Selects the schema and SQL helpers for this process.
- * MySQL is a named slot only: calling this throws before any driver is loaded.
- */
+/** Selects the schema and SQL helpers for this process. */
 export const setSqlDialect = (dialect: SqlDialect): void => {
-	if (dialect === "mysql") {
-		throw new Error(MYSQL_ERROR);
-	}
 	current = dialect;
 };
 
-/** Bun server entry. SQLite stays on the Cloudflare Worker entry. */
-export const resolveServerDialect = (
-	value: string | undefined,
-): SchemaDialect => {
+/** Resolves `SQL_DIALECT` for the Bun server entry, defaulting to postgres. */
+export const resolveServerDialect = (value: string | undefined): SqlDialect => {
 	const raw = value?.trim() || "postgres";
-	if (raw === "mysql") {
-		throw new Error(MYSQL_ERROR);
+	if (raw === "postgres" || raw === "sqlite") {
+		return raw;
 	}
-	if (raw === "sqlite") {
-		throw new Error(
-			"The Bun server runs on PostgreSQL. SQLite remains the Cloudflare runtime.",
-		);
-	}
-	if (raw !== "postgres") {
-		throw new Error(`Unknown SQL_DIALECT "${raw}". Expected postgres.`);
-	}
-	return "postgres";
+	throw new Error(`Unknown SQL_DIALECT "${raw}". Expected sqlite or postgres.`);
 };

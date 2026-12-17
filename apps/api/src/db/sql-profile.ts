@@ -1,5 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
-import { getSqlDialect, type SchemaDialect } from "./dialect";
+import { getSqlDialect, type SqlDialect } from "./dialect";
 
 type SqlExpr = SQL | { _: unknown };
 
@@ -36,7 +36,7 @@ const archivedIs = (value: "0" | "false") => (alias: string) => {
 };
 
 export type SqlProfile = {
-	dialect: SchemaDialect;
+	dialect: SqlDialect;
 	now: SQL;
 	randomId: SQL;
 	includes: (expr: SqlExpr, token: string) => SQL;

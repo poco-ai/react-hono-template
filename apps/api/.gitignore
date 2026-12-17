@@ -1,2 +1,8 @@
 # deps
 node_modules/
+
+# local sqlite
+data/
+*.db
+*.db-wal
+*.db-shm

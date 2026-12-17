@@ -1,22 +1,8 @@
 import { Database } from "bun:sqlite";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/bun-sqlite";
-import { migrate } from "drizzle-orm/bun-sqlite/migrator";
+import { authRelations } from "../../src/db/auth-schema";
+import { attachSqliteBatch, migrateSqliteDatabase } from "../../src/db/sqlite";
 import type { Database as AppDatabase } from "../../src/db/types";
-
-/**
- * In-memory SQLite built from the checked-in drizzle migrations.
- *
- * Using the real migrations keeps the tests on the production schema (NOT NULL
- * columns, unique indexes, FTS triggers) instead of hand-maintained DDL that
- * drifts. The folder is resolved from this module's URL so `bun test` works
- * from the repository root as well as from `apps/api`.
- */
-const MIGRATIONS_FOLDER = resolve(
-	fileURLToPath(new URL(".", import.meta.url).href),
-	"../../drizzle",
-);
 
 export type TestDb = {
 	sqlite: Database;
@@ -25,6 +11,13 @@ export type TestDb = {
 	batches: unknown[][];
 };
 
+/**
+ * In-memory SQLite built from the checked-in drizzle migrations.
+ *
+ * Using the real migrations keeps the tests on the production schema (NOT NULL
+ * columns, unique indexes, FTS triggers) instead of hand-maintained DDL that
+ * drifts.
+ */
 export const createTestDb = (): TestDb => {
 	const sqlite = new Database(":memory:");
 	// D1 enables foreign-key enforcement; tests keep it off so fixtures can be
@@ -32,24 +25,11 @@ export const createTestDb = (): TestDb => {
 	// is what the schema-drift checks rely on.
 	sqlite.exec("PRAGMA foreign_keys = OFF");
 
-	const client = drizzle({ client: sqlite });
-	// The migrator applies each `drizzle/*/migration.sql` once and records it in
-	// `__drizzle_migrations`, so a fresh database never re-runs a migration.
-	migrate(client, { migrationsFolder: MIGRATIONS_FOLDER });
+	const client = drizzle({ client: sqlite, relations: authRelations });
+	migrateSqliteDatabase(client);
 
 	const batches: unknown[][] = [];
-	// Use the synchronous driver inside one SQLite transaction so a later
-	// constraint failure rolls back the earlier statements just as in D1.
-	const db = Object.assign(client, {
-		batch: async (
-			statements: { prepare(): { execute(): { sync(): unknown } } }[],
-		) => {
-			batches.push(statements);
-			return client.transaction(() =>
-				statements.map((statement) => statement.prepare().execute().sync()),
-			);
-		},
-	}) as unknown as AppDatabase;
+	const db = attachSqliteBatch(client, (stmts) => batches.push(stmts));
 
 	return { sqlite, db, batches };
 };

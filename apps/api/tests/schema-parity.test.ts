@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { getTableConfig as pgTableConfig } from "drizzle-orm/pg-core";
 import { getTableConfig as sqliteTableConfig } from "drizzle-orm/sqlite-core";
 import { defineSchema } from "../src/db/define-schema";
-import { resolveServerDialect, setSqlDialect } from "../src/db/dialect";
+import { resolveServerDialect } from "../src/db/dialect";
 
 type TableConfig = {
 	name: string;
@@ -88,18 +88,10 @@ test("cross-slice foreign keys survive the schema spread order", () => {
 	assert.equal(cycleFk.onDelete, "set null");
 });
 
-test("mysql is a named dialect slot that throws", () => {
-	assert.throws(
-		() => setSqlDialect("mysql"),
-		/MySQL dialect is not implemented/,
-	);
-	assert.throws(
-		() => resolveServerDialect("mysql"),
-		/MySQL dialect is not implemented/,
-	);
-	assert.throws(
-		() => resolveServerDialect("sqlite"),
-		/Bun server runs on PostgreSQL/,
-	);
+test("resolveServerDialect accepts postgres and sqlite and rejects unknown dialects", () => {
 	assert.equal(resolveServerDialect(undefined), "postgres");
+	assert.equal(resolveServerDialect("postgres"), "postgres");
+	assert.equal(resolveServerDialect("sqlite"), "sqlite");
+	assert.throws(() => resolveServerDialect("mysql"), /Unknown SQL_DIALECT/);
+	assert.throws(() => resolveServerDialect("oracle"), /Unknown SQL_DIALECT/);
 });

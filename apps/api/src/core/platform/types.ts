@@ -1,4 +1,4 @@
-import type { SchemaDialect } from "../../db/dialect";
+import type { SqlDialect } from "../../db/dialect";
 import type { Database } from "../../db/types";
 import type { EmailDeliveryConfig } from "../lib/email";
 import type { CacheStore } from "../lib/kv/types";
@@ -23,7 +23,7 @@ import type { SocialProvidersConfig } from "../lib/social-providers";
  * enabled modules contribute real implementations.
  */
 export type AppPlatform = {
-	dialect: SchemaDialect;
+	dialect: SqlDialect;
 	db: Database;
 	cache: CacheStore;
 	storage: StorageAdapter | null;

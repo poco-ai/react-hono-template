@@ -18,7 +18,7 @@ import {
 	text as sqliteText,
 	uniqueIndex as sqliteUniqueIndex,
 } from "drizzle-orm/sqlite-core";
-import type { SchemaDialect } from "./dialect";
+import type { SqlDialect } from "./dialect";
 import { POSTGRES_NOW, SQLITE_NOW } from "./sql-profile";
 
 /**
@@ -89,7 +89,7 @@ export type SchemaKit = {
  * table factory typechecks once. PostgreSQL objects are real `pg-core` columns
  * at runtime; the casts are compile-time only.
  */
-export const createSchemaKit = (dialect: SchemaDialect): SchemaKit => {
+export const createSchemaKit = (dialect: SqlDialect): SchemaKit => {
 	const registry = new Map<string, Record<string, AnySQLiteColumn>>();
 
 	const ref = (table: string, column: string) => {

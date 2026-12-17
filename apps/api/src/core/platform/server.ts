@@ -31,7 +31,12 @@ export const platformFromProcess = (
 	env: NodeJS.ProcessEnv,
 	modules: readonly PlatformContributor[] = [],
 ): ServerRuntime => {
-	resolveServerDialect(env.SQL_DIALECT);
+	const dialect = resolveServerDialect(env.SQL_DIALECT);
+	if (dialect !== "postgres") {
+		throw new Error(
+			"SQLite server platform wiring is not enabled yet; use postgres.",
+		);
+	}
 	const database = openPostgresDatabase(required(env, "DATABASE_URL"));
 	const redis = createRedisClient(required(env, "REDIS_URL"));
 	const limiters = createPlanRateLimiters(redis);
