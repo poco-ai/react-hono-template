@@ -1,8 +1,6 @@
 import { createApp } from "./app";
 import { detachBackground } from "./core/lib/background";
 import type { WebhookDeliveryQueueTarget } from "./core/lib/ports/webhooks";
-import { startScheduledLoop } from "./core/lib/redis/scheduler";
-import { startWebhookLoop } from "./core/lib/redis/webhook-queue";
 import { platformFromProcess } from "./core/platform/server";
 import { FEATURE_MODULES } from "./manifest";
 
@@ -14,14 +12,16 @@ export const listen = async () => {
 			webhookDeliveryService?: WebhookDeliveryQueueTarget;
 		}
 	).webhookDeliveryService;
-	const stopWebhook = webhookDelivery
-		? startWebhookLoop(runtime.redis, webhookDelivery)
-		: async () => {};
-	const stopCron = startScheduledLoop(runtime.redis, () =>
-		runScheduled(detachBackground),
-	);
-	const port = Number(process.env.PORT ?? 8787);
-	const hostname = process.env.HOST ?? "0.0.0.0";
+	const stopBackground = runtime.startBackground({
+		webhookDelivery,
+		runScheduled: () => runScheduled(detachBackground),
+	});
+	const rawPort = process.env.PORT?.trim();
+	const port = rawPort ? Number(rawPort) : 8787;
+	if (!Number.isInteger(port) || port <= 0) {
+		throw new Error(`Invalid PORT "${process.env.PORT}"`);
+	}
+	const hostname = process.env.HOST?.trim() || "0.0.0.0";
 	const server = (
 		globalThis as unknown as {
 			Bun: {
@@ -43,12 +43,17 @@ export const listen = async () => {
 	const shutdown = async () => {
 		if (stopping) return;
 		stopping = true;
-		const webhookDrained = stopWebhook();
-		stopCron();
-		server.stop();
-		await webhookDrained;
-		await runtime.close();
-		process.exit(0);
+		try {
+			const bgDrained = stopBackground();
+			server.stop();
+			await bgDrained;
+			await runtime.close();
+		} catch (error) {
+			console.error("[api] shutdown failed:", error);
+			process.exitCode = 1;
+		} finally {
+			process.exit();
+		}
 	};
 	process.on("SIGINT", () => {
 		void shutdown();

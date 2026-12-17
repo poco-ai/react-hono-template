@@ -89,13 +89,16 @@ export const runSmoke = async () => {
 	}
 
 	const sql = postgres(databaseUrl, { max: 1 });
-	await migrate(drizzle({ client: sql }), {
-		migrationsFolder: resolve(apiRoot, "drizzle-pg"),
-	});
-	await sql.unsafe(
-		readFileSync(resolve(apiRoot, "drizzle-pg/fts/search_trgm.sql"), "utf8"),
-	);
-	await sql.end();
+	try {
+		await migrate(drizzle({ client: sql }), {
+			migrationsFolder: resolve(apiRoot, "drizzle-pg"),
+		});
+		await sql.unsafe(
+			readFileSync(resolve(apiRoot, "drizzle-pg/fts/search_trgm.sql"), "utf8"),
+		);
+	} finally {
+		await sql.end();
+	}
 
 	const runtime = platformFromProcess(process.env, FEATURE_MODULES);
 	const { app, dependencies } = createApp(runtime.platform);
@@ -192,6 +195,8 @@ export const runSmoke = async () => {
 		// @feature:ai:start
 		await verifyAiDaos(dependencies.daos, orgId, userId, id);
 		// @feature:ai:end
+
+		assert.ok(runtime.redis, "postgres smoke requires redis");
 
 		const limiter = createRedisRateLimiter(runtime.redis, 2, `smoke:${id}`);
 		assert.equal((await limiter.limit({ key: id })).success, true);

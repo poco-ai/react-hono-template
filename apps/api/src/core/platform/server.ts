@@ -1,10 +1,19 @@
-import { resolveServerDialect } from "../../db/dialect";
+import { resolveServerDialect, type SqlDialect } from "../../db/dialect";
 import { openPostgresDatabase } from "../../db/postgres";
+import { openSqliteDatabase } from "../../db/sqlite";
+import { createMemoryCache } from "../lib/local/cache";
+import { createNoopRateLimiters } from "../lib/local/rate-limit";
+import { startLocalScheduledLoop } from "../lib/local/scheduler";
 import type { PlatformEnv } from "../lib/ports/platform";
+import type { WebhookDeliveryQueueTarget } from "../lib/ports/webhooks";
 import { createRedisCache } from "../lib/redis/cache";
 import { createRedisClient, type RedisLike } from "../lib/redis/client";
 import { createPlanRateLimiters } from "../lib/redis/rate-limit";
-import { createRedisWebhookQueue } from "../lib/redis/webhook-queue";
+import { startScheduledLoop } from "../lib/redis/scheduler";
+import {
+	createRedisWebhookQueue,
+	startWebhookLoop,
+} from "../lib/redis/webhook-queue";
 import {
 	featurePlatform,
 	type PlatformContributor,
@@ -12,7 +21,9 @@ import {
 } from "./shared";
 import type { AppPlatform } from "./types";
 
-const required = (env: NodeJS.ProcessEnv, name: string) => {
+type ServerEnv = Record<string, string | undefined>;
+
+const required = (env: ServerEnv, name: string) => {
 	const value = env[name]?.trim();
 	if (!value) {
 		throw new Error(`${name} is required to start the Bun server`);
@@ -20,45 +31,117 @@ const required = (env: NodeJS.ProcessEnv, name: string) => {
 	return value;
 };
 
+export type ServerBackgroundTargets = {
+	webhookDelivery?: WebhookDeliveryQueueTarget;
+	runScheduled: () => Promise<void>;
+};
+
 export type ServerRuntime = {
 	platform: AppPlatform;
-	redis: RedisLike;
+	redis: RedisLike | null;
+	startBackground: (targets: ServerBackgroundTargets) => () => Promise<void>;
 	close: () => Promise<void>;
 };
 
-/** Process environment → platform. Call only after `setSqlDialect("postgres")`. */
-export const platformFromProcess = (
-	env: NodeJS.ProcessEnv,
-	modules: readonly PlatformContributor[] = [],
-): ServerRuntime => {
-	const dialect = resolveServerDialect(env.SQL_DIALECT);
-	if (dialect !== "postgres") {
-		throw new Error(
-			"SQLite server platform wiring is not enabled yet; use postgres.",
-		);
-	}
-	const database = openPostgresDatabase(required(env, "DATABASE_URL"));
-	const redis = createRedisClient(required(env, "REDIS_URL"));
-	const limiters = createPlanRateLimiters(redis);
-	const platformEnv = env as unknown as PlatformEnv;
-	return {
-		redis,
-		platform: {
-			dialect: "postgres",
-			db: database.db,
+const openServerDatabase = (dialect: SqlDialect, env: ServerEnv) =>
+	dialect === "sqlite"
+		? openSqliteDatabase(env.DATABASE_URL)
+		: openPostgresDatabase(required(env, "DATABASE_URL"));
+
+const createServerInfra = (env: ServerEnv) => {
+	const redisUrl = env.REDIS_URL?.trim();
+	if (redisUrl) {
+		const redis = createRedisClient(redisUrl);
+		const limiters = createPlanRateLimiters(redis);
+		return {
+			redis,
 			cache: createRedisCache(redis),
-			...featurePlatform(platformEnv, modules),
-			// Self-host delivery always goes through the Redis queue loop; it is
-			// inert when the webhooks feature is trimmed.
 			webhookQueue: createRedisWebhookQueue(redis),
 			aiRateLimiters: limiters.ai,
 			apiRateLimiters: limiters.api,
-			authSecret: required(env, "BETTER_AUTH_SECRET"),
-			...sharedPlatformConfig(platformEnv),
+			startBackground: (targets: ServerBackgroundTargets) => {
+				const stopWebhook = targets.webhookDelivery
+					? startWebhookLoop(redis, targets.webhookDelivery)
+					: async () => {};
+				const stopCron = startScheduledLoop(redis, targets.runScheduled);
+				return async () => {
+					await Promise.all([stopWebhook(), stopCron()]);
+				};
+			},
+			close: () => redis.quit(),
+		};
+	}
+
+	console.info(
+		"[server] REDIS_URL not set — running in single-instance mode (in-memory cache, no rate limiting, in-process webhooks)",
+	);
+	const limiters = createNoopRateLimiters();
+	return {
+		redis: null,
+		cache: createMemoryCache(),
+		webhookQueue: null,
+		aiRateLimiters: limiters.ai,
+		apiRateLimiters: limiters.api,
+		startBackground: (targets: ServerBackgroundTargets) =>
+			startLocalScheduledLoop(targets.runScheduled),
+		close: async () => {},
+	};
+};
+
+/**
+ * Process environment → platform. Call only after `setSqlDialect(dialect)`
+ * matches `SQL_DIALECT`.
+ */
+export const platformFromProcess = (
+	env: ServerEnv,
+	modules: readonly PlatformContributor[] = [],
+): ServerRuntime => {
+	const dialect = resolveServerDialect(env.SQL_DIALECT);
+	const authSecret = required(env, "BETTER_AUTH_SECRET");
+	const platformEnv = env as unknown as PlatformEnv;
+	const contributed = featurePlatform(platformEnv, modules);
+	const sharedConfig = sharedPlatformConfig(platformEnv);
+
+	const database = openServerDatabase(dialect, env);
+	let infra: ReturnType<typeof createServerInfra>;
+	try {
+		infra = createServerInfra(env);
+	} catch (error) {
+		void database.close().catch(() => {});
+		throw error;
+	}
+
+	return {
+		redis: infra.redis,
+		startBackground: infra.startBackground,
+		platform: {
+			dialect,
+			db: database.db,
+			cache: infra.cache,
+			...contributed,
+			// Self-host delivery either goes through the Redis queue loop or falls
+			// back to in-process dispatch when `webhookQueue` is null.
+			webhookQueue: infra.webhookQueue,
+			aiRateLimiters: infra.aiRateLimiters,
+			apiRateLimiters: infra.apiRateLimiters,
+			authSecret,
+			...sharedConfig,
 		},
 		close: async () => {
-			await redis.quit();
-			await database.close();
+			let firstError: unknown;
+			try {
+				await infra.close();
+			} catch (error) {
+				firstError = error;
+			}
+			try {
+				await database.close();
+			} catch (error) {
+				firstError ??= error;
+			}
+			if (firstError !== undefined) {
+				throw firstError;
+			}
 		},
 	};
 };
