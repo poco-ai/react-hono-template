@@ -10,6 +10,11 @@ import {
 	collectMissingInput,
 	type PromptUi,
 } from "./prompt";
+import {
+	DEFAULT_RUNTIME,
+	type RuntimeProfile,
+	runtimeNextSteps,
+} from "./runtime";
 
 /** Interactive when the flags left something unanswered and stdin is a TTY. */
 function isInteractive(options: CliOptions): boolean {
@@ -57,17 +62,15 @@ function resolveSelectionInput(options: CliOptions): SelectionInput {
 	);
 }
 
-function outroMessage(outDir: string): string {
+function outroMessage(outDir: string, runtime: RuntimeProfile): string {
 	const relOut = path.relative(process.cwd(), outDir) || ".";
 	const shown = relOut.startsWith("..") ? outDir : relOut;
+	const steps = runtimeNextSteps(runtime, shown).map((step) => `  ${step}`);
 	return [
 		`Project ready in ${shown}`,
 		"",
 		"Next steps:",
-		`  cd ${shown}`,
-		"  cp apps/api/.dev.vars.example apps/api/.dev.vars",
-		"  bun run --cwd apps/api db:migrate:local",
-		"  bun run dev",
+		...steps,
 		"",
 		"Selection saved to .create-app.json — see docs/本地开发.md",
 	].join("\n");
@@ -85,6 +88,7 @@ async function runInteractive(
 			dir: options.dir ?? options.out,
 			preset: options.preset,
 			features: options.features,
+			runtime: options.runtime,
 		},
 		ui,
 	);
@@ -98,7 +102,12 @@ async function runInteractive(
 	assertSafeOutDir(outDir);
 
 	ui.note(
-		buildSummary(collected.requestedFeatures, selection, outDir),
+		buildSummary(
+			collected.requestedFeatures,
+			selection,
+			outDir,
+			collected.runtime,
+		),
 		"Ready to generate",
 	);
 	const confirmed = await ui.confirm({ message: "Generate the project?" });
@@ -110,10 +119,11 @@ async function runInteractive(
 	await generate({
 		outDir,
 		selection,
+		runtime: collected.runtime,
 		force: options.force,
 		verify: options.verify,
 	});
-	ui.outro(outroMessage(outDir));
+	ui.outro(outroMessage(outDir, collected.runtime));
 }
 
 function runHeadless(options: CliOptions): Promise<void> {
@@ -123,6 +133,7 @@ function runHeadless(options: CliOptions): Promise<void> {
 	return generate({
 		outDir,
 		selection,
+		runtime: options.runtime ?? DEFAULT_RUNTIME,
 		force: options.force,
 		verify: options.verify,
 	});

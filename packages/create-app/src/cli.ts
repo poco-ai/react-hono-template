@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { type CAC, cac } from "cac";
 import { listPresets, REPO_ROOT } from "./manifest";
+import { parseRuntime, RUNTIME_PROFILES, type RuntimeProfile } from "./runtime";
 
 export type CliOptions = {
 	/** Positional `[dir]`: the output directory. */
@@ -9,6 +10,7 @@ export type CliOptions = {
 	out?: string;
 	preset?: string;
 	features?: string[];
+	runtime?: RuntimeProfile;
 	verify: boolean;
 	force: boolean;
 };
@@ -41,6 +43,10 @@ export function createCli(): CAC {
 		.option(
 			"--features <ids>",
 			"comma-separated feature ids, a custom selection on the minimal base",
+		)
+		.option(
+			"-r, --runtime <profile>",
+			`runtime profile (${RUNTIME_PROFILES.join(", ")})`,
 		)
 		.option(
 			"--verify",
@@ -111,6 +117,10 @@ export function parseCli(processArgv: string[]): CliOptions | null {
 		out: stringValue(options.out, "--out"),
 		preset: stringValue(options.preset, "--preset"),
 		features: featuresValue(options.features),
+		runtime:
+			options.runtime !== undefined
+				? parseRuntime(stringValue(options.runtime, "--runtime") ?? "")
+				: undefined,
 		verify: options.verify === true,
 		force: options.force === true,
 	};

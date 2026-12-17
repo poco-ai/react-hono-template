@@ -7,6 +7,11 @@ import {
 	resolveSelection,
 	type SelectionInput,
 } from "./manifest";
+import {
+	parseRuntime,
+	type RuntimeProfile,
+	runtimeSelectOptions,
+} from "./runtime";
 
 /**
  * The interactive prompt layer. `collectMissingInput` only asks for what
@@ -111,6 +116,7 @@ export type PromptRequest = {
 	dir?: string;
 	preset?: string;
 	features?: string[];
+	runtime?: RuntimeProfile;
 };
 
 export type PromptResult =
@@ -119,6 +125,7 @@ export type PromptResult =
 			status: "ready";
 			dir: string;
 			selection: SelectionInput;
+			runtime: RuntimeProfile;
 			/** Raw `--features` values (used to render auto-included deps). */
 			requestedFeatures: string[] | null;
 	  };
@@ -174,10 +181,21 @@ export async function collectMissingInput(
 		}
 	}
 
+	let runtime = request.runtime;
+	if (runtime === undefined) {
+		const choice = await ui.select({
+			message: "Which runtime / database do you want to start with?",
+			options: runtimeSelectOptions(),
+		});
+		if (ui.isCancel(choice)) return { status: "cancelled" };
+		runtime = parseRuntime(choice);
+	}
+
 	return {
 		status: "ready",
 		dir,
 		selection,
+		runtime,
 		requestedFeatures: "features" in selection ? selection.features : null,
 	};
 }
@@ -191,14 +209,16 @@ export function buildSummary(
 		features: { id: string; label?: string }[];
 	},
 	outDir: string,
+	runtime?: RuntimeProfile,
 ): string {
 	const count = summary.features.length;
+	let lines: string[];
 	if (summary.mode === "custom") {
 		const base = new Set(customBaseFeatures());
 		const extras = summary.features.filter((feature) => !base.has(feature.id));
 		const requested = new Set(requestedFeatures ?? []);
 		const auto = extras.filter((feature) => !requested.has(feature.id));
-		const lines = [
+		lines = [
 			`Custom selection — ${count} features`,
 			`Minimal base: ${count - extras.length} features`,
 			`Extras: ${extras.map((f) => f.id).join(", ") || "none"}`,
@@ -208,11 +228,12 @@ export function buildSummary(
 				`Auto-included dependencies: ${auto.map((f) => f.id).join(", ")}`,
 			);
 		}
-		lines.push(`Output: ${outDir}`);
-		return lines.join("\n");
+	} else {
+		lines = [`Preset "${summary.name}" — ${count} features`];
 	}
-	return [
-		`Preset "${summary.name}" — ${count} features`,
-		`Output: ${outDir}`,
-	].join("\n");
+	if (runtime) {
+		lines.push(`Runtime: ${runtime}`);
+	}
+	lines.push(`Output: ${outDir}`);
+	return lines.join("\n");
 }

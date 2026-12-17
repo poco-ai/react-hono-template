@@ -22,6 +22,7 @@ test("parseCli: positional dir with flags", () => {
 		out: undefined,
 		preset: "saas",
 		features: undefined,
+		runtime: undefined,
 		verify: true,
 		force: false,
 	});
@@ -54,6 +55,7 @@ test("parseCli: --out and --force without a positional", () => {
 		out: "./x",
 		preset: "minimal",
 		features: undefined,
+		runtime: undefined,
 		verify: false,
 		force: true,
 	});
@@ -66,6 +68,7 @@ test("parseCli: no arguments yields an empty selection", () => {
 		out: undefined,
 		preset: undefined,
 		features: undefined,
+		runtime: undefined,
 		verify: false,
 		force: false,
 	});
@@ -94,5 +97,28 @@ test("parseCli: extra positionals fail closed", () => {
 	assert.throws(
 		() => parseCli(["bun", "create-app", "./a", "./b"]),
 		/Unused args: `\.\/b`/,
+	);
+});
+
+test("parseCli: --runtime and -r accept valid runtime profiles", () => {
+	const sqlite = parseCli([
+		"bun",
+		"create-app",
+		"./app",
+		"--runtime",
+		"sqlite",
+	]);
+	assert.ok(sqlite);
+	assert.equal(sqlite.runtime, "sqlite");
+
+	const postgres = parseCli(["bun", "create-app", "./app", "-r", "postgres"]);
+	assert.ok(postgres);
+	assert.equal(postgres.runtime, "postgres");
+});
+
+test("parseCli: invalid --runtime throws with valid values", () => {
+	assert.throws(
+		() => parseCli(["bun", "create-app", "./app", "--runtime", "mysql"]),
+		/unknown runtime "mysql" \(valid: cloudflare, sqlite, postgres, postgres-redis\)/,
 	);
 });

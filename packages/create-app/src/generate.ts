@@ -12,12 +12,18 @@ import {
 } from "./manifest";
 import { generateInto } from "./output";
 import { rewriteAggregators } from "./rewrite";
+import {
+	DEFAULT_RUNTIME,
+	type RuntimeProfile,
+	writeRuntimeEnv,
+} from "./runtime";
 import { deleteTemplateOnlyFiles, trimClaims } from "./trim";
 import { verifyOutput } from "./verify";
 
 export type GenerateArgs = {
 	outDir: string;
 	selection: ResolvedSelection;
+	runtime?: RuntimeProfile;
 	force: boolean;
 	verify: boolean;
 };
@@ -42,12 +48,14 @@ function templateCommit(): string | null {
 function writeSelectionManifest(
 	outDir: string,
 	selection: ResolvedSelection,
+	runtime: RuntimeProfile,
 ): void {
 	const manifest: Record<string, unknown> = {
 		generator: "create-react-hono-app",
 		templateVersion: packageVersion(),
 		templateCommit: templateCommit(),
 		mode: selection.mode,
+		runtime,
 		features: selection.features.map((feature) => feature.id),
 		generatedAt: new Date().toISOString(),
 	};
@@ -64,6 +72,7 @@ function writeSelectionManifest(
 
 export async function generate(args: GenerateArgs): Promise<void> {
 	const { outDir, selection } = args;
+	const runtime = args.runtime ?? DEFAULT_RUNTIME;
 
 	if (selection.mode === "custom") {
 		const base = new Set(customBaseFeatures());
@@ -108,7 +117,7 @@ export async function generate(args: GenerateArgs): Promise<void> {
 		);
 
 		log.step("record selection manifest");
-		writeSelectionManifest(staging, selection);
+		writeSelectionManifest(staging, selection, runtime);
 
 		log.step("install workspace dependencies");
 		runOrThrow("bun", ["install"], staging, "bun install");
@@ -145,6 +154,10 @@ export async function generate(args: GenerateArgs): Promise<void> {
 			staging,
 			"biome check --write",
 		);
+
+		log.step("configure runtime environment");
+		const envPath = writeRuntimeEnv(staging, runtime);
+		log.info(`wrote ${envPath} (${runtime})`);
 
 		if (args.verify) {
 			log.step("self-check the generated project");
