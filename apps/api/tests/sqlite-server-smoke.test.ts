@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { createApp } from "../src/app";
 import { platformFromProcess } from "../src/core/platform/server";
 import { migrateSqliteDatabase, openSqliteDatabase } from "../src/db/sqlite";
-import { FEATURE_MODULES } from "../src/manifest";
+import { ENABLED_FEATURES, FEATURE_MODULES } from "../src/manifest";
 
 const createTestClient = (app: {
 	fetch: (input: Request) => Promise<Response> | Response;
@@ -72,6 +72,7 @@ test("SQLite single-instance Bun server smoke test exercises full HTTP stack", a
 
 		const { app, dependencies } = createApp(runtime.platform);
 		const request = createTestClient(app);
+		const enabled = new Set<string>(ENABLED_FEATURES);
 
 		let issueId: string;
 		const issueTitle = `sqlite smoke issue ${crypto.randomUUID().slice(0, 8)}`;
@@ -142,59 +143,63 @@ test("SQLite single-instance Bun server smoke test exercises full HTTP stack", a
 			assert.equal(typeof issue.number, "number");
 			issueId = issue.id;
 
-			const commentRes = await jsonOrThrow(
-				await request(
-					`/api/orgs/${orgId}/projects/${project.id}/issues/${issue.number}/comments`,
-					{
-						method: "POST",
-						headers: { "content-type": "application/json" },
-						body: JSON.stringify({ body: "First smoke comment" }),
-					},
-				),
-			);
-			const comment = commentRes.data as { id: string };
-			assert.equal(typeof comment.id, "string");
+			if (enabled.has("comments")) {
+				const commentRes = await jsonOrThrow(
+					await request(
+						`/api/orgs/${orgId}/projects/${project.id}/issues/${issue.number}/comments`,
+						{
+							method: "POST",
+							headers: { "content-type": "application/json" },
+							body: JSON.stringify({ body: "First smoke comment" }),
+						},
+					),
+				);
+				const comment = commentRes.data as { id: string };
+				assert.equal(typeof comment.id, "string");
 
-			const reactionAdd = await jsonOrThrow(
-				await request(
-					`/api/orgs/${orgId}/projects/${project.id}/issues/${issue.number}/comments/${comment.id}/reactions`,
-					{
-						method: "POST",
-						headers: { "content-type": "application/json" },
-						body: JSON.stringify({ emoji: "👍" }),
-					},
-				),
-			);
-			assert.deepEqual(
-				(reactionAdd.data as { reactions: unknown[] }).reactions,
-				[{ emoji: "👍", count: 1, mine: true }],
-			);
+				const reactionAdd = await jsonOrThrow(
+					await request(
+						`/api/orgs/${orgId}/projects/${project.id}/issues/${issue.number}/comments/${comment.id}/reactions`,
+						{
+							method: "POST",
+							headers: { "content-type": "application/json" },
+							body: JSON.stringify({ emoji: "👍" }),
+						},
+					),
+				);
+				assert.deepEqual(
+					(reactionAdd.data as { reactions: unknown[] }).reactions,
+					[{ emoji: "👍", count: 1, mine: true }],
+				);
 
-			const reactionRemove = await jsonOrThrow(
-				await request(
-					`/api/orgs/${orgId}/projects/${project.id}/issues/${issue.number}/comments/${comment.id}/reactions`,
-					{
-						method: "POST",
-						headers: { "content-type": "application/json" },
-						body: JSON.stringify({ emoji: "👍" }),
-					},
-				),
-			);
-			assert.deepEqual(
-				(reactionRemove.data as { reactions: unknown[] }).reactions,
-				[],
-			);
+				const reactionRemove = await jsonOrThrow(
+					await request(
+						`/api/orgs/${orgId}/projects/${project.id}/issues/${issue.number}/comments/${comment.id}/reactions`,
+						{
+							method: "POST",
+							headers: { "content-type": "application/json" },
+							body: JSON.stringify({ emoji: "👍" }),
+						},
+					),
+				);
+				assert.deepEqual(
+					(reactionRemove.data as { reactions: unknown[] }).reactions,
+					[],
+				);
+			}
 
 			// 4. FTS5 search
-			const searchRes = await jsonOrThrow(
-				await request(
-					`/api/orgs/${orgId}/search?q=${encodeURIComponent(issueTitle)}`,
-				),
-			);
-			const searchIssues =
-				(searchRes.data as { issues?: { title?: string }[] } | undefined)
-					?.issues ?? [];
-			assert.ok(searchIssues.some((entry) => entry.title === issueTitle));
+			if (enabled.has("search")) {
+				const searchRes = await jsonOrThrow(
+					await request(
+						`/api/orgs/${orgId}/search?q=${encodeURIComponent(issueTitle)}`,
+					),
+				);
+				const searchIssues =
+					(searchRes.data as { issues?: { title?: string }[] } | undefined)
+						?.issues ?? [];
+				assert.ok(searchIssues.some((entry) => entry.title === issueTitle));
+			}
 
 			// 5. Runtime config
 			const initialConfig = await jsonOrThrow(await request("/api/config"));
@@ -217,31 +222,33 @@ test("SQLite single-instance Bun server smoke test exercises full HTTP stack", a
 			});
 
 			// 6. API key + public v1 endpoint (noop rate limiter must not 503)
-			const apiKeyRes = await jsonOrThrow(
-				await request(`/api/orgs/${orgId}/api-keys`, {
-					method: "POST",
-					headers: { "content-type": "application/json" },
-					body: JSON.stringify({ name: "Smoke Key" }),
-				}),
-			);
-			const apiKey = (apiKeyRes.data as { key: string }).key;
-			assert.ok(apiKey.startsWith("sk_"));
+			if (enabled.has("api-keys") && enabled.has("public-api")) {
+				const apiKeyRes = await jsonOrThrow(
+					await request(`/api/orgs/${orgId}/api-keys`, {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({ name: "Smoke Key" }),
+					}),
+				);
+				const apiKey = (apiKeyRes.data as { key: string }).key;
+				assert.ok(apiKey.startsWith("sk_"));
 
-			const v1ProjectsRes = await app.fetch(
-				new Request("http://localhost:8787/api/v1/projects", {
-					headers: {
-						origin: "http://localhost:5173",
-						authorization: `Bearer ${apiKey}`,
-					},
-				}),
-			);
-			assert.equal(v1ProjectsRes.status, 200);
-			const v1ProjectsBody = (await v1ProjectsRes.json()) as {
-				ok: boolean;
-				data: { id: string }[];
-			};
-			assert.equal(v1ProjectsBody.ok, true);
-			assert.ok(v1ProjectsBody.data.some((entry) => entry.id === project.id));
+				const v1ProjectsRes = await app.fetch(
+					new Request("http://localhost:8787/api/v1/projects", {
+						headers: {
+							origin: "http://localhost:5173",
+							authorization: `Bearer ${apiKey}`,
+						},
+					}),
+				);
+				assert.equal(v1ProjectsRes.status, 200);
+				const v1ProjectsBody = (await v1ProjectsRes.json()) as {
+					ok: boolean;
+					data: { id: string }[];
+				};
+				assert.equal(v1ProjectsBody.ok, true);
+				assert.ok(v1ProjectsBody.data.some((entry) => entry.id === project.id));
+			}
 		} finally {
 			await runtime.close();
 		}

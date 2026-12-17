@@ -41,7 +41,7 @@ export const createMemoryCache = (
 			return structuredClone(entry.value) as T;
 		},
 		set: async <T>(key: string, value: T, options?: CacheSetOptions) => {
-			if (value === undefined) return false;
+			if (maxEntries <= 0 || value === undefined) return false;
 			let expiresAt: number | null = null;
 			if (options?.ttlSeconds !== undefined) {
 				if (!Number.isFinite(options.ttlSeconds)) {
