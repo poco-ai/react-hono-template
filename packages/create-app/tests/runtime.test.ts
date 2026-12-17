@@ -34,6 +34,10 @@ function fixture(t: TestContext): string {
 		path.join(REPO_ROOT, "apps/api/env.server.example"),
 		path.join(directory, "apps/api/env.server.example"),
 	);
+	copyFileSync(
+		path.join(REPO_ROOT, "apps/api/env.sqlite.example"),
+		path.join(directory, "apps/api/env.sqlite.example"),
+	);
 	return directory;
 }
 

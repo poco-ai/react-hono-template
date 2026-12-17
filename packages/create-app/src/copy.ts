@@ -18,7 +18,7 @@ const RELEASE_FILES = [
 	".husky/pre-commit",
 	"deploy/Caddyfile",
 	"docs/*.md",
-	"apps/api/{.dev.vars.example,env.server.example,.gitignore,Dockerfile,README.md,drizzle.config.ts,drizzle.config.pg.ts,worker-configuration.d.ts,package.json,r2-cors.json,tsconfig.json,wrangler.jsonc}",
+	"apps/api/{.dev.vars.example,env.server.example,env.sqlite.example,.gitignore,Dockerfile,README.md,drizzle.config.ts,drizzle.config.pg.ts,worker-configuration.d.ts,package.json,r2-cors.json,tsconfig.json,wrangler.jsonc}",
 	"apps/web/{.env.example,index.html,README.md,package.json,components.json,turbo.json,tsconfig*.json,vite.config.ts,wrangler.jsonc}",
 	"packages/{ui,shared}/{package,tsconfig,components}.json",
 	"apps/{api,web}/{src,tests,scripts}/**/*.{ts,tsx,css,svg,json}",

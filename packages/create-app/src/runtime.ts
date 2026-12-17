@@ -92,6 +92,28 @@ function writeOutFile(
 	return relativePath;
 }
 
+const RUNTIME_ENV_FILES: Record<
+	RuntimeProfile,
+	{ examplePath: string; targetPath: string }
+> = {
+	cloudflare: {
+		examplePath: "apps/api/.dev.vars.example",
+		targetPath: "apps/api/.dev.vars",
+	},
+	sqlite: {
+		examplePath: "apps/api/env.sqlite.example",
+		targetPath: "apps/api/.env",
+	},
+	postgres: {
+		examplePath: "apps/api/env.server.example",
+		targetPath: "apps/api/.env",
+	},
+	"postgres-redis": {
+		examplePath: "apps/api/env.server.example",
+		targetPath: "apps/api/.env",
+	},
+};
+
 /**
  * Writes the ready-to-run local env file under `outDir` for the chosen
  * runtime profile and returns its relative path.
@@ -101,58 +123,16 @@ export function writeRuntimeEnv(
 	runtime: RuntimeProfile,
 	secret = generateAuthSecret(),
 ): string {
-	if (runtime === "cloudflare") {
-		const example = readFileSync(
-			path.join(outDir, "apps/api/.dev.vars.example"),
-			"utf8",
-		);
-		return writeOutFile(
-			outDir,
-			"apps/api/.dev.vars",
-			setEnvVar(example, "BETTER_AUTH_SECRET", secret),
-		);
-	}
-
-	if (runtime === "sqlite") {
-		const content = [
-			"# Bun server (SQLite — zero-Docker single process).",
-			"SQL_DIALECT=sqlite",
-			"DATABASE_URL=./data/app.db",
-			"",
-			"PORT=8787",
-			"HOST=0.0.0.0",
-			"",
-			`BETTER_AUTH_SECRET=${secret}`,
-			"BETTER_AUTH_URL=http://localhost:5173",
-			"APP_WEB_URL=http://localhost:5173",
-			"TRUSTED_ORIGINS=http://localhost:5173",
-			"",
-			"BILLING_MOCK_MODE=true",
-			"",
-			"# Optional: REDIS_URL and S3_* are optional in single-process SQLite mode.",
-			"# REDIS_URL=redis://127.0.0.1:6379",
-			"# S3_ENDPOINT=http://127.0.0.1:9000",
-			"# S3_REGION=us-east-1",
-			"# S3_BUCKET=app",
-			"# S3_ACCESS_KEY_ID=rustfsadmin",
-			"# S3_SECRET_ACCESS_KEY=rustfsadmin",
-			"",
-		].join("\n");
-		return writeOutFile(outDir, "apps/api/.env", content);
-	}
-
-	const serverExample = readFileSync(
-		path.join(outDir, "apps/api/env.server.example"),
-		"utf8",
-	);
-	let envContent = setEnvVar(serverExample, "BETTER_AUTH_SECRET", secret);
+	const { examplePath, targetPath } = RUNTIME_ENV_FILES[runtime];
+	const example = readFileSync(path.join(outDir, examplePath), "utf8");
+	let envContent = setEnvVar(example, "BETTER_AUTH_SECRET", secret);
 	if (runtime === "postgres") {
 		envContent = envContent.replace(
 			/^REDIS_URL=.*$/m,
 			(line) => `# ${line}  # optional`,
 		);
 	}
-	return writeOutFile(outDir, "apps/api/.env", envContent);
+	return writeOutFile(outDir, targetPath, envContent);
 }
 
 /** Returns runtime-specific post-generation commands for the outro banner. */

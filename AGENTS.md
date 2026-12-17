@@ -4,7 +4,7 @@
 
 ## Architecture Map
 
-This is a Bun + Turborepo full-stack SaaS & AI/MCP template (default showcase: Mini Linear issue tracker) running on **Cloudflare Workers + D1 + KV + R2** or **self-hosted Bun + PostgreSQL + Redis + S3/RustFS**.
+This is a Bun + Turborepo full-stack SaaS & AI/MCP template (default showcase: Mini Linear issue tracker) running on **Cloudflare Workers + D1 + KV + R2** or **self-hosted Bun + SQLite/PostgreSQL (+ optional Redis + optional S3/RustFS)**.
 
 - `apps/api`: Hono API with two-phase modular composition (`src/core/compose.ts`, `src/manifest.ts`, `src/routes.ts`).
 - `apps/web`: React 19 + Vite + TanStack Router/Query + Tailwind CSS v4 + Base UI / shadcn (`src/features/registry.ts`).
