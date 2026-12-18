@@ -1,5 +1,6 @@
 import { ApiError, ApiErrorCode, PLANS } from "@workspace/shared";
 import type { MemberDao } from "../../../core/dao/member.dao";
+import type { AnalyticsPort } from "../../../core/lib/ports/analytics";
 import type { AuditService } from "../../../core/services/audit.service";
 import type { PlanService } from "../../../core/services/plan.service";
 import type { ProjectDao } from "../../projects/dao/project.dao";
@@ -31,6 +32,7 @@ export const createBillingService = ({
 	storageUsage,
 	quota,
 	audit,
+	analytics,
 }: {
 	billingDao: BillingDao;
 	memberDao: MemberDao;
@@ -42,6 +44,7 @@ export const createBillingService = ({
 	storageUsage?: Pick<StorageUsageService, "getOrgUsage">;
 	quota?: Pick<QuotaService, "overview">;
 	audit?: Pick<AuditService, "prepare" | "record">;
+	analytics?: AnalyticsPort;
 }) => {
 	const afterPlanChange = async (
 		orgId: string,
@@ -51,6 +54,24 @@ export const createBillingService = ({
 	) => {
 		await plans.invalidatePlanCache(orgId);
 		if (previousPlan === nextPlan) return;
+		if (analytics?.enabled) {
+			analytics.groupIdentify({
+				groupType: "organization",
+				groupKey: orgId,
+				distinctId: actor.actorId ?? undefined,
+				properties: { plan: nextPlan },
+			});
+			analytics.capture({
+				distinctId: actor.actorId ?? `org:${orgId}`,
+				event: "billing.plan_changed",
+				groups: { organization: orgId },
+				properties: {
+					previous_plan: previousPlan,
+					next_plan: nextPlan,
+					source: "mock",
+				},
+			});
+		}
 		await audit?.record({
 			orgId,
 			actorType: actor.actorType,
@@ -136,6 +157,12 @@ export const createBillingService = ({
 					success_url: `${origin}/orgs/${orgId}/settings/billing?checkout=success`,
 					cancel_url: `${origin}/orgs/${orgId}/settings/billing?checkout=canceled`,
 				});
+				analytics?.capture({
+					distinctId: actorId ?? `org:${orgId}`,
+					event: "billing.checkout_started",
+					groups: { organization: orgId },
+					properties: { mode: "stripe" },
+				});
 				return { url: session.url };
 			}
 			const previousPlan =
@@ -145,6 +172,12 @@ export const createBillingService = ({
 				plan: "pro",
 				status: "active",
 				seats,
+			});
+			analytics?.capture({
+				distinctId: actorId ?? `org:${orgId}`,
+				event: "billing.checkout_started",
+				groups: { organization: orgId },
+				properties: { mode: "mock" },
 			});
 			await afterPlanChange(orgId, previousPlan, "pro", {
 				actorType: "user",
@@ -171,6 +204,12 @@ export const createBillingService = ({
 					customer: subscription.stripeCustomerId,
 					return_url: `${origin}/orgs/${orgId}/settings/billing`,
 				});
+				analytics?.capture({
+					distinctId: actorId ?? `org:${orgId}`,
+					event: "billing.portal_opened",
+					groups: { organization: orgId },
+					properties: { mode: "stripe" },
+				});
 				return { url: session.url };
 			}
 			const previousPlan =
@@ -179,6 +218,12 @@ export const createBillingService = ({
 				plan: "free",
 				status: "active",
 				currentPeriodEnd: null,
+			});
+			analytics?.capture({
+				distinctId: actorId ?? `org:${orgId}`,
+				event: "billing.portal_opened",
+				groups: { organization: orgId },
+				properties: { mode: "mock" },
 			});
 			await afterPlanChange(orgId, previousPlan, "free", {
 				actorType: "user",
@@ -193,6 +238,7 @@ export const createBillingService = ({
 			stripeSetup,
 			plans,
 			audit,
+			analytics,
 		}),
 	};
 };

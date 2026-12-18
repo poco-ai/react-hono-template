@@ -61,13 +61,14 @@ test("preset mode: extends chains expand in order (saas)", () => {
 		"recurrences",
 		"views",
 		"templates",
+		"analytics",
 		"billing",
 		"api-keys",
 		"public-api",
 	]) {
 		assert.ok(selection.enabled.has(id), `saas should include "${id}"`);
 	}
-	assert.equal(selection.features.length, 22);
+	assert.equal(selection.features.length, 23);
 	// Docs lists inherit through `extends`: saas declares none of its own.
 	assert.deepEqual(selection.decl.docs, [
 		"README.md",

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { Auth } from "./core/lib/auth";
 import { createErrorHandler } from "./core/lib/on-error";
+import type { AnalyticsPort } from "./core/lib/ports/analytics";
 import type { SocialProvidersConfig } from "./core/lib/social-providers";
 import type { TurnstileConfig } from "./core/lib/turnstile";
 import { requireAuth } from "./core/middleware/auth";
@@ -68,6 +69,7 @@ export const createRoutes = ({
 	turnstile,
 	mcp = resolveMcpConfig(),
 	freezeWriteExempt = [],
+	analytics,
 }: {
 	auth: Auth;
 	dependencies: Dependencies;
@@ -75,10 +77,11 @@ export const createRoutes = ({
 	turnstile?: TurnstileConfig;
 	mcp?: McpConfig;
 	freezeWriteExempt?: string[];
+	analytics?: AnalyticsPort;
 }) => {
 	return (
 		new Hono()
-			.onError(createErrorHandler("api"))
+			.onError(createErrorHandler("api", analytics))
 			.route("/", createMediaRoutes(dependencies.services.mediaService))
 			.route("/", createBootstrapRoutes(dependencies.services.bootstrapService))
 			.route("/", createConfigRoutes(dependencies.services.configService))

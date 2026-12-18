@@ -1,5 +1,6 @@
 import { activitiesModule } from "./features/activities/module";
 import { aiModule } from "./features/ai/module";
+import { analyticsModule } from "./features/analytics/module";
 import { apiKeysModule } from "./features/api-keys/module";
 import { attachmentsModule } from "./features/attachments/module";
 import { billingModule } from "./features/billing/module";
@@ -41,6 +42,7 @@ import { webhooksModule } from "./features/webhooks/module";
  * `compose-order.test.ts` pins the resulting service/dao key sets.
  */
 export const FEATURE_MODULES = [
+	analyticsModule,
 	billingModule,
 	searchModule,
 	webhooksModule,
@@ -69,6 +71,7 @@ export const FEATURE_MODULES = [
 
 /** Enabled feature ids, in registration order (kept in sync with the modules). */
 export const ENABLED_FEATURES = [
+	"analytics",
 	"billing",
 	"search",
 	"webhooks",

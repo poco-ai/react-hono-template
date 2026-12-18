@@ -27,6 +27,7 @@ import {
 	sendPasswordResetEmail,
 	sendVerificationEmail,
 } from "./email";
+import type { AnalyticsPort } from "./ports/analytics";
 import {
 	enabledSocialProviders,
 	type SocialProvidersConfig,
@@ -154,6 +155,7 @@ export const createAuth = ({
 	allowInsecureLogging = false,
 	onOrganizationCreated,
 	onMemberAudit,
+	analytics,
 	dialect = getSqlDialect(),
 }: {
 	db: Database;
@@ -166,6 +168,7 @@ export const createAuth = ({
 	turnstile?: TurnstileConfig;
 	email?: EmailDeliveryConfig;
 	mcp?: McpAuthConfig;
+	analytics?: AnalyticsPort;
 	dialect?: SqlDialect;
 	/** Local-only: log password-reset links and OTP codes to the Worker console. */
 	allowInsecureLogging?: boolean;
@@ -347,8 +350,29 @@ export const createAuth = ({
 					},
 				},
 				organizationHooks: {
-					afterCreateOrganization: async ({ organization: created }) => {
+					afterCreateOrganization: async ({ organization: created, user }) => {
 						await onOrganizationCreated?.(created.id);
+						if (analytics?.enabled) {
+							analytics.groupIdentify({
+								groupType: "organization",
+								groupKey: created.id,
+								distinctId: user.id,
+								properties: {
+									name: created.name,
+									slug: created.slug,
+									plan: "free",
+								},
+							});
+							analytics.capture({
+								distinctId: user.id,
+								event: "organization.created",
+								groups: { organization: created.id },
+								properties: {
+									organization_name: created.name,
+									organization_slug: created.slug,
+								},
+							});
+						}
 					},
 					afterCreateInvitation: async ({ invitation, inviter }) => {
 						await onMemberAudit?.({
@@ -396,6 +420,40 @@ export const createAuth = ({
 					// first registrations from producing more than one admin.
 					after: async (created) => {
 						await policy.promoteFirstAdmin(created.id);
+						if (analytics?.enabled) {
+							analytics.identify({
+								distinctId: created.id,
+								properties: {
+									email: created.email,
+									name: created.name,
+								},
+								setOnce: {
+									created_at:
+										created.createdAt instanceof Date
+											? created.createdAt.toISOString()
+											: new Date().toISOString(),
+								},
+							});
+							analytics.capture({
+								distinctId: created.id,
+								event: "user.signed_up",
+								properties: {
+									email_verified: Boolean(created.emailVerified),
+								},
+							});
+						}
+					},
+				},
+			},
+			session: {
+				create: {
+					after: async (session) => {
+						if (analytics?.enabled) {
+							analytics.capture({
+								distinctId: session.userId,
+								event: "user.signed_in",
+							});
+						}
 					},
 				},
 			},

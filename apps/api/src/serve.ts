@@ -20,8 +20,11 @@ export const listen = async () => {
 	const runtime = platformFromProcess(process.env, FEATURE_MODULES);
 	let server: BunServer;
 	let stopBackground: () => Promise<void>;
+	let analytics: ReturnType<typeof createApp>["analytics"] | undefined;
 	try {
-		const { app, dependencies, runScheduled } = createApp(runtime.platform);
+		const created = createApp(runtime.platform);
+		const { app, dependencies, runScheduled } = created;
+		analytics = created.analytics;
 		const webhookDelivery = (
 			dependencies.services as {
 				webhookDeliveryService?: WebhookDeliveryQueueTarget;
@@ -47,6 +50,7 @@ export const listen = async () => {
 			runScheduled: () => runScheduled(detachBackground),
 		});
 	} catch (error) {
+		await analytics?.shutdown().catch(() => {});
 		await runtime.close().catch(() => {});
 		throw error;
 	}
@@ -58,6 +62,7 @@ export const listen = async () => {
 		stopping = true;
 		try {
 			await Promise.all([stopBackground(), Promise.resolve(server.stop())]);
+			await analytics?.shutdown();
 			await runtime.close();
 		} catch (error) {
 			console.error("[api] shutdown failed:", error);

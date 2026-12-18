@@ -5,6 +5,7 @@ import type { CacheStore } from "../lib/kv/types";
 import type {
 	AiProviderConfigPort,
 	AiRateLimitersPort,
+	AnalyticsEnvConfigPort,
 	McpEnvConfigPort,
 	StorageAdapter,
 	StripeSetupPort,
@@ -24,6 +25,7 @@ import type { TurnstileConfig } from "../lib/turnstile";
  * enabled modules contribute real implementations.
  */
 export type AppPlatform = {
+	runtime?: "cloudflare" | "server";
 	dialect: SqlDialect;
 	db: Database;
 	cache: CacheStore;
@@ -40,6 +42,7 @@ export type AppPlatform = {
 	social: SocialProvidersConfig;
 	turnstile?: TurnstileConfig;
 	mcpEnv: McpEnvConfigPort;
+	analyticsConfig?: AnalyticsEnvConfigPort;
 	authSecret: string;
 	authBaseURL?: string;
 	email?: EmailDeliveryConfig;

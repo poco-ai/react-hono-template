@@ -2,6 +2,7 @@ import { ApiError, ApiErrorCode } from "@workspace/shared";
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
+import type { AnalyticsPort } from "./ports/analytics";
 import { fail } from "./response";
 import { formatZodError } from "./validation";
 
@@ -13,7 +14,7 @@ import { formatZodError } from "./validation";
  * answered with a generic 500 that never leaks internals.
  */
 export const createErrorHandler =
-	(label: string) => (err: unknown, c: Context) => {
+	(label: string, analytics?: AnalyticsPort) => (err: unknown, c: Context) => {
 		if (err instanceof ApiError) {
 			return fail(c, err.code, err.message, err.status as ContentfulStatusCode);
 		}
@@ -21,5 +22,13 @@ export const createErrorHandler =
 			return fail(c, ApiErrorCode.VALIDATION, formatZodError(err), 400);
 		}
 		console.error(`[${label}] Unhandled error:`, err);
+		analytics?.captureException({
+			error: err,
+			properties: {
+				error_surface: label,
+				method: c.req.method,
+				path: c.req.path,
+			},
+		});
 		return fail(c, ApiErrorCode.INTERNAL_ERROR, "Internal Server Error", 500);
 	};

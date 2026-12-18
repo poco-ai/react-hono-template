@@ -1,0 +1,18 @@
+{
+	"id": "analytics",
+	"label": "Analytics (PostHog)",
+	"description": "Backend PostHog product analytics, B2B organization groups, error tracking and feature flags",
+	"tier": 3,
+	"dependsOn": ["core"],
+	"env": {
+		"optional": [
+			"POSTHOG_ENABLED",
+			"POSTHOG_API_KEY",
+			"POSTHOG_HOST",
+			"POSTHOG_PERSONAL_API_KEY",
+			"POSTHOG_API_SAMPLE_RATE",
+			"POSTHOG_SLOW_REQUEST_MS"
+		]
+	},
+	"claims": ["apps/api/src/features/analytics/**"]
+}

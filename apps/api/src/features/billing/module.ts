@@ -73,6 +73,7 @@ export const billingModule = {
 			storageUsage: storageUsageService,
 			quota: quotaService,
 			audit: ctx.core.auditService,
+			analytics: ctx.analytics,
 		});
 		// The Stripe webhook sits outside the typed Hono chain (AppType); the
 		// billing module contributes it as an app-level handler so `app.ts` never

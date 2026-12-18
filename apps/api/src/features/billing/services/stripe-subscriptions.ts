@@ -1,6 +1,7 @@
 import { ApiError, ApiErrorCode } from "@workspace/shared";
 import type Stripe from "stripe";
 import type { MemberDao } from "../../../core/dao/member.dao";
+import type { AnalyticsPort } from "../../../core/lib/ports/analytics";
 import type { AuditService } from "../../../core/services/audit.service";
 import type { PlanService } from "../../../core/services/plan.service";
 import type { BillingDao } from "../dao/billing.dao";
@@ -25,11 +26,19 @@ type Dependencies = {
 	stripeSetup: StripeSetup;
 	plans: Pick<PlanService, "invalidatePlanCache">;
 	audit?: Pick<AuditService, "prepare">;
+	analytics?: AnalyticsPort;
 };
 
 /** Events are wake-ups; their embedded snapshots may already be obsolete. */
 export const reconcileStripeEvent =
-	({ billingDao, memberDao, stripeSetup, plans, audit }: Dependencies) =>
+	({
+		billingDao,
+		memberDao,
+		stripeSetup,
+		plans,
+		audit,
+		analytics,
+	}: Dependencies) =>
 	async (event: Stripe.Event): Promise<void> => {
 		if (
 			event.type !== "checkout.session.completed" &&
@@ -164,4 +173,30 @@ export const reconcileStripeEvent =
 			);
 		}
 		await plans.invalidatePlanCache(orgId);
+		if (
+			committed &&
+			patch &&
+			current.plan !== patch.plan &&
+			analytics?.enabled
+		) {
+			analytics.groupIdentify({
+				groupType: "organization",
+				groupKey: orgId,
+				properties: {
+					plan: patch.plan,
+					subscription_status: patch.status,
+				},
+			});
+			analytics.capture({
+				distinctId: `org:${orgId}`,
+				event: "billing.plan_changed",
+				groups: { organization: orgId },
+				properties: {
+					previous_plan: current.plan,
+					next_plan: patch.plan,
+					stripe_event_type: event.type,
+					source: "stripe",
+				},
+			});
+		}
 	};

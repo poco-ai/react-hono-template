@@ -98,3 +98,16 @@ MCP_ENABLED=false
 # production leave this off and use CIMD or manually provisioned clients.
 # MCP_DCR_ENABLED=false
 # @feature:mcp:end
+
+# @feature:analytics:start
+# Optional PostHog backend analytics (disabled by default; stays no-op when off
+# or when POSTHOG_API_KEY is empty).
+POSTHOG_ENABLED=false
+# POSTHOG_API_KEY=phc_...
+# POSTHOG_HOST=https://us.i.posthog.com
+# Optional Personal API Key for PostHog Feature Flags local evaluation:
+# POSTHOG_PERSONAL_API_KEY=phx_...
+# Sampling rate (0..1) for normal 2xx API requests; >=400 and slow requests are always captured.
+# POSTHOG_API_SAMPLE_RATE=0.1
+# POSTHOG_SLOW_REQUEST_MS=1500
+# @feature:analytics:end

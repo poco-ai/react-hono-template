@@ -2,6 +2,7 @@ import { ApiError, ApiErrorCode } from "@workspace/shared";
 import { createMiddleware } from "hono/factory";
 import { hasPermission, type Permission } from "../lib/access";
 import type { Auth, SessionData } from "../lib/auth";
+import { patchRequestMeta } from "../lib/request-context";
 
 export type SessionEnv = {
 	Variables: {
@@ -18,6 +19,7 @@ export const requireAuth = (auth: Auth) =>
 			throw new ApiError(ApiErrorCode.UNAUTHORIZED, "Authentication required");
 		}
 		c.set("session", session);
+		patchRequestMeta({ userId: session.user.id });
 		await next();
 	});
 

@@ -10,6 +10,7 @@ import type {
 	AuditEventInsert,
 	AuditEventRow,
 } from "../dao/audit.dao";
+import type { AnalyticsPort } from "../lib/ports/analytics";
 import { currentRequestMeta } from "../lib/request-context";
 
 export type AuditWrite = {
@@ -92,11 +93,30 @@ export const auditEventsToCsv = (rows: AuditEventRow[]): string =>
 		]),
 	]);
 
-export const createAuditService = (dao: AuditDao) => ({
+export const createAuditService = (
+	dao: AuditDao,
+	analytics?: AnalyticsPort,
+) => ({
 	prepare: prepareAuditEvent,
 
 	record: async (input: AuditWrite): Promise<void> => {
 		await dao.insert(prepareAuditEvent(input));
+		if (analytics?.enabled) {
+			const distinctId =
+				input.actorId ??
+				(input.orgId ? `org:${input.orgId}` : `actor:${input.actorType}`);
+			analytics.capture({
+				distinctId,
+				event: `audit.${input.action}`,
+				groups: input.orgId ? { organization: input.orgId } : undefined,
+				properties: {
+					actor_type: input.actorType,
+					...(input.targetType ? { target_type: input.targetType } : {}),
+					...(input.targetId ? { target_id: input.targetId } : {}),
+					result: input.result ?? "success",
+				},
+			});
+		}
 	},
 
 	list: (

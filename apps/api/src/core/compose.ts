@@ -9,6 +9,10 @@ import { createCleanupScheduledJob } from "./jobs/cleanup-job";
 import type { Auth } from "./lib/auth";
 import type { BackgroundFn } from "./lib/background";
 import type { CacheStore } from "./lib/kv/types";
+import {
+	type AnalyticsPort,
+	createAnalyticsHolder,
+} from "./lib/ports/analytics";
 import type { CleanupHandler } from "./lib/ports/cleanup";
 import { createPlanSourceHolder, type PlanSource } from "./lib/ports/plan";
 import type { FeaturePlatformPieces, PlatformEnv } from "./lib/ports/platform";
@@ -107,6 +111,7 @@ export type FeatureContribution = {
 
 /** Platform inputs the combiner passes through to feature contexts. */
 export type ComposePlatform = {
+	runtime?: "cloudflare" | "server";
 	db: Database;
 	cache: CacheStore;
 	billingMockEnabled: boolean;
@@ -122,6 +127,7 @@ export type ComposePlatform = {
 	aiConfig?: unknown;
 	aiRateLimiters?: unknown;
 	mcpEnv?: unknown;
+	analyticsConfig?: unknown;
 };
 
 /** DAOs core itself owns; available to every feature via `ctx.daos`. */
@@ -179,6 +185,12 @@ export type FeatureContextBase = Omit<
 	 * DB-backed subscription lookup during its registration.
 	 */
 	setPlanSource: (source: PlanSource) => void;
+	/**
+	 * Shared backend analytics port. Starts as `noopAnalytics`; the `analytics`
+	 * feature swaps in the PostHog-backed implementation during phase B.
+	 */
+	analytics: AnalyticsPort;
+	setAnalytics: (next: AnalyticsPort) => void;
 	/**
 	 * Live sink array shared with `quota.service` by reference: features
 	 * append their sinks during phase B and the quota service observes them
@@ -306,6 +318,7 @@ export type ComposedResult<Modules extends readonly FeatureModule[]> = {
 	v1App: V1AppOf<Modules>;
 	mcpEndpoint: McpEndpointOf<Modules>;
 	stripeWebhook: StripeWebhookOf<Modules>;
+	analytics: AnalyticsPort;
 };
 
 type Registration = FeatureContribution & { daos: object };
@@ -340,8 +353,9 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 		organizationDao,
 		memberDao,
 	});
+	const analyticsHolder = createAnalyticsHolder();
 	const auditDao = createAuditDao(db);
-	const auditService = createAuditService(auditDao);
+	const auditService = createAuditService(auditDao, analyticsHolder.analytics);
 	const activityDao = createActivityDao(db);
 
 	// Plan resolution starts on the static free plan; billing replaces it
@@ -428,6 +442,7 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 		find: <T>(id: string) => lookup(id) as T | undefined,
 	};
 	const context = {
+		runtime: platform.runtime,
 		db,
 		cache,
 		billingMockEnabled: platform.billingMockEnabled,
@@ -443,10 +458,13 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 		aiConfig: platform.aiConfig,
 		aiRateLimiters: platform.aiRateLimiters,
 		mcpEnv: platform.mcpEnv,
+		analyticsConfig: platform.analyticsConfig,
 		core,
 		daos: daoBundle,
 		features,
 		setPlanSource: planHolder.set,
+		analytics: analyticsHolder.analytics,
+		setAnalytics: analyticsHolder.set,
 		quotaUsageSinks,
 	};
 
@@ -526,6 +544,7 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 		queueConsumers,
 		onOrgCreated,
 		freezeWriteExempt,
+		analytics: analyticsHolder.analytics,
 		...endpoints,
 	} as unknown as ComposedResult<Modules>;
 };

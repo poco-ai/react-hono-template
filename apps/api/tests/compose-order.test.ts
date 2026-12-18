@@ -52,6 +52,7 @@ const LEGACY_SERVICE_KEYS = [
 	"aiChatService",
 	"aiConversationService",
 	"aiUsageService",
+	"analyticsService",
 	"apiKeyService",
 	"attachmentService",
 	"auditService",
@@ -121,7 +122,7 @@ test("manifest lists every module once and ENABLED_FEATURES stays in sync", () =
 		[...ENABLED_FEATURES],
 		"ENABLED_FEATURES must mirror FEATURE_MODULES order",
 	);
-	assert.equal(ids.length, 24);
+	assert.equal(ids.length, 25);
 });
 
 test("composed services match the former dependencies.ts key set", () => {

@@ -18,6 +18,7 @@ export const platformFromBindings = (
 	const platformEnv = env as unknown as PlatformEnv;
 
 	return {
+		runtime: "cloudflare",
 		dialect: "sqlite",
 		db,
 		cache: createKvCache(env.KV),

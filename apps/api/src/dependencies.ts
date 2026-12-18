@@ -3,6 +3,7 @@ import type { CacheStore } from "./core/lib/kv/types";
 import type {
 	AiProviderConfigPort,
 	AiRateLimitersPort,
+	AnalyticsEnvConfigPort,
 	McpEnvConfigPort,
 	StorageAdapter,
 	StripeSetupPort,
@@ -34,6 +35,8 @@ export const createDependencies = ({
 	resolvePublicApiUrl = (requestUrl: string) => new URL(requestUrl).origin,
 	allowFirstUserAdmin = false,
 	mcpEnv,
+	analyticsConfig,
+	runtime,
 }: {
 	db: Database;
 	storage: StorageAdapter | null;
@@ -48,6 +51,8 @@ export const createDependencies = ({
 	resolvePublicApiUrl?: (requestUrl: string) => string;
 	allowFirstUserAdmin?: boolean;
 	mcpEnv?: McpEnvConfigPort;
+	analyticsConfig?: AnalyticsEnvConfigPort;
+	runtime?: "cloudflare" | "server";
 }) =>
 	composeModules(
 		{
@@ -64,6 +69,8 @@ export const createDependencies = ({
 			resolvePublicApiUrl,
 			allowFirstUserAdmin,
 			mcpEnv,
+			analyticsConfig,
+			runtime,
 		},
 		FEATURE_MODULES,
 	).dependencies;

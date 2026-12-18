@@ -36,6 +36,12 @@ interface AppEnv {
 	MCP_LOGIN_PAGE?: string;
 	MCP_CONSENT_PAGE?: string;
 	MCP_DCR_ENABLED?: string;
+	POSTHOG_ENABLED?: string;
+	POSTHOG_API_KEY?: string;
+	POSTHOG_HOST?: string;
+	POSTHOG_PERSONAL_API_KEY?: string;
+	POSTHOG_API_SAMPLE_RATE?: string;
+	POSTHOG_SLOW_REQUEST_MS?: string;
 }
 
 declare global {

@@ -115,6 +115,7 @@ export const platformFromProcess = (
 		redis: infra.redis,
 		startBackground: infra.startBackground,
 		platform: {
+			runtime: "server",
 			dialect,
 			db: database.db,
 			cache: infra.cache,

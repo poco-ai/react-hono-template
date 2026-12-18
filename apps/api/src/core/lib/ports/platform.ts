@@ -64,11 +64,26 @@ export type McpEnvConfigPort = {
 	MCP_LOGIN_PAGE?: string;
 	MCP_CONSENT_PAGE?: string;
 	MCP_DCR_ENABLED?: string;
+	POSTHOG_ENABLED?: string;
+	POSTHOG_API_KEY?: string;
+	POSTHOG_HOST?: string;
+	POSTHOG_PERSONAL_API_KEY?: string;
+	POSTHOG_API_SAMPLE_RATE?: string;
+	POSTHOG_SLOW_REQUEST_MS?: string;
 	APP_WEB_URL?: string;
 	BETTER_AUTH_URL?: string;
 };
 
 import type { WebhookDeliveryQueueTarget, WebhookJobQueue } from "./webhooks";
+
+export type AnalyticsEnvConfigPort = {
+	POSTHOG_ENABLED?: string;
+	POSTHOG_API_KEY?: string;
+	POSTHOG_HOST?: string;
+	POSTHOG_PERSONAL_API_KEY?: string;
+	POSTHOG_API_SAMPLE_RATE?: string;
+	POSTHOG_SLOW_REQUEST_MS?: string;
+};
 
 export type WebhookJobQueuePort = WebhookJobQueue;
 export type { WebhookDeliveryQueueTarget };
@@ -103,6 +118,12 @@ export type PlatformEnv = {
 	MCP_LOGIN_PAGE?: string;
 	MCP_CONSENT_PAGE?: string;
 	MCP_DCR_ENABLED?: string;
+	POSTHOG_ENABLED?: string;
+	POSTHOG_API_KEY?: string;
+	POSTHOG_HOST?: string;
+	POSTHOG_PERSONAL_API_KEY?: string;
+	POSTHOG_API_SAMPLE_RATE?: string;
+	POSTHOG_SLOW_REQUEST_MS?: string;
 	APP_WEB_URL?: string;
 	BETTER_AUTH_URL?: string;
 	WEBHOOK_QUEUE?: { send(message: { deliveryId: string }): Promise<void> };
@@ -116,6 +137,7 @@ export type FeaturePlatformPieces = {
 	stripeSetup?: StripeSetupPort;
 	aiConfig?: AiProviderConfigPort;
 	mcpEnv?: McpEnvConfigPort;
+	analyticsConfig?: AnalyticsEnvConfigPort;
 };
 
 export const FEATURE_PLATFORM_DEFAULTS: Required<FeaturePlatformPieces> = {
@@ -125,4 +147,5 @@ export const FEATURE_PLATFORM_DEFAULTS: Required<FeaturePlatformPieces> = {
 	stripeSetup: { status: "disabled", context: null },
 	aiConfig: {},
 	mcpEnv: {},
+	analyticsConfig: {},
 };

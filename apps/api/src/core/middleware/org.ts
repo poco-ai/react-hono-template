@@ -1,6 +1,7 @@
 import { ApiError, ApiErrorCode } from "@workspace/shared";
 import { createMiddleware } from "hono/factory";
 import type { MemberDao } from "../dao/member.dao";
+import { patchRequestMeta } from "../lib/request-context";
 import type { SessionEnv } from "./auth";
 
 export type OrgMember = {
@@ -49,6 +50,7 @@ export const requireOrgMember = (
 			role: membership.role,
 			frozen: membership.frozen,
 		});
+		patchRequestMeta({ orgId });
 		await next();
 	});
 

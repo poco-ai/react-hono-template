@@ -2,6 +2,7 @@ import type { FeatureContextBase } from "./core/compose";
 import type {
 	AiProviderConfigPort,
 	AiRateLimitersPort,
+	AnalyticsEnvConfigPort,
 	McpEnvConfigPort,
 	StorageAdapter,
 	StripeSetupPort,
@@ -27,4 +28,5 @@ export type FullFeatureContext = FeatureContextBase & {
 	aiConfig?: AiProviderConfigPort;
 	aiRateLimiters?: AiRateLimitersPort;
 	mcpEnv?: McpEnvConfigPort;
+	analyticsConfig?: AnalyticsEnvConfigPort;
 };

@@ -7,9 +7,15 @@ import { logger } from "hono/logger";
 import { secureHeaders } from "hono/secure-headers";
 import { composeModules } from "./core/compose";
 import { createAuth } from "./core/lib/auth";
-import type { BackgroundFn } from "./core/lib/background";
+import {
+	type BackgroundFn,
+	backgroundFromContext,
+} from "./core/lib/background";
 import { createErrorHandler } from "./core/lib/on-error";
-import { runWithRequestMeta } from "./core/lib/request-context";
+import {
+	currentRequestMeta,
+	runWithRequestMeta,
+} from "./core/lib/request-context";
 import { fail } from "./core/lib/response";
 import type { AppPlatform } from "./core/platform/types";
 import { FEATURE_MODULES } from "./manifest";
@@ -25,11 +31,46 @@ const csvExposeHeaders = [
 ];
 
 const API_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
+const DEFAULT_API_SAMPLE_RATE = 0.1;
+const DEFAULT_SLOW_REQUEST_MS = 1500;
+
+const parseSamplingConfig = (config?: {
+	POSTHOG_API_SAMPLE_RATE?: string;
+	POSTHOG_SLOW_REQUEST_MS?: string;
+}) => {
+	const rawRate = config?.POSTHOG_API_SAMPLE_RATE?.trim();
+	const parsedRate = rawRate ? Number.parseFloat(rawRate) : Number.NaN;
+	const sampleRate = Number.isFinite(parsedRate)
+		? Math.min(1, Math.max(0, parsedRate))
+		: DEFAULT_API_SAMPLE_RATE;
+
+	const rawSlow = config?.POSTHOG_SLOW_REQUEST_MS?.trim();
+	const parsedSlow = rawSlow ? Number.parseInt(rawSlow, 10) : Number.NaN;
+	const slowRequestMs =
+		Number.isFinite(parsedSlow) && parsedSlow > 0
+			? parsedSlow
+			: DEFAULT_SLOW_REQUEST_MS;
+
+	return { sampleRate, slowRequestMs };
+};
+
+const classifyChannel = (path: string): string | null => {
+	if (path === "/healthz" || path === "/") return null;
+	if (path.startsWith("/api/v1")) return "public-api";
+	if (path === "/mcp" || path.startsWith("/mcp/")) return "mcp";
+	if (path.startsWith("/api/auth")) return "auth";
+	if (path.startsWith("/api/stripe/webhook")) return "billing-webhook";
+	if (path.startsWith("/api/")) return "api";
+	return null;
+};
 
 export const createApp = (platform: AppPlatform) => {
 	const app = new Hono();
 	const composed = composeModules(platform, FEATURE_MODULES);
-	const { dependencies } = composed;
+	const { dependencies, analytics } = composed;
+	const { sampleRate: apiSampleRate, slowRequestMs } = parseSamplingConfig(
+		platform.analyticsConfig,
+	);
 	const mcpConfig = composed.mcpConfig as {
 		enabled: boolean;
 		resource?: string;
@@ -77,6 +118,7 @@ export const createApp = (platform: AppPlatform) => {
 					before: event.before,
 					after: event.after,
 				}),
+			analytics,
 		});
 
 	/**
@@ -101,7 +143,7 @@ export const createApp = (platform: AppPlatform) => {
 	// Top-level error mapping: handlers mounted directly on this app (Stripe
 	// webhook, /mcp, /api/auth/*) are outside the sub-apps and need the same
 	// envelope guarantee as the main and v1 APIs.
-	app.onError(createErrorHandler("worker"));
+	app.onError(createErrorHandler("worker", analytics));
 	app.use(
 		"*",
 		secureHeaders({
@@ -116,13 +158,49 @@ export const createApp = (platform: AppPlatform) => {
 			c.req.header("x-request-id") ??
 			crypto.randomUUID();
 		c.header("X-Request-Id", requestId);
+		const startedAt = Date.now();
 		await runWithRequestMeta(
 			{
 				requestId,
 				ipAddress: c.req.header("cf-connecting-ip") ?? forwarded ?? null,
 				userAgent: c.req.header("user-agent") ?? null,
 			},
-			() => next(),
+			async () => {
+				try {
+					await next();
+				} finally {
+					if (analytics.enabled) {
+						const channel = classifyChannel(c.req.path);
+						const status = c.res.status;
+						const durationMs = Date.now() - startedAt;
+						const shouldSample =
+							channel !== null &&
+							(status >= 400 ||
+								durationMs >= slowRequestMs ||
+								Math.random() < apiSampleRate);
+						if (shouldSample && channel) {
+							const meta = currentRequestMeta();
+							const orgId = meta?.orgId ?? undefined;
+							const distinctId =
+								meta?.userId ?? (orgId ? `org:${orgId}` : "anonymous");
+							analytics.capture({
+								distinctId,
+								event: "api.request",
+								...(orgId ? { groups: { organization: orgId } } : {}),
+								properties: {
+									channel,
+									method: c.req.method,
+									path: c.req.path,
+									status,
+									duration_ms: durationMs,
+									slow: durationMs >= slowRequestMs,
+								},
+							});
+						}
+						backgroundFromContext(c)(() => analytics.flush());
+					}
+				}
+			},
 		);
 	});
 	app.use(logger());
@@ -181,6 +259,7 @@ export const createApp = (platform: AppPlatform) => {
 			social: platform.social,
 			turnstile: platform.turnstile,
 			freezeWriteExempt: composed.freezeWriteExempt,
+			analytics,
 		}),
 	);
 	if (composed.v1App) {
@@ -204,12 +283,24 @@ export const createApp = (platform: AppPlatform) => {
 	app.get("/healthz", (c) => c.json({ ok: true }));
 	app.get("/", (c) => c.text("Hello Hono!"));
 
-	const runScheduled = (background?: BackgroundFn) =>
-		handleScheduled(composed.scheduledJobs, background);
+	const runScheduled = async (background?: BackgroundFn) => {
+		try {
+			await handleScheduled(composed.scheduledJobs, background);
+		} finally {
+			if (analytics.enabled) {
+				if (background) {
+					background(() => analytics.flush());
+				} else {
+					await analytics.flush();
+				}
+			}
+		}
+	};
 
 	return {
 		app,
 		dependencies,
+		analytics,
 		getAuth,
 		runScheduled,
 		queueConsumers: composed.queueConsumers,
