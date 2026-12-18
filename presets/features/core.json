@@ -17,6 +17,8 @@
 			"GOOGLE_CLIENT_SECRET",
 			"RESEND_API_KEY",
 			"EMAIL_FROM",
+			"TURNSTILE_SITE_KEY",
+			"TURNSTILE_SECRET_KEY",
 			"AUTH_ALLOW_INSECURE_LOGGING",
 			"ALLOW_FIRST_USER_ADMIN"
 		]
@@ -47,6 +49,7 @@
 		"apps/web/src/i18n/locales/en.ts",
 		"apps/web/src/i18n/locales/zh.ts",
 		"apps/web/src/components/quota-error.tsx",
+		"apps/web/src/components/turnstile-widget.tsx",
 		"apps/web/src/i18n/locales/en/activity.ts",
 		"apps/web/src/i18n/locales/zh/activity.ts"
 	]

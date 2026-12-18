@@ -11,6 +11,7 @@ const errors: typeof en.errors = {
 		FORBIDDEN: "你没有权限执行此操作。",
 		UNAUTHORIZED: "请重新登录后再试。",
 		VALIDATION: "部分填写内容无效，请检查后重试。",
+		CAPTCHA_FAILED: "人机验证未通过，请完成验证后重试。",
 		CONFLICT: "该操作与当前状态冲突，请刷新后重试。",
 		STATUS_NAME_TAKEN: "该状态名称已存在。",
 		STATUS_LAST_STATUS: "组织至少需要保留一个工作流状态。",

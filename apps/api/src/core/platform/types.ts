@@ -12,6 +12,7 @@ import type {
 } from "../lib/ports/platform";
 import type { PlanRateLimiters } from "../lib/rate-limit";
 import type { SocialProvidersConfig } from "../lib/social-providers";
+import type { TurnstileConfig } from "../lib/turnstile";
 
 /**
  * Everything the Hono app needs, already constructed. `createApp` does not
@@ -37,6 +38,7 @@ export type AppPlatform = {
 	resolvePublicApiUrl: (requestUrl: string) => string;
 	trustedOrigins: string[];
 	social: SocialProvidersConfig;
+	turnstile?: TurnstileConfig;
 	mcpEnv: McpEnvConfigPort;
 	authSecret: string;
 	authBaseURL?: string;

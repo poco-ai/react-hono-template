@@ -48,6 +48,7 @@ export const createApp = (platform: AppPlatform) => {
 			baseURL: platform.authBaseURL,
 			appWebUrl: platform.appWebUrl,
 			social: platform.social,
+			turnstile: platform.turnstile,
 			email: platform.email,
 			dialect: platform.dialect,
 			allowInsecureLogging: platform.allowInsecureLogging,
@@ -178,6 +179,7 @@ export const createApp = (platform: AppPlatform) => {
 			auth,
 			dependencies,
 			social: platform.social,
+			turnstile: platform.turnstile,
 			freezeWriteExempt: composed.freezeWriteExempt,
 		}),
 	);

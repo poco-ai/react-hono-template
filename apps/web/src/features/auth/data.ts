@@ -10,7 +10,12 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
-import { bootstrapKey, oauthProvidersKey, sessionKey } from "@/features/keys";
+import {
+	bootstrapKey,
+	captchaConfigKey,
+	oauthProvidersKey,
+	sessionKey,
+} from "@/features/keys";
 import { client, unwrap } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { codedError } from "@/lib/errors";
@@ -139,6 +144,14 @@ export function oauthProvidersQuery() {
 	return queryOptions({
 		queryKey: oauthProvidersKey(),
 		queryFn: () => unwrap(client.api.oauth.providers.$get()),
+	});
+}
+
+export function captchaConfigQuery() {
+	return queryOptions({
+		queryKey: captchaConfigKey(),
+		queryFn: () => unwrap(client.api.captcha.config.$get()),
+		staleTime: 5 * 60_000,
 	});
 }
 

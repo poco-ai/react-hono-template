@@ -8,7 +8,13 @@ import {
 	createAuthMiddleware,
 	getSessionFromCtx,
 } from "better-auth/api";
-import { admin, emailOTP, jwt, organization } from "better-auth/plugins";
+import {
+	admin,
+	captcha,
+	emailOTP,
+	jwt,
+	organization,
+} from "better-auth/plugins";
 import * as authSchema from "../../db/auth-schema";
 import { getSqlDialect, type SqlDialect } from "../../db/dialect";
 import type { Database } from "../../db/types";
@@ -25,6 +31,11 @@ import {
 	enabledSocialProviders,
 	type SocialProvidersConfig,
 } from "./social-providers";
+import {
+	resolveTurnstileConfig,
+	TURNSTILE_PROTECTED_AUTH_ENDPOINTS,
+	type TurnstileConfig,
+} from "./turnstile";
 
 /**
  * Password-reset delivery: Resend when configured, otherwise the explicit
@@ -110,6 +121,10 @@ const EMAIL_DEPENDENT_PATHS = new Set([
 	"/send-verification-email",
 ]);
 
+const TURNSTILE_PROTECTED_PATH_SET = new Set<string>(
+	TURNSTILE_PROTECTED_AUTH_ENDPOINTS,
+);
+
 export type McpAuthConfig = {
 	enabled: boolean;
 	/** Canonical MCP protected-resource URL used as the token audience. */
@@ -133,6 +148,7 @@ export const createAuth = ({
 	baseURL,
 	appWebUrl,
 	social,
+	turnstile,
 	email,
 	mcp,
 	allowInsecureLogging = false,
@@ -147,6 +163,7 @@ export const createAuth = ({
 	baseURL?: string;
 	appWebUrl?: string;
 	social?: SocialProvidersConfig;
+	turnstile?: TurnstileConfig;
 	email?: EmailDeliveryConfig;
 	mcp?: McpAuthConfig;
 	dialect?: SqlDialect;
@@ -218,6 +235,7 @@ export const createAuth = ({
 		Boolean(email?.resendApiKey?.trim() && email?.from?.trim()) ||
 		allowInsecureLogging;
 	const emailConfig = { ...(email ?? {}), allowInsecureLogging };
+	const resolvedTurnstile = resolveTurnstileConfig(turnstile);
 
 	return betterAuth({
 		database: drizzleAdapter(db, {
@@ -240,6 +258,16 @@ export const createAuth = ({
 			},
 		},
 		plugins: [
+			...(resolvedTurnstile.status === "enabled"
+				? [
+						captcha({
+							provider: "cloudflare-turnstile",
+							secretKey: resolvedTurnstile.secretKey,
+							endpoints: [...TURNSTILE_PROTECTED_AUTH_ENDPOINTS],
+							siteVerifyURLOverride: resolvedTurnstile.siteVerifyUrl,
+						}),
+					]
+				: []),
 			// The MCP feature owns the JWKS table. Keep JWT endpoints available
 			// when installed, including when its OAuth endpoint is disabled.
 			...("jwks" in authSchema ? [jwt()] : []),
@@ -374,6 +402,14 @@ export const createAuth = ({
 		},
 		hooks: {
 			before: createAuthMiddleware(async (ctx) => {
+				if (
+					resolvedTurnstile.status === "misconfigured" &&
+					TURNSTILE_PROTECTED_PATH_SET.has(ctx.path)
+				) {
+					throw new APIError("SERVICE_UNAVAILABLE", {
+						message: resolvedTurnstile.reason,
+					});
+				}
 				if (EMAIL_DEPENDENT_PATHS.has(ctx.path) && !emailDeliveryReady) {
 					throw new APIError("SERVICE_UNAVAILABLE", {
 						message: "Email delivery is not configured.",

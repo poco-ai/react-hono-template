@@ -13,6 +13,7 @@
 
 export const sessionKey = () => ["session"] as const;
 export const oauthProvidersKey = () => ["oauth", "providers"] as const;
+export const captchaConfigKey = () => ["captcha", "config"] as const;
 export const bootstrapKey = () => ["bootstrap"] as const;
 
 // ---------------------------------------------------------------------------

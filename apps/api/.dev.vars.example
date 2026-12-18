@@ -22,6 +22,14 @@ TRUSTED_ORIGINS=http://localhost:5173
 # EMAIL_FROM=
 AUTH_ALLOW_INSECURE_LOGGING=true
 
+# Optional Cloudflare Turnstile bot protection on public auth & email routes.
+# Set both keys to enable, or leave both empty to disable. Partial config
+# fails closed with 503. For local testing, Cloudflare's always-pass dummy keys:
+#   TURNSTILE_SITE_KEY=1x00000000000000000000AA
+#   TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+# TURNSTILE_SITE_KEY=
+# TURNSTILE_SECRET_KEY=
+
 # Local-only: the first registered user becomes the platform admin.
 # Leave unset in production and provision the admin explicitly.
 ALLOW_FIRST_USER_ADMIN=true

@@ -13,6 +13,8 @@ const errors = {
 		UNAUTHORIZED: "Please sign in and try again.",
 		VALIDATION:
 			"Some of the provided values are invalid. Please check and try again.",
+		CAPTCHA_FAILED:
+			"Human verification failed. Please complete the check and try again.",
 		CONFLICT:
 			"This change conflicts with the current state. Please refresh and try again.",
 		STATUS_NAME_TAKEN: "A status with this name already exists.",

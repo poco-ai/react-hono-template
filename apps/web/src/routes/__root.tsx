@@ -1,4 +1,5 @@
 import { enUS } from "@better-auth-ui/locales/en-US";
+import { captchaPlugin } from "@better-auth-ui/react/plugins/captcha";
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -20,6 +21,11 @@ import { AuthProvider } from "@/components/auth/auth-provider";
 import { NotFoundState } from "@/components/not-found-state";
 import { useTheme } from "@/components/theme-provider";
 import {
+	BetterAuthTurnstile,
+	TurnstileSiteKeyContext,
+} from "@/components/turnstile-widget";
+import {
+	captchaConfigQuery,
 	oauthProvidersQuery,
 	useRefreshSessionOnUserUpdate,
 } from "@/features/auth/data";
@@ -177,12 +183,21 @@ function RootComponent() {
 		[redirectParam],
 	);
 	const { data: oauth } = useQuery(oauthProvidersQuery());
+	const { data: captcha } = useQuery(captchaConfigQuery());
 	const socialProviders = useMemo(
 		() => oauth?.providers ?? [],
 		[oauth?.providers],
 	);
+	const turnstileSiteKey = captcha?.enabled ? captcha.siteKey : null;
 	const plugins = useMemo(
 		() => [
+			...(turnstileSiteKey
+				? [
+						captchaPlugin({
+							render: BetterAuthTurnstile,
+						}),
+					]
+				: []),
 			adminPlugin({
 				roles: ["user", "admin"],
 				defaultRole: "user",
@@ -206,7 +221,7 @@ function RootComponent() {
 				},
 			}),
 		],
-		[t],
+		[t, turnstileSiteKey],
 	);
 	const locale = useMemo(() => {
 		const auth = {
@@ -250,54 +265,56 @@ function RootComponent() {
 	useRefreshSessionOnUserUpdate();
 
 	return (
-		<AuthProvider
-			authClient={authClient}
-			baseURL={window.location.origin}
-			queryClient={queryClient}
-			navigate={(options) => {
-				const location = parseAuthHref(resolveSafeRedirect(options.to));
-				void navigate({
-					to: location.to as AppTo,
-					search: location.search as AppSearch,
-					hash: location.hash,
-					replace: options.replace,
-				});
-			}}
-			Link={AuthLink}
-			redirectTo={redirectTo}
-			avatar={{
-				enabled: true,
-				size: 256,
-				extension: "webp",
-				upload: mediaActions.uploadAvatar,
-				delete: mediaActions.deleteAvatar,
-			}}
-			emailAndPassword={{
-				enabled: true,
-				requireEmailVerification: false,
-			}}
-			socialProviders={socialProviders}
-			basePaths={{
-				auth: "",
-				settings: "",
-			}}
-			viewPaths={{
-				auth: {
-					signIn: "login",
-					signUp: "register",
-					forgotPassword: "forgot-password",
-					resetPassword: "reset-password",
-					resetLinkSent: "reset-link-sent",
-					emailOtp: "email-otp",
-					verifyEmail: "verify-email",
-				},
-			}}
-			plugins={plugins}
-			locale={locale}
-		>
-			<Toaster theme={theme} />
-			<Outlet />
-		</AuthProvider>
+		<TurnstileSiteKeyContext.Provider value={turnstileSiteKey}>
+			<AuthProvider
+				authClient={authClient}
+				baseURL={window.location.origin}
+				queryClient={queryClient}
+				navigate={(options) => {
+					const location = parseAuthHref(resolveSafeRedirect(options.to));
+					void navigate({
+						to: location.to as AppTo,
+						search: location.search as AppSearch,
+						hash: location.hash,
+						replace: options.replace,
+					});
+				}}
+				Link={AuthLink}
+				redirectTo={redirectTo}
+				avatar={{
+					enabled: true,
+					size: 256,
+					extension: "webp",
+					upload: mediaActions.uploadAvatar,
+					delete: mediaActions.deleteAvatar,
+				}}
+				emailAndPassword={{
+					enabled: true,
+					requireEmailVerification: false,
+				}}
+				socialProviders={socialProviders}
+				basePaths={{
+					auth: "",
+					settings: "",
+				}}
+				viewPaths={{
+					auth: {
+						signIn: "login",
+						signUp: "register",
+						forgotPassword: "forgot-password",
+						resetPassword: "reset-password",
+						resetLinkSent: "reset-link-sent",
+						emailOtp: "email-otp",
+						verifyEmail: "verify-email",
+					},
+				}}
+				plugins={plugins}
+				locale={locale}
+			>
+				<Toaster theme={theme} />
+				<Outlet />
+			</AuthProvider>
+		</TurnstileSiteKeyContext.Provider>
 	);
 }
 

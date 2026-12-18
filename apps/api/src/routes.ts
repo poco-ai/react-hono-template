@@ -2,11 +2,13 @@ import { Hono } from "hono";
 import type { Auth } from "./core/lib/auth";
 import { createErrorHandler } from "./core/lib/on-error";
 import type { SocialProvidersConfig } from "./core/lib/social-providers";
+import type { TurnstileConfig } from "./core/lib/turnstile";
 import { requireAuth } from "./core/middleware/auth";
 import { requireOrgMember } from "./core/middleware/org";
 import { createAdminRoutes } from "./core/routes/admin";
 import { createAuditRoutes } from "./core/routes/audit";
 import { createBootstrapRoutes } from "./core/routes/bootstrap";
+import { createCaptchaRoutes } from "./core/routes/captcha";
 import { createConfigRoutes } from "./core/routes/config";
 import { createOAuthRoutes } from "./core/routes/oauth";
 import type { Dependencies } from "./dependencies";
@@ -63,12 +65,14 @@ export const createRoutes = ({
 	auth,
 	dependencies,
 	social,
+	turnstile,
 	mcp = resolveMcpConfig(),
 	freezeWriteExempt = [],
 }: {
 	auth: Auth;
 	dependencies: Dependencies;
 	social?: SocialProvidersConfig;
+	turnstile?: TurnstileConfig;
 	mcp?: McpConfig;
 	freezeWriteExempt?: string[];
 }) => {
@@ -79,6 +83,7 @@ export const createRoutes = ({
 			.route("/", createBootstrapRoutes(dependencies.services.bootstrapService))
 			.route("/", createConfigRoutes(dependencies.services.configService))
 			.route("/", createOAuthRoutes(social))
+			.route("/", createCaptchaRoutes(turnstile))
 			.use("/api/me/*", requireAuth(auth))
 			.route("/", createMeMediaRoutes(dependencies.services.mediaService))
 			.use("/api/admin/*", requireAuth(auth))

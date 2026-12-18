@@ -1,6 +1,7 @@
 import type { EmailDeliveryConfig } from "../lib/email";
 import type { FeaturePlatformPieces, PlatformEnv } from "../lib/ports/platform";
 import type { SocialProvidersConfig } from "../lib/social-providers";
+import type { TurnstileConfig } from "../lib/turnstile";
 import { resolveTrustedOrigins } from "./origins";
 import type { AppPlatform } from "./types";
 
@@ -38,6 +39,8 @@ export type SharedEnv = {
 	MCP_DCR_ENABLED?: string;
 	RESEND_API_KEY?: string;
 	EMAIL_FROM?: string;
+	TURNSTILE_SITE_KEY?: string;
+	TURNSTILE_SECRET_KEY?: string;
 	ALLOW_FIRST_USER_ADMIN?: string;
 	AUTH_ALLOW_INSECURE_LOGGING?: string;
 } & PlatformEnv;
@@ -49,6 +52,7 @@ export type SharedPlatformConfig = Pick<
 	| "resolvePublicApiUrl"
 	| "trustedOrigins"
 	| "social"
+	| "turnstile"
 	| "authBaseURL"
 	| "email"
 	| "allowFirstUserAdmin"
@@ -76,6 +80,11 @@ const emailFrom = (env: SharedEnv): EmailDeliveryConfig => ({
 	from: env.EMAIL_FROM,
 });
 
+const turnstileFrom = (env: SharedEnv): TurnstileConfig => ({
+	siteKey: env.TURNSTILE_SITE_KEY,
+	secretKey: env.TURNSTILE_SECRET_KEY,
+});
+
 /**
  * Core-only env resolution. Storage, Stripe, AI and MCP pieces are
  * contributed by their feature modules (`FeatureModule.platform`); see
@@ -93,6 +102,7 @@ export const sharedPlatformConfig = (env: SharedEnv): SharedPlatformConfig => {
 		},
 		trustedOrigins: resolveTrustedOrigins(env.TRUSTED_ORIGINS),
 		social: socialFrom(env),
+		turnstile: turnstileFrom(env),
 		authBaseURL: env.BETTER_AUTH_URL,
 		email: emailFrom(env),
 		allowFirstUserAdmin: env.ALLOW_FIRST_USER_ADMIN === "true",
