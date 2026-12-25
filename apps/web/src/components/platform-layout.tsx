@@ -35,7 +35,7 @@ import { BRAND } from "@/lib/brand";
 
 type PlatformRoute = "/account" | AdminNavTo;
 
-const CORE_ADMIN_NAV: readonly AdminNavItem[] = [
+export const CORE_ADMIN_NAV: readonly AdminNavItem[] = [
 	{
 		id: "overview",
 		to: "/admin",

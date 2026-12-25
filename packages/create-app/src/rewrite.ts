@@ -357,6 +357,7 @@ function rewriteWebTypes(outDir: string, preset: ResolvedSelection): void {
 	const sidebarTo: string[] = [];
 	const sidebarLabels: string[] = [];
 	const settingsTo: string[] = [];
+	const adminTo: string[] = [];
 	const mobileTo: string[] = [];
 
 	const coreSidebar = existsSync(
@@ -368,6 +369,10 @@ function rewriteWebTypes(outDir: string, preset: ResolvedSelection): void {
 		outDir,
 		"apps/web/src/components/org-settings-nav.ts",
 	);
+	const coreAdmin = readOut(
+		outDir,
+		"apps/web/src/components/platform-layout.tsx",
+	);
 	const coreMobile = readOut(
 		outDir,
 		"apps/web/src/components/mobile-tab-bar.tsx",
@@ -378,6 +383,9 @@ function rewriteWebTypes(outDir: string, preset: ResolvedSelection): void {
 	);
 	settingsTo.push(
 		...literals(extractConstArray(coreSettings, "CORE_SETTINGS_NAV"), "to"),
+	);
+	adminTo.push(
+		...literals(extractConstArray(coreAdmin, "CORE_ADMIN_NAV"), "to"),
 	);
 	mobileTo.push(
 		...literals(extractConstArray(coreMobile, "CORE_MOBILE_TABS"), "to"),
@@ -400,6 +408,7 @@ function rewriteWebTypes(outDir: string, preset: ResolvedSelection): void {
 		settingsTo.push(
 			...literals(extractFieldArray(webSource, "settingsNav"), "to"),
 		);
+		adminTo.push(...literals(extractFieldArray(webSource, "adminNav"), "to"));
 		mobileTo.push(
 			...literals(extractFieldArray(webSource, "mobileTabs"), "to"),
 		);
@@ -408,6 +417,7 @@ function rewriteWebTypes(outDir: string, preset: ResolvedSelection): void {
 	source = replaceUnion(source, "OrgSidebarNavTo", sidebarTo);
 	source = replaceUnion(source, "OrgSidebarNavLabelKey", sidebarLabels);
 	source = replaceUnion(source, "SettingsNavTo", settingsTo);
+	source = replaceUnion(source, "AdminNavTo", adminTo);
 	source = replaceUnion(source, "MobileTabTo", mobileTo);
 	writeOut(outDir, relativePath, source);
 }
@@ -717,6 +727,8 @@ const TEST_REQUIREMENTS: Record<string, string[]> = {
 	"apps/api/tests/routes.test.ts": ["attachments"],
 	"apps/api/tests/cleanup.test.ts": ["attachments", "webhooks", "recurrences"],
 	"apps/api/tests/redis-ports.test.ts": ["webhooks"],
+	"apps/api/tests/remote-auth.test.ts": ["oauth-provider"],
+	"apps/api/tests/shared-billing.test.ts": ["billing"],
 	"apps/web/tests/feature-cache.test.ts": [
 		"attachments",
 		"webhooks",
