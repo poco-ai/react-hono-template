@@ -1,0 +1,181 @@
+apps/api/src/core/platform/shared.ts
+  s_8305b679514bce::t_0478e730f87702 147
+  s_948a4e0bb64fb1::t_dd5c3bd5295344 41-45
+presets/features/oauth-provider.json
+  s_948a4e0bb64fb1::t_ec7b670062a893 1-27
+apps/web/src/features/oauth-provider/web.ts
+  s_948a4e0bb64fb1::t_0ad132bb9f2322 1-16
+apps/web/src/routeTree.gen.ts
+  s_948a4e0bb64fb1::t_53ede415cb816a 28,137-141,314,359,405,453,498,543,703-709,910,917
+presets/features/mcp.json
+  s_948a4e0bb64fb1::t_6fbb9e0cc3a587 6
+apps/web/src/i18n/locales/en/nav.ts
+  s_948a4e0bb64fb1::t_67c9f40267f470 6
+apps/api/src/features/oauth-provider/controllers/oauth-client.controller.ts
+  s_948a4e0bb64fb1::t_b3f6b82ee6ea76 1-70
+apps/api/.dev.vars.example
+  s_948a4e0bb64fb1::t_6fa001cdf67754 85-96
+  s_8305b679514bce::t_f8fe7fa7584c36 97
+apps/web/src/features/registry.ts
+  s_948a4e0bb64fb1::t_9d994de6e86171 14,25,66,140-141,196-200
+  s_f59652f933ac55::t_a06011796bbf7c 201-203
+apps/web/tests/web-registry.test.ts
+  s_948a4e0bb64fb1::t_e12ef6a586ddcb 10
+  s_948a4e0bb64fb1::t_6e7bf4580eb710 180-182,311-317
+  s_f59652f933ac55::t_bf2323b3009d3f 318
+apps/api/src/core/compose.ts
+  s_948a4e0bb64fb1::t_a7bf1320520520 272-274,283-287,327,471,531
+  s_8305b679514bce::t_759bb7432aaf13 130,532-533,546
+packages/shared/src/quota.ts
+  s_948a4e0bb64fb1::t_a62a6a038f51ab 171-174
+apps/web/src/pages/admin-oauth-clients.tsx
+  s_948a4e0bb64fb1::t_dc2e4b6d6b9d1f 1-348
+apps/api/src/feature-context.ts
+  s_948a4e0bb64fb1::t_deacaf452b774e 7,32
+apps/api/src/core/lib/ports/platform.ts
+  s_948a4e0bb64fb1::t_995bac4bada84e 82-91,160,171
+  s_948a4e0bb64fb1::t_45e6da576e4168 136-140
+presets/presets/auth-hub.json
+  s_8305b679514bce::t_cea7b8f5bd6135 4-6
+  s_948a4e0bb64fb1::t_cfaac74125634b 1-3,7-15
+apps/api/src/features/oauth-provider/config.ts
+  s_948a4e0bb64fb1::t_715069b9462950 1-72
+apps/api/src/features/oauth-provider/dao/oauth-client.dao.ts
+  s_948a4e0bb64fb1::t_d033428dbb2968 1-41,43-71,73-156,159-160,162-163,166-172
+  s_948a4e0bb64fb1::t_fbe60291571cfd 42,157-158,161,164-165
+  s_8305b679514bce::t_9825509c62fb52 72
+apps/api/src/core/lib/access.ts
+  s_948a4e0bb64fb1::t_8a08194831c2a5 8,20
+apps/web/src/routes/_auth/admin/oauth-clients.tsx
+  s_948a4e0bb64fb1::t_a26580014b35a4 1-6
+apps/api/src/db/define-schema.ts
+  s_948a4e0bb64fb1::t_6822dba4d7d770 12,36
+apps/api/src/dependencies.ts
+  s_948a4e0bb64fb1::t_76398620f6fe79 8,39,56,75
+apps/web/src/components/platform-layout.tsx
+  s_948a4e0bb64fb1::t_88ea07a044f749 32-33,36-58,195-204
+apps/api/tests/compose-order.test.ts
+  s_948a4e0bb64fb1::t_ec95a537e990ee 73,126,160,179-182
+apps/api/src/core/lib/auth.ts
+  s_948a4e0bb64fb1::t_23730de8a08ac8 342,362
+  s_948a4e0bb64fb1::t_a8fc366497c518 3,130-171,198,215,322-324,331-334,340-341,348-361,363-365,551
+  s_8305b679514bce::t_4cd17d67bda369 546-550,552-556
+apps/api/src/features/oauth-provider/routes/admin-oauth-clients.ts
+  s_948a4e0bb64fb1::t_c5ddd2a1028f18 1-57
+apps/api/tests/architecture.test.ts
+  s_948a4e0bb64fb1::t_7536560e7aaedb 365-366,368
+apps/api/src/core/platform/types.ts
+  s_948a4e0bb64fb1::t_bb3161dea02f01 10,46
+apps/api/package.json
+  s_948a4e0bb64fb1::t_f44faa53638876 22
+apps/web/src/i18n/locales/en/audit.ts
+  s_948a4e0bb64fb1::t_36f10140011452 25-28
+apps/web/src/pages/consent.tsx
+  s_948a4e0bb64fb1::t_67ec04a6af54a1 23,32-33,53-55,62,67,69-71,82,84,102,110,121,139,148,152
+presets/presets/ai.json
+  s_948a4e0bb64fb1::t_c6e0332b92035f 6
+packages/create-app/tests/selection.test.ts
+  s_948a4e0bb64fb1::t_d0ab1e47bd15b9 83,98,100-104,109-110,112-119
+apps/api/src/features/oauth-provider/module.ts
+  s_948a4e0bb64fb1::t_e9bb213aaa9dc3 1-61
+apps/web/src/i18n/locales/zh/audit.ts
+  s_948a4e0bb64fb1::t_c471d54b8de0a4 27-30
+apps/web/src/features/oauth-provider/components/oauth-client-secret-dialog.tsx
+  s_948a4e0bb64fb1::t_037326eb790329 1-72
+  s_948a4e0bb64fb1::t_75b4891bf90a2f 73-74
+packages/shared/src/schemas/oauth-client.ts
+  s_948a4e0bb64fb1::t_01f31e282df9cb 1-213
+  s_948a4e0bb64fb1::t_e7f8137cab1ece 214
+presets/features/billing.json
+  s_948a4e0bb64fb1::t_f44b4ad07ebb05 6,26
+apps/api/src/app.ts
+  s_948a4e0bb64fb1::t_34715c83a9cf31 82-88,113-119
+  s_8305b679514bce::t_3a3acc9fe84ee0 120-121
+packages/shared/src/index.ts
+  s_948a4e0bb64fb1::t_2c7865602f8e07 25
+apps/api/src/routes.ts
+  s_948a4e0bb64fb1::t_f8de8e96e1bc7d 36,111-114
+  s_8305b679514bce::t_aba9a6ae479673 115-117
+apps/api/src/manifest.ts
+  s_948a4e0bb64fb1::t_4a22ab2b734596 15,37,48,78
+apps/api/src/core/lib/params.ts
+  s_948a4e0bb64fb1::t_6bcf54a2d941e0 120-123,167
+apps/web/src/features/oauth-provider/data.ts
+  s_948a4e0bb64fb1::t_9345d1ef95530b 1-141
+apps/web/src/features/web-types.ts
+  s_948a4e0bb64fb1::t_32cb6ecc581c2b 110-124,435-436
+apps/api/tests/oauth-provider.test.ts
+  s_8305b679514bce::t_76dfea0ba60181 556-557
+  s_948a4e0bb64fb1::t_20972c3567eb3c 1-14,16-320,337-360,363-533,537-540,542-544,546-555,558-561,563-565,567-579
+  s_948a4e0bb64fb1::t_3889d95cd513a8 361-362
+  s_948a4e0bb64fb1::t_4feb269e983f16 321-336,534-536,541,545,562,566
+  s_8305b679514bce::t_e3c07ae2eda16f 15
+apps/web/src/i18n/locales/zh/oauthProvider.ts
+  s_948a4e0bb64fb1::t_117c28a1ab09bf 49-53
+  s_948a4e0bb64fb1::t_17e23ba4fd4290 68-72
+  s_948a4e0bb64fb1::t_c86ee9d8e2dc17 1-48,54-67,73-97
+apps/web/src/i18n/locales/en/oauthProvider.ts
+  s_948a4e0bb64fb1::t_8770a5c0c59f3d 53-57
+  s_948a4e0bb64fb1::t_75a04733f93752 1-52,58-74,80-109
+  s_948a4e0bb64fb1::t_2969ac131bb10a 75-79
+apps/web/src/i18n/locales/en.ts
+  s_948a4e0bb64fb1::t_fb3dfb29359f66 41,72
+apps/web/src/i18n/locales/zh.ts
+  s_948a4e0bb64fb1::t_f20ac5d363d89f 42,73
+presets/presets/full.json
+  s_948a4e0bb64fb1::t_8ce9ba4ff7ea76 7
+apps/web/src/features/oauth-provider/components/oauth-client-form-dialog.tsx
+  s_948a4e0bb64fb1::t_b22ca5ae608960 315,318,320-322,332-333,335,337,344-350
+  s_948a4e0bb64fb1::t_8c073fd72b3a5a 277-279
+  s_948a4e0bb64fb1::t_988f767d3763dc 246,259,292
+  s_948a4e0bb64fb1::t_da1342b7bef136 1-245,247-258,260-276,280-291,293-314,316-317,319,323-331,334,336,338-343,351-411
+apps/api/src/features/oauth-provider/services/oauth-client.service.ts
+  s_948a4e0bb64fb1::t_aef0598eb9152e 155
+  s_8305b679514bce::t_3b57d1baf00e11 226-233
+  s_948a4e0bb64fb1::t_30903cf0311fd6 1-154,156-225,234-355
+apps/web/src/features/keys.ts
+  s_948a4e0bb64fb1::t_f58c24feffee76 321
+apps/api/tests/route-contributions.test.ts
+  s_948a4e0bb64fb1::t_5b91837bd2952e 71-72,77-78
+apps/api/src/features/oauth-provider/schema.ts
+  s_948a4e0bb64fb1::t_ad862d9302a307 1-266
+apps/web/src/i18n/locales/zh/nav.ts
+  s_948a4e0bb64fb1::t_45e2dc95cf8083 8
+bun.lock
+  s_948a4e0bb64fb1::t_9e8fc49c0d747f 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "1225ead5d15592f6cdebcf53ca817ab5442bb7f0",
+  "prompts": {},
+  "sessions": {
+    "s_8305b679514bce": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "2446622d-87b1-4b98-88fe-8d6b8043a176",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    },
+    "s_948a4e0bb64fb1": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "707e78b8-446a-4617-9157-96049250f5ea",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    },
+    "s_f59652f933ac55": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "ae298304-9b2d-41b2-9e1d-32de212e7d61",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0478e730f87702": 7
+  }
+}
