@@ -1,5 +1,5 @@
 import { AwsClient } from "aws4fetch";
-import type { StorageAdapter } from "./types";
+import type { StorageAdapter } from "../ports/platform";
 
 export interface S3ClientOptions {
 	accessKeyId: string;
@@ -18,15 +18,28 @@ const encodeKey = (key: string) =>
 
 export const createS3Client = (options: S3ClientOptions): StorageAdapter => {
 	let aws: AwsClient | null = null;
+	let awsNoRetry: AwsClient | null = null;
 
-	const client = () => {
-		if (!aws) {
-			const { accessKeyId, secretAccessKey, endpoint, bucket } = options;
-			if (!accessKeyId || !secretAccessKey || !endpoint || !bucket) {
-				throw new Error(
-					"S3 storage is not configured: set S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY",
-				);
+	const client = (retries?: number) => {
+		const { accessKeyId, secretAccessKey, endpoint, bucket } = options;
+		if (!accessKeyId || !secretAccessKey || !endpoint || !bucket) {
+			throw new Error(
+				"S3 storage is not configured: set S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY",
+			);
+		}
+		if (retries === 0) {
+			if (!awsNoRetry) {
+				awsNoRetry = new AwsClient({
+					accessKeyId,
+					secretAccessKey,
+					service: "s3",
+					region: options.region,
+					retries: 0,
+				});
 			}
+			return awsNoRetry;
+		}
+		if (!aws) {
 			aws = new AwsClient({
 				accessKeyId,
 				secretAccessKey,
@@ -96,6 +109,18 @@ export const createS3Client = (options: S3ClientOptions): StorageAdapter => {
 				contentLength: Number.isFinite(contentLength) ? contentLength : null,
 				etag: res.headers.get("etag"),
 			};
+		},
+		put: async (key, body, contentType) => {
+			// ReadableStream bodies cannot be replayed across aws4fetch retries.
+			const fetcher = body instanceof ReadableStream ? client(0) : client();
+			const res = await fetcher.fetch(objectUrl(key), {
+				method: "PUT",
+				headers: { "Content-Type": contentType },
+				body: body as BodyInit,
+			});
+			if (!res.ok) {
+				throw new Error(`S3 PUT ${key} failed with status ${res.status}`);
+			}
 		},
 		remove: async (key) => {
 			const res = await client().fetch(objectUrl(key), { method: "DELETE" });

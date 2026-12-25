@@ -6,12 +6,12 @@ import {
 	activityInsertWhenStatement,
 } from "../../../core/dao/activity.dao";
 import { sqlNow } from "../../../core/lib/sql-dialect";
+import { uploadNotPendingError } from "../../../core/lib/storage/upload-flow";
 import { user } from "../../../db/auth-schema";
 import { runBatch } from "../../../db/run-batch";
 import { attachments, comments } from "../../../db/schema";
 import type { Database } from "../../../db/types";
 import type { AttachmentDto } from "../dto/attachment.dto";
-import { uploadNotPendingError } from "../lib/upload-flow";
 import { registerPendingUpload } from "./pending-upload.dao";
 
 const ATTACHMENT_SELECT = {

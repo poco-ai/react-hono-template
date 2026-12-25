@@ -6,16 +6,16 @@ import {
 	MEDIA_MAX_SIZE,
 	type MediaRegisterInput,
 } from "@workspace/shared";
-import type { MediaAssetDao } from "../dao/media-asset.dao";
-import type { PendingUploadDao } from "../dao/pending-upload.dao";
-import type { StorageAdapter } from "../lib/types";
+import type { StorageAdapter } from "../../../core/lib/ports/platform";
 import {
 	assertStoredContentType,
 	assertUploadedObject,
 	loadPendingUpload,
 	reserveUpload,
 	uploadNotPendingError,
-} from "../lib/upload-flow";
+} from "../../../core/lib/storage/upload-flow";
+import type { MediaAssetDao } from "../dao/media-asset.dao";
+import type { PendingUploadDao } from "../dao/pending-upload.dao";
 import { MEDIA_KINDS } from "../lib/uploads";
 
 const PUBLIC_MEDIA_KINDS = new Set<string>(MEDIA_KINDS);

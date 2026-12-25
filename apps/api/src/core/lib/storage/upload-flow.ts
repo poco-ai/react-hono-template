@@ -1,10 +1,26 @@
 import { ApiError, ApiErrorCode } from "@workspace/shared";
-import type {
-	PendingUploadDao,
-	PendingUploadRow,
-} from "../dao/pending-upload.dao";
-import type { StorageAdapter } from "./types";
-import { PENDING_UPLOAD_TTL_MS, type UploadKind } from "./uploads";
+import type { StorageAdapter } from "../ports/platform";
+
+export const DEFAULT_PENDING_UPLOAD_TTL_MS = 60 * 60 * 1000;
+
+export type PendingUploadRecord<K extends string = string> = {
+	id: string;
+	key: string;
+	kind: K;
+	orgId: string | null;
+	userId: string;
+	targetId: string | null;
+	declaredSize: number;
+	contentType: string;
+	expiresAt: Date;
+	createdAt: Date;
+};
+
+export type PendingUploadStore<K extends string = string> = {
+	create(data: Omit<PendingUploadRecord<K>, "createdAt">): Promise<void>;
+	findByKey(key: string): Promise<PendingUploadRecord<K> | null>;
+	deleteByKey(key: string): Promise<void>;
+};
 
 type UploadedObjectStat = { size: number; contentType: string | null };
 
@@ -19,7 +35,7 @@ export const uploadNotPendingError = () =>
  * fails the reserved row is dropped again so the quota is not held by an
  * upload that can never complete.
  */
-export const reserveUpload = async ({
+export const reserveUpload = async <K extends string = string>({
 	pendingUploadDao,
 	storage,
 	logLabel,
@@ -31,11 +47,12 @@ export const reserveUpload = async ({
 	declaredSize,
 	contentType,
 	expiresIn,
+	ttlMs = DEFAULT_PENDING_UPLOAD_TTL_MS,
 }: {
-	pendingUploadDao: Pick<PendingUploadDao, "create" | "deleteByKey">;
+	pendingUploadDao: Pick<PendingUploadStore<K>, "create" | "deleteByKey">;
 	storage: StorageAdapter;
 	logLabel: string;
-	kind: UploadKind;
+	kind: K;
 	orgId: string | null;
 	userId: string;
 	key: string;
@@ -43,6 +60,7 @@ export const reserveUpload = async ({
 	declaredSize: number;
 	contentType: string;
 	expiresIn: number;
+	ttlMs?: number;
 }): Promise<{ key: string; uploadUrl: string; expiresIn: number }> => {
 	await pendingUploadDao.create({
 		id: crypto.randomUUID(),
@@ -53,7 +71,7 @@ export const reserveUpload = async ({
 		targetId,
 		declaredSize,
 		contentType,
-		expiresAt: new Date(Date.now() + PENDING_UPLOAD_TTL_MS),
+		expiresAt: new Date(Date.now() + ttlMs),
 	});
 	try {
 		const uploadUrl = await storage.presignPut(
@@ -75,7 +93,7 @@ export const reserveUpload = async ({
 };
 
 /** Loads the reservation made by `reserveUpload`, rejecting stale/foreign rows. */
-export const loadPendingUpload = async ({
+export const loadPendingUpload = async <K extends string = string>({
 	pendingUploadDao,
 	key,
 	orgId,
@@ -83,13 +101,13 @@ export const loadPendingUpload = async ({
 	kind,
 	targetId,
 }: {
-	pendingUploadDao: Pick<PendingUploadDao, "findByKey">;
+	pendingUploadDao: Pick<PendingUploadStore<K>, "findByKey">;
 	key: string;
 	orgId: string | null;
 	userId: string;
-	kind: UploadKind;
+	kind: K;
 	targetId?: string;
-}): Promise<PendingUploadRow> => {
+}): Promise<PendingUploadRecord<K>> => {
 	const pending = await pendingUploadDao.findByKey(key);
 	if (
 		!pending ||

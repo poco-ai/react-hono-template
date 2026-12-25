@@ -1,11 +1,11 @@
 /**
  * Platform contracts owned by core.
  *
- * The concrete implementations live in their feature slices (S3 client,
- * Stripe setup, AI provider config, MCP env, webhook queue), but `AppPlatform`
- * and the module protocol must compile when those slices are trimmed. Feature
- * modules contribute the concrete pieces through `FeatureModule.platform`,
- * and this file only keeps the structural shapes.
+ * The concrete implementations for Stripe, AI, MCP, and webhook queues live
+ * in their feature slices (the S3 client lives in `core/lib/storage`), while
+ * `AppPlatform` and the module protocol must compile when those slices are
+ * trimmed. Feature modules contribute the concrete pieces through
+ * `FeatureModule.platform`, and this file only keeps the structural shapes.
  */
 
 export interface StorageAdapter {
@@ -25,6 +25,11 @@ export interface StorageAdapter {
 		contentLength: number | null;
 		etag: string | null;
 	} | null>;
+	put(
+		key: string,
+		body: BodyInit | Uint8Array | ArrayBuffer | ReadableStream,
+		contentType: string,
+	): Promise<void>;
 	remove(key: string): Promise<void>;
 	publicUrl(key: string): string | null;
 }

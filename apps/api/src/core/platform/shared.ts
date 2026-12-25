@@ -1,6 +1,7 @@
 import type { EmailDeliveryConfig } from "../lib/email";
 import type { FeaturePlatformPieces, PlatformEnv } from "../lib/ports/platform";
 import type { SocialProvidersConfig } from "../lib/social-providers";
+import { s3ClientFromConfig } from "../lib/storage/s3-client";
 import type { TurnstileConfig } from "../lib/turnstile";
 import { resolveTrustedOrigins } from "./origins";
 import type { AppPlatform } from "./types";
@@ -92,9 +93,9 @@ const turnstileFrom = (env: SharedEnv): TurnstileConfig => ({
 });
 
 /**
- * Core-only env resolution. Storage, Stripe, AI and MCP pieces are
- * contributed by their feature modules (`FeatureModule.platform`); see
- * `createPlatform`.
+ * Core-only env resolution. Storage defaults to `s3ClientFromConfig(env)` in
+ * `featurePlatform`; Stripe, AI and MCP pieces are contributed by their feature
+ * modules (`FeatureModule.platform`).
  */
 export const sharedPlatformConfig = (env: SharedEnv): SharedPlatformConfig => {
 	const appWebUrl = env.APP_WEB_URL?.trim() || "http://localhost:5173";
@@ -132,7 +133,8 @@ export const featurePlatform = (
 	}
 	return {
 		aiRateLimiters: pieces.aiRateLimiters ?? {},
-		storage: pieces.storage ?? null,
+		storage:
+			pieces.storage !== undefined ? pieces.storage : s3ClientFromConfig(env),
 		webhookQueue: pieces.webhookQueue ?? null,
 		stripeSetup: pieces.stripeSetup ?? { status: "disabled", context: null },
 		aiConfig: pieces.aiConfig ?? {},

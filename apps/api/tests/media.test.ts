@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError, ApiErrorCode, MEDIA_MAX_SIZE } from "@workspace/shared";
+import type { StorageAdapter } from "../src/core/lib/ports/platform";
 import type {
 	MediaAssetDao,
 	MediaAssetRow,
@@ -9,7 +10,6 @@ import type {
 	PendingUploadDao,
 	PendingUploadRow,
 } from "../src/features/attachments/dao/pending-upload.dao";
-import type { StorageAdapter } from "../src/features/attachments/lib/types";
 import { createMediaService } from "../src/features/attachments/services/media.service";
 
 const harness = ({
@@ -115,6 +115,7 @@ const harness = ({
 					}
 				: null;
 		},
+		put: async () => {},
 		remove: async (key: string) => {
 			removed.push(key);
 		},

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { MemberDao } from "../src/core/dao/member.dao";
 import { createCleanupScheduledJob } from "../src/core/jobs/cleanup-job";
 import type { BackgroundFn } from "../src/core/lib/background";
+import type { StorageAdapter } from "../src/core/lib/ports/platform";
 import { createCleanupService } from "../src/core/services/cleanup.service";
 import { createAiConversationCleanupHandler } from "../src/features/ai/services/ai-conversation.service";
 import { createAttachmentDao } from "../src/features/attachments/dao/attachment.dao";
@@ -14,7 +15,6 @@ import {
 	createPendingUploadDao,
 	type PendingUploadDao,
 } from "../src/features/attachments/dao/pending-upload.dao";
-import type { StorageAdapter } from "../src/features/attachments/lib/types";
 import { createStorageCleanupHandler } from "../src/features/attachments/services/attachment.service";
 import {
 	createNotificationCleanupHandler,

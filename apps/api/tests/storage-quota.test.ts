@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError, ApiErrorCode, PLANS } from "@workspace/shared";
+import type { StorageAdapter } from "../src/core/lib/ports/platform";
 import type { AttachmentDao } from "../src/features/attachments/dao/attachment.dao";
 import type {
 	PendingUploadDao,
 	PendingUploadRow,
 } from "../src/features/attachments/dao/pending-upload.dao";
 import type { AttachmentDto } from "../src/features/attachments/dto/attachment.dto";
-import type { StorageAdapter } from "../src/features/attachments/lib/types";
 import { createAttachmentService } from "../src/features/attachments/services/attachment.service";
 import { createStorageUsageService } from "../src/features/billing/services/storage-usage.service";
 
@@ -152,6 +152,7 @@ const harness = ({
 		presignGet: async (key: string) => `https://storage.example/${key}`,
 		stat: async (key: string) => objects.get(key) ?? null,
 		get: async () => null,
+		put: async () => {},
 		remove: async () => {},
 		publicUrl: () => null,
 	} satisfies StorageAdapter;

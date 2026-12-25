@@ -12,9 +12,16 @@ import {
 import type { BackgroundFn } from "../../../core/lib/background";
 import type { CleanupHandler } from "../../../core/lib/ports/cleanup";
 import type { PlanLimitsSource } from "../../../core/lib/ports/plan";
+import type { StorageAdapter } from "../../../core/lib/ports/platform";
 import type { StorageQuota } from "../../../core/lib/ports/quota";
 import type { StorageUsage } from "../../../core/lib/ports/storage-usage";
 import type { WebhookDispatcher } from "../../../core/lib/ports/webhook-dispatcher";
+import {
+	assertStoredContentType,
+	assertUploadedObject,
+	loadPendingUpload,
+	reserveUpload,
+} from "../../../core/lib/storage/upload-flow";
 import type { CommentDao } from "../../comments/dao/comment.dao";
 import type { IssueDao } from "../../issues/dao/issue.dao";
 import type { IssueDto } from "../../issues/dto/issue.dto";
@@ -28,13 +35,6 @@ import type {
 	AttachmentWithUrlDto,
 	PresignAttachmentResponseDto,
 } from "../dto/attachment.dto";
-import type { StorageAdapter } from "../lib/types";
-import {
-	assertStoredContentType,
-	assertUploadedObject,
-	loadPendingUpload,
-	reserveUpload,
-} from "../lib/upload-flow";
 import { PENDING_CLEANUP_LIMIT, SUPERSEDED_MEDIA_TTL_MS } from "../lib/uploads";
 
 export const ATTACHMENT_UPLOAD_URL_EXPIRES_IN = 600;

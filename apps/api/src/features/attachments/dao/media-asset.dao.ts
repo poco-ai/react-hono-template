@@ -10,9 +10,9 @@ import {
 	sql,
 } from "drizzle-orm";
 import { sqlNow } from "../../../core/lib/sql-dialect";
+import { uploadNotPendingError } from "../../../core/lib/storage/upload-flow";
 import { mediaAssets } from "../../../db/schema";
 import type { Database } from "../../../db/types";
-import { uploadNotPendingError } from "../lib/upload-flow";
 import { type MediaKind, NON_QUOTA_MEDIA_KINDS } from "../lib/uploads";
 import { registerPendingUpload } from "./pending-upload.dao";
 
