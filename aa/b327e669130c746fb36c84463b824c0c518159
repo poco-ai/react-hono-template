@@ -1,0 +1,78 @@
+apps/api/tests/shared-billing.test.ts
+  s_7db00eaa72514e::t_c79c4412ef0b46 1-12,14-351,356-444,462-534,542-755
+  s_7db00eaa72514e::t_5bc96729aa01bd 446
+  s_8305b679514bce::t_30b89366034829 445,447-461
+  s_8305b679514bce::t_f55fb817308de6 535-541
+  s_7db00eaa72514e::t_b9f19798cafec5 13,352-355
+apps/api/src/env.d.ts
+  s_7db00eaa72514e::t_a4a9f2df31ba3f 29-35
+apps/api/.dev.vars.example
+  s_7db00eaa72514e::t_f19d418e1c33cf 51-61
+apps/api/src/features/billing/services/quota.service.ts
+  s_7db00eaa72514e::t_e5969e63a7dcbe 169-228,382-383,397,539-565
+apps/api/src/core/compose.ts
+  s_7db00eaa72514e::t_5bc96729aa01bd 560
+  s_7db00eaa72514e::t_e3da41d92f2b6a 1,21,119,311-313,336,465
+apps/api/src/core/lib/remote-billing.ts
+  s_7db00eaa72514e::t_5bc96729aa01bd 82-84
+  s_7db00eaa72514e::t_0ff7d3f9eeba27 391,409
+  s_7db00eaa72514e::t_1c5f27188ff33e 1-81,85-390,392-408,410-417
+presets/features/core.json
+  s_7db00eaa72514e::t_420450da20a9ed 34-38,59
+  s_8305b679514bce::t_47b91b0cb5a7af 33
+apps/api/src/features/billing/services/billing.service.ts
+  s_7db00eaa72514e::t_7053c6de21e7e5 4-8,37,50,54-55,107-115,118-160,207-209,256-258,300-304
+  s_8305b679514bce::t_5f1d68606c83ef 43-44
+apps/api/src/features/billing/module.ts
+  s_7db00eaa72514e::t_1a4cfec192119a 1,8-13,21,27,38-41,54-87,122,133-140,160-170
+  s_8305b679514bce::t_90db117a338cf8 3-7
+  s_8305b679514bce::t_beaf6989d51d7d 88-94,107,111-112,116
+  s_8305b679514bce::t_0d3fbf3e92156f 108-110,113-115
+  s_7db00eaa72514e::t_5bc96729aa01bd 23-26
+apps/api/src/features/billing/routes/internal-billing.ts
+  s_7db00eaa72514e::t_7bd33c99fe6d99 1-136,142-174
+  s_8305b679514bce::t_1f28566843a803 137-141
+apps/api/src/core/platform/shared.ts
+  s_7db00eaa72514e::t_7e595722cbd264 4-7,64,70,118
+packages/shared/src/schemas/internal-billing.ts
+  s_7db00eaa72514e::t_5bc96729aa01bd 3-8
+  s_7db00eaa72514e::t_a86f1dfb38328c 1-2,9-145
+apps/api/src/core/platform/types.ts
+  s_7db00eaa72514e::t_5e848352a37e98 17,39
+apps/api/src/core/lib/crypto.ts
+  s_7db00eaa72514e::t_66f04c0bea8cec 4-6,8,11-25
+  s_7db00eaa72514e::t_5bc96729aa01bd 9-10
+apps/api/src/features/billing/services/remote-quota.service.ts
+  s_7db00eaa72514e::t_40369193cf334a 1-114
+apps/api/src/app.ts
+  s_7db00eaa72514e::t_4590100ce7d111 319-324
+packages/shared/src/index.ts
+  s_7db00eaa72514e::t_a019e2eba88084 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "aab327e669130c746fb36c84463b824c0c518159",
+  "prompts": {},
+  "sessions": {
+    "s_7db00eaa72514e": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f0f99aa1-a48f-48b6-8bd1-393821f02738",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    },
+    "s_8305b679514bce": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "2446622d-87b1-4b98-88fe-8d6b8043a176",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_93e385fe7a08f6": 7
+  }
+}
