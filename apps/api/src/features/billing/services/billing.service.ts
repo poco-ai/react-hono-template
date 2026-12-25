@@ -1,10 +1,13 @@
 import { ApiError, ApiErrorCode, PLANS } from "@workspace/shared";
 import type { MemberDao } from "../../../core/dao/member.dao";
 import type { AnalyticsPort } from "../../../core/lib/ports/analytics";
+import {
+	REMOTE_BILLING_FORBIDDEN_MESSAGE,
+	type RemoteBillingClient,
+	withStorageUsageOverride,
+} from "../../../core/lib/remote-billing";
 import type { AuditService } from "../../../core/services/audit.service";
 import type { PlanService } from "../../../core/services/plan.service";
-import type { ProjectDao } from "../../projects/dao/project.dao";
-import type { WebhookDao } from "../../webhooks/dao/webhook.dao";
 import type { BillingDao } from "../dao/billing.dao";
 import type {
 	BillingDto,
@@ -31,21 +34,25 @@ export const createBillingService = ({
 	plans,
 	storageUsage,
 	quota,
+	remoteBilling,
 	audit,
 	analytics,
 }: {
 	billingDao: BillingDao;
 	memberDao: MemberDao;
-	projectDao?: Pick<ProjectDao, "countByOrg">;
-	webhookDao?: Pick<WebhookDao, "countByOrg">;
+	projectDao?: { countByOrg: (orgId: string) => Promise<number> };
+	webhookDao?: { countByOrg: (orgId: string) => Promise<number> };
 	stripeSetup: StripeSetup;
 	mockEnabled: boolean;
 	plans: PlanService;
 	storageUsage?: Pick<StorageUsageService, "getOrgUsage">;
 	quota?: Pick<QuotaService, "overview">;
+	remoteBilling?: Pick<RemoteBillingClient, "getEntitlements">;
 	audit?: Pick<AuditService, "prepare" | "record">;
 	analytics?: AnalyticsPort;
 }) => {
+	const remoteManagedError = () =>
+		new ApiError(ApiErrorCode.FORBIDDEN, REMOTE_BILLING_FORBIDDEN_MESSAGE);
 	const afterPlanChange = async (
 		orgId: string,
 		previousPlan: string,
@@ -97,8 +104,60 @@ export const createBillingService = ({
 		);
 	};
 
+	const localWebhookHandler = reconcileStripeEvent({
+		billingDao,
+		memberDao,
+		stripeSetup,
+		plans,
+		audit,
+		analytics,
+	});
+
 	return {
 		getBilling: async (orgId: string): Promise<BillingDto> => {
+			if (remoteBilling) {
+				const [entitlements, members, projects, webhooks, storage] =
+					await Promise.all([
+						remoteBilling.getEntitlements(orgId),
+						memberDao.countByOrg(orgId),
+						projectDao ? projectDao.countByOrg(orgId) : Promise.resolve(0),
+						webhookDao ? webhookDao.countByOrg(orgId) : Promise.resolve(0),
+						storageUsage
+							? storageUsage.getOrgUsage(orgId)
+							: Promise.resolve(null),
+					]);
+				const overview = withStorageUsageOverride(
+					entitlements.quota,
+					storageUsage ? (storage?.total ?? 0) : undefined,
+				);
+				const storageMeter = overview.meters.find(
+					(meter) => meter.meter === "storage.bytes",
+				);
+				const aiMeter = overview.meters.find(
+					(meter) => meter.meter === "ai.tokens",
+				);
+				const limits: BillingLimits = {
+					...PLANS[entitlements.plan],
+					...entitlements.limits,
+					...(storageMeter ? { storageBytes: storageMeter.included } : {}),
+					...(aiMeter ? { aiMonthlyTokens: aiMeter.included } : {}),
+				};
+				return {
+					plan: entitlements.plan,
+					limits,
+					usage: {
+						members,
+						projects,
+						webhooks,
+						storageBytes: storage?.total ?? 0,
+					},
+					meters: overview.meters,
+					credits: overview.credits,
+					stripeEnabled: false,
+					mockMode: false,
+					currentPeriodEnd: null,
+				};
+			}
 			const subscription = await billingDao.findByOrg(orgId);
 			const [members, projects, webhooks, storage] = await Promise.all([
 				memberDao.countByOrg(orgId),
@@ -145,6 +204,9 @@ export const createBillingService = ({
 			origin: string,
 			actorId?: string,
 		): Promise<CheckoutResponseDto> => {
+			if (remoteBilling) {
+				throw remoteManagedError();
+			}
 			const stripe = requireCompleteStripe();
 			if (stripe) {
 				const ownerEmail = await memberDao.findOwnerEmail(orgId);
@@ -191,6 +253,9 @@ export const createBillingService = ({
 			origin: string,
 			actorId?: string,
 		): Promise<PortalResponseDto> => {
+			if (remoteBilling) {
+				throw remoteManagedError();
+			}
 			const stripe = requireCompleteStripe();
 			if (stripe) {
 				const subscription = await billingDao.findByOrg(orgId);
@@ -232,14 +297,11 @@ export const createBillingService = ({
 			return { url: null };
 		},
 
-		handleWebhookEvent: reconcileStripeEvent({
-			billingDao,
-			memberDao,
-			stripeSetup,
-			plans,
-			audit,
-			analytics,
-		}),
+		handleWebhookEvent: remoteBilling
+			? async () => {
+					throw remoteManagedError();
+				}
+			: localWebhookHandler,
 	};
 };
 

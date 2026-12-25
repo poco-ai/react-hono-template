@@ -1,4 +1,4 @@
-import type { Context } from "hono";
+import type { Context, Hono } from "hono";
 import type { Database } from "../db/types";
 import { createActivityDao } from "./dao/activity.dao";
 import { createAdminUserDao } from "./dao/admin-user.dao";
@@ -18,6 +18,7 @@ import { createPlanSourceHolder, type PlanSource } from "./lib/ports/plan";
 import type { FeaturePlatformPieces, PlatformEnv } from "./lib/ports/platform";
 import type { QuotaUsageSink } from "./lib/ports/quota";
 import type { PlanRateLimiters } from "./lib/rate-limit";
+import type { ResolvedBillingModeConfig } from "./lib/remote-billing";
 import { createAdminOrgService } from "./services/admin-org.service";
 import { createAdminUserService } from "./services/admin-user.service";
 import { createAuditService } from "./services/audit.service";
@@ -115,6 +116,7 @@ export type ComposePlatform = {
 	db: Database;
 	cache: CacheStore;
 	billingMockEnabled: boolean;
+	billingMode?: ResolvedBillingModeConfig;
 	appWebUrl?: string;
 	resolvePublicApiUrl?: (requestUrl: string) => string;
 	allowFirstUserAdmin?: boolean;
@@ -306,6 +308,9 @@ type StripeWebhookOf<Modules extends readonly FeatureModule[]> =
 			: null
 		: null;
 
+type InternalBillingAppOf<Modules extends readonly FeatureModule[]> =
+	ExtrasOf<Modules> extends { internalBillingApp: infer A } ? A : null;
+
 export type ComposedResult<Modules extends readonly FeatureModule[]> = {
 	/** The full service graph; re-exported as `Dependencies` for consumers. */
 	dependencies: {
@@ -328,6 +333,7 @@ export type ComposedResult<Modules extends readonly FeatureModule[]> = {
 	v1App: V1AppOf<Modules>;
 	mcpEndpoint: McpEndpointOf<Modules>;
 	stripeWebhook: StripeWebhookOf<Modules>;
+	internalBillingApp: InternalBillingAppOf<Modules>;
 	analytics: AnalyticsPort;
 };
 
@@ -456,6 +462,7 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 		db,
 		cache,
 		billingMockEnabled: platform.billingMockEnabled,
+		billingMode: platform.billingMode,
 		appWebUrl: platform.appWebUrl ?? "http://localhost:5173",
 		resolvePublicApiUrl:
 			platform.resolvePublicApiUrl ??
@@ -550,6 +557,7 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 			: null,
 		stripeWebhook:
 			(extras.stripeWebhook as StripeWebhookHandler | undefined) ?? null,
+		internalBillingApp: (extras.internalBillingApp as Hono | undefined) ?? null,
 	};
 
 	return {

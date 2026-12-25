@@ -16,6 +16,7 @@ export * from "./schemas/comment";
 export * from "./schemas/config";
 export * from "./schemas/cycle";
 export * from "./schemas/favorite";
+export * from "./schemas/internal-billing";
 export * from "./schemas/issue";
 export * from "./schemas/issue-query";
 export * from "./schemas/issue-template";

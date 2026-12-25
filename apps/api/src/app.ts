@@ -316,6 +316,12 @@ export const createApp = (platform: AppPlatform) => {
 
 	const stripeWebhook = composed.stripeWebhook;
 	if (stripeWebhook) app.post("/api/stripe/webhook", stripeWebhook);
+	// Internal service-to-service billing/quota endpoints stay outside `/api/*`
+	// CORS and browser session middleware (and outside the typed AppType RPC chain).
+	const internalBillingApp = composed.internalBillingApp as Hono | null;
+	if (internalBillingApp) {
+		app.route("/internal/billing", internalBillingApp);
+	}
 	app.notFound((c) => fail(c, ApiErrorCode.NOT_FOUND, "Route not found", 404));
 	app.get("/healthz", (c) => c.json({ ok: true }));
 	app.get("/", (c) => c.text("Hello Hono!"));

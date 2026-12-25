@@ -14,6 +14,7 @@ import type {
 } from "../lib/ports/platform";
 import type { PlanRateLimiters } from "../lib/rate-limit";
 import type { ResolvedAuthModeConfig } from "../lib/remote-auth";
+import type { ResolvedBillingModeConfig } from "../lib/remote-billing";
 import type { SocialProvidersConfig } from "../lib/social-providers";
 import type { TurnstileConfig } from "../lib/turnstile";
 
@@ -35,6 +36,7 @@ export type AppPlatform = {
 	webhookQueue: WebhookJobQueuePort | null;
 	stripeSetup: StripeSetupPort;
 	billingMockEnabled: boolean;
+	billingMode?: ResolvedBillingModeConfig;
 	aiConfig: AiProviderConfigPort;
 	aiRateLimiters?: AiRateLimitersPort;
 	apiRateLimiters?: PlanRateLimiters;

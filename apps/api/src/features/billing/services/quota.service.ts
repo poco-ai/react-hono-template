@@ -166,6 +166,66 @@ export const createQuotaService = ({
 		});
 	};
 
+	const settleWithOutcome = async (input: {
+		orgId: string;
+		idempotencyKey: string;
+		actualQuantity: number;
+		/** Charge the whole hold. Storage uses this because the hold is a credit delta, not the byte count. */
+		consumeAll?: boolean;
+		aiUsage?: {
+			userId: string;
+			inputTokens: number;
+			outputTokens: number;
+			toolCalls: number;
+		};
+	}): Promise<boolean> => {
+		const reservation = await dao.findReservationByKey(
+			input.orgId,
+			input.idempotencyKey,
+		);
+		if (reservation?.status !== "held") return false;
+		const { policy } = await resolvePolicy(
+			input.orgId,
+			reservation.meter as MeterId,
+		);
+		const split = input.consumeAll
+			? {
+					actual: reservation.estimated,
+					meterUsed: reservation.meterHeld,
+					creditsUsed: reservation.creditsHeld,
+				}
+			: splitActual({
+					actual: input.actualQuantity,
+					meterHeld: reservation.meterHeld,
+					creditsHeld: reservation.creditsHeld,
+					creditRate: policy.creditRate,
+				});
+		const won = await finalize(reservation, {
+			status: "settled",
+			settled: split.actual,
+			meterUsed: split.meterUsed,
+			creditsUsed: split.creditsUsed,
+			sourceType: "settle",
+			quantity: split.actual,
+			creditsDelta: -split.creditsUsed,
+		});
+		// Usage is recorded only when this call won the finalize, so a
+		// replayed settle never double-counts.
+		if (!won) return false;
+		if (input.aiUsage && usageSinks.length > 0) {
+			const usage: QuotaUsageRecord = {
+				userId: input.aiUsage.userId,
+				inputTokens: input.aiUsage.inputTokens,
+				outputTokens: input.aiUsage.outputTokens,
+				toolCalls: input.aiUsage.toolCalls,
+			};
+			for (const sink of usageSinks) {
+				await sink(input.orgId, usage);
+			}
+		}
+		return true;
+	};
+
 	return {
 		resolvePolicy,
 
@@ -319,6 +379,8 @@ export const createQuotaService = ({
 			return reservation;
 		},
 
+		settleWithOutcome,
+
 		settle: async (input: {
 			orgId: string;
 			idempotencyKey: string;
@@ -332,48 +394,7 @@ export const createQuotaService = ({
 				toolCalls: number;
 			};
 		}): Promise<void> => {
-			const reservation = await dao.findReservationByKey(
-				input.orgId,
-				input.idempotencyKey,
-			);
-			if (reservation?.status !== "held") return;
-			const { policy } = await resolvePolicy(
-				input.orgId,
-				reservation.meter as MeterId,
-			);
-			const split = input.consumeAll
-				? {
-						actual: reservation.estimated,
-						meterUsed: reservation.meterHeld,
-						creditsUsed: reservation.creditsHeld,
-					}
-				: splitActual({
-						actual: input.actualQuantity,
-						meterHeld: reservation.meterHeld,
-						creditsHeld: reservation.creditsHeld,
-						creditRate: policy.creditRate,
-					});
-			const won = await finalize(reservation, {
-				status: "settled",
-				settled: split.actual,
-				meterUsed: split.meterUsed,
-				creditsUsed: split.creditsUsed,
-				sourceType: "settle",
-				quantity: split.actual,
-				creditsDelta: -split.creditsUsed,
-			});
-			// Usage is recorded only when this call won the finalize, so a
-			// replayed settle never double-counts.
-			if (!won || !input.aiUsage || usageSinks.length === 0) return;
-			const usage: QuotaUsageRecord = {
-				userId: input.aiUsage.userId,
-				inputTokens: input.aiUsage.inputTokens,
-				outputTokens: input.aiUsage.outputTokens,
-				toolCalls: input.aiUsage.toolCalls,
-			};
-			for (const sink of usageSinks) {
-				await sink(input.orgId, usage);
-			}
+			await settleWithOutcome(input);
 		},
 
 		release: async (input: {
@@ -515,4 +536,30 @@ export const createQuotaService = ({
 	};
 };
 
-export type QuotaService = ReturnType<typeof createQuotaService>;
+export type QuotaReservationMeta = {
+	id: string;
+	status: string;
+};
+
+type LocalQuotaService = ReturnType<typeof createQuotaService>;
+
+export type QuotaService = Omit<
+	LocalQuotaService,
+	"authorize" | "authorizeStorage"
+> & {
+	authorize: (input: {
+		orgId: string;
+		meter: MeterId;
+		quantity: number;
+		idempotencyKey: string;
+		actor?: QuotaActor;
+		dimensions?: QuotaDimensions;
+	}) => Promise<QuotaReservationMeta>;
+	authorizeStorage: (input: {
+		orgId: string;
+		currentBytes: number;
+		incomingBytes: number;
+		idempotencyKey: string;
+		actor?: QuotaActor;
+	}) => Promise<unknown>;
+};

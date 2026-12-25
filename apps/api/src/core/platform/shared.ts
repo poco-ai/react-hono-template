@@ -1,6 +1,10 @@
 import type { EmailDeliveryConfig } from "../lib/email";
 import type { FeaturePlatformPieces, PlatformEnv } from "../lib/ports/platform";
 import { type RemoteAuthEnv, resolveAuthModeConfig } from "../lib/remote-auth";
+import {
+	type BillingModeEnv,
+	resolveBillingModeConfig,
+} from "../lib/remote-billing";
 import type { SocialProvidersConfig } from "../lib/social-providers";
 import { s3ClientFromConfig } from "../lib/storage/s3-client";
 import type { TurnstileConfig } from "../lib/turnstile";
@@ -57,11 +61,13 @@ export type SharedEnv = {
 	ALLOW_FIRST_USER_ADMIN?: string;
 	AUTH_ALLOW_INSECURE_LOGGING?: string;
 } & RemoteAuthEnv &
+	BillingModeEnv &
 	PlatformEnv;
 
 export type SharedPlatformConfig = Pick<
 	AppPlatform,
 	| "billingMockEnabled"
+	| "billingMode"
 	| "appWebUrl"
 	| "resolvePublicApiUrl"
 	| "trustedOrigins"
@@ -109,6 +115,7 @@ export const sharedPlatformConfig = (env: SharedEnv): SharedPlatformConfig => {
 	const appWebUrl = env.APP_WEB_URL?.trim() || "http://localhost:5173";
 	return {
 		billingMockEnabled: env.BILLING_MOCK_MODE === "true",
+		billingMode: resolveBillingModeConfig(env),
 		appWebUrl,
 		resolvePublicApiUrl: (requestUrl) => {
 			const configured = trimOrigin(env.PUBLIC_API_URL || env.BETTER_AUTH_URL);

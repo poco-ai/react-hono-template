@@ -1,16 +1,30 @@
+import { ApiErrorCode } from "@workspace/shared";
 import type { FeatureModule, StripeWebhookHandler } from "../../core/compose";
+import type {
+	AttachmentUsageDao,
+	MediaAssetUsageDao,
+	PendingUploadUsageDao,
+} from "../../core/lib/ports/storage-usage";
+import {
+	createRemoteBillingClient,
+	DEFAULT_LOCAL_BILLING_CONFIG,
+	REMOTE_BILLING_FORBIDDEN_MESSAGE,
+} from "../../core/lib/remote-billing";
+import { fail } from "../../core/lib/response";
 import type { FullFeatureContext } from "../../feature-context";
-import type { AttachmentsContribution } from "../attachments/module";
-import type { ProjectsContribution } from "../projects/module";
-import type { WebhooksContribution } from "../webhooks/module";
 import { createStripeController } from "./controllers/stripe.controller";
 import { createBillingDao } from "./dao/billing.dao";
 import { createQuotaDao } from "./dao/quota.dao";
 import { type StripeSetup, setupStripe } from "./lib/stripe";
 import { createAdminQuotaRoutes } from "./routes/admin-quota";
 import { createBillingRoutes } from "./routes/billing";
+import { createInternalBillingRoutes } from "./routes/internal-billing";
 import { createBillingService } from "./services/billing.service";
-import { createQuotaService } from "./services/quota.service";
+import {
+	createQuotaService,
+	type QuotaService,
+} from "./services/quota.service";
+import { createRemoteQuotaService } from "./services/remote-quota.service";
 import { createStorageUsageService } from "./services/storage-usage.service";
 
 export type BillingDaos = { billingDao: ReturnType<typeof createBillingDao> };
@@ -21,8 +35,10 @@ export type BillingDaos = { billingDao: ReturnType<typeof createBillingDao> };
  * `quotaService` was the first feature service built) so every plan-gated
  * feature can consume quota and storage usage.
  *
- * The DB-backed plan source replaces the holder's static free default —
- * the subscription row is billing's only input to plan resolution.
+ * In `local` mode, the DB-backed plan source replaces the holder's static free
+ * default and `/internal/billing/*` is mounted (failing closed with 404 when
+ * `INTERNAL_SERVICE_TOKEN` is unset). In `remote` mode, plans, quotas and
+ * credits delegate to the central billing hub and local mutations fail closed.
  */
 export const billingModule = {
 	id: "billing",
@@ -35,22 +51,47 @@ export const billingModule = {
 	}),
 	createDaos: ({ db }) => ({ billingDao: createBillingDao(db) }),
 	register: (ctx) => {
-		ctx.setPlanSource({
-			load: async (orgId) => {
-				const subscription = await ctx.daos.billingDao.findByOrg(orgId);
-				return subscription.plan === "pro" ? "pro" : "free";
-			},
-		});
-		const quotaService = createQuotaService({
-			dao: createQuotaDao(ctx.db),
-			plans: ctx.core.planService,
-			audit: ctx.core.auditService,
-			// Live array: ai appends its usage sink when it registers later
-			// in phase B; the quota service reads it at settle time.
-			usageSinks: ctx.quotaUsageSinks,
-		});
-		const attachments =
-			ctx.features.findDaos<AttachmentsContribution>("attachments");
+		const billingMode = ctx.billingMode ?? DEFAULT_LOCAL_BILLING_CONFIG;
+		const isRemote = billingMode.mode === "remote";
+		let remoteClient: ReturnType<typeof createRemoteBillingClient> | undefined;
+		let quotaService: QuotaService;
+
+		if (isRemote) {
+			if (!billingMode.remote) {
+				throw new Error(
+					"BILLING_MODE=remote requires remote billing configuration.",
+				);
+			}
+			remoteClient = createRemoteBillingClient(billingMode.remote);
+			ctx.setPlanSource(remoteClient.planSource);
+			quotaService = createRemoteQuotaService({
+				client: remoteClient,
+				usageSinks: ctx.quotaUsageSinks,
+			});
+		} else {
+			ctx.setPlanSource({
+				load: async (orgId) => {
+					const subscription = await ctx.daos.billingDao.findByOrg(orgId);
+					return subscription.plan === "pro" ? "pro" : "free";
+				},
+			});
+			quotaService = createQuotaService({
+				dao: createQuotaDao(ctx.db),
+				plans: ctx.core.planService,
+				audit: ctx.core.auditService,
+				// Live array: ai appends its usage sink when it registers later
+				// in phase B; the quota service reads it at settle time.
+				usageSinks: ctx.quotaUsageSinks,
+			});
+		}
+
+		const attachments = ctx.features.findDaos<{
+			daos: {
+				attachmentDao: AttachmentUsageDao;
+				pendingUploadDao: PendingUploadUsageDao;
+				mediaAssetDao: MediaAssetUsageDao;
+			};
+		}>("attachments");
 		const storageUsageService = attachments
 			? createStorageUsageService({
 					attachmentDao: attachments.attachmentDao,
@@ -63,15 +104,22 @@ export const billingModule = {
 		const billingService = createBillingService({
 			billingDao: ctx.daos.billingDao,
 			memberDao: ctx.daos.memberDao,
-			projectDao:
-				ctx.features.findDaos<ProjectsContribution>("projects")?.projectDao,
-			webhookDao:
-				ctx.features.findDaos<WebhooksContribution>("webhooks")?.webhookDao,
+			projectDao: ctx.features.findDaos<{
+				daos: {
+					projectDao: { countByOrg: (orgId: string) => Promise<number> };
+				};
+			}>("projects")?.projectDao,
+			webhookDao: ctx.features.findDaos<{
+				daos: {
+					webhookDao: { countByOrg: (orgId: string) => Promise<number> };
+				};
+			}>("webhooks")?.webhookDao,
 			stripeSetup: ctx.stripeSetup as StripeSetup,
 			mockEnabled: ctx.billingMockEnabled,
 			plans: ctx.core.planService,
 			storageUsage: storageUsageService,
 			quota: quotaService,
+			remoteBilling: remoteClient,
 			audit: ctx.core.auditService,
 			analytics: ctx.analytics,
 		});
@@ -82,6 +130,14 @@ export const billingModule = {
 			service: billingService,
 			stripeSetup: ctx.stripeSetup as StripeSetup,
 		});
+		const internalBillingApp = isRemote
+			? null
+			: createInternalBillingRoutes({
+					internalServiceToken: billingMode.internalServiceToken,
+					plans: ctx.core.planService,
+					quota: quotaService,
+					storageUsage: storageUsageService,
+				});
 		return {
 			services: { billingService, quotaService },
 			routes: [
@@ -101,8 +157,17 @@ export const billingModule = {
 			// service graph) but the attachments feature consumes it.
 			extras: {
 				storageUsage: storageUsageService,
-				stripeWebhook: ((c) =>
-					stripeController.webhook(c as never)) as StripeWebhookHandler,
+				stripeWebhook: (isRemote
+					? (c) =>
+							fail(
+								c,
+								ApiErrorCode.FORBIDDEN,
+								REMOTE_BILLING_FORBIDDEN_MESSAGE,
+								403,
+							)
+					: (c) =>
+							stripeController.webhook(c as never)) as StripeWebhookHandler,
+				internalBillingApp,
 			},
 		};
 	},

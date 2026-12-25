@@ -26,6 +26,13 @@ interface AppEnv {
 	ALLOW_FIRST_USER_ADMIN?: string;
 	/** Local-only billing mock; never enable in production. */
 	BILLING_MOCK_MODE?: string;
+	/** Hub-side Bearer service token for `/internal/billing/*` (min 24 chars). */
+	INTERNAL_SERVICE_TOKEN?: string;
+	/** Billing mode: `"local"` (default) or `"remote"` hub-enforced quotas. */
+	BILLING_MODE?: string;
+	BILLING_REMOTE_URL?: string;
+	BILLING_REMOTE_TOKEN?: string;
+	BILLING_REMOTE_TIMEOUT_MS?: string;
 	S3_PUBLIC_BASE_URL?: string;
 	S3_SIGNING_ENDPOINT?: string;
 	PUBLIC_API_URL?: string;

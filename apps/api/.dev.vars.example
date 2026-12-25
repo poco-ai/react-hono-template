@@ -48,6 +48,17 @@ ALLOW_FIRST_USER_ADMIN=true
 # AUTH_REMOTE_DISCOVERY_URL=
 # AUTH_REMOTE_ALLOW_LOCAL_LOGIN=false
 
+# Shared membership & quota protocol (optional).
+# Hub side: set INTERNAL_SERVICE_TOKEN (>= 24 chars) to expose /internal/billing/*.
+# When unset, /internal/billing/* fails closed with 404.
+# INTERNAL_SERVICE_TOKEN=
+# Child app side: set BILLING_MODE=remote to enforce plans, quotas and credits
+# against the central billing hub instead of local subscription/ledger tables.
+# BILLING_MODE=local
+# BILLING_REMOTE_URL=https://auth.example.com
+# BILLING_REMOTE_TOKEN=
+# BILLING_REMOTE_TIMEOUT_MS=5000
+
 # @feature:billing:start
 BILLING_MOCK_MODE=true
 # @feature:billing:end

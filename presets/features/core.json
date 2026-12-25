@@ -30,7 +30,12 @@
 			"AUTH_REMOTE_PROVIDER_NAME",
 			"AUTH_REMOTE_ACCOUNT_URL",
 			"AUTH_REMOTE_SCOPES",
-			"AUTH_REMOTE_ALLOW_LOCAL_LOGIN"
+			"AUTH_REMOTE_ALLOW_LOCAL_LOGIN",
+			"INTERNAL_SERVICE_TOKEN",
+			"BILLING_MODE",
+			"BILLING_REMOTE_URL",
+			"BILLING_REMOTE_TOKEN",
+			"BILLING_REMOTE_TIMEOUT_MS"
 		]
 	},
 	"claims": [
@@ -51,6 +56,7 @@
 		"packages/shared/src/quota.ts",
 		"packages/shared/src/schemas/admin-user.ts",
 		"packages/shared/src/schemas/config.ts",
+		"packages/shared/src/schemas/internal-billing.ts",
 		"packages/shared/src/schemas/pagination.ts",
 		"apps/web/src/features/public-registry.ts",
 		"apps/web/src/features/registry.ts",
