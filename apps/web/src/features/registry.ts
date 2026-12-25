@@ -11,6 +11,7 @@ import { issuesWeb } from "./issues/web";
 import { labelsWeb } from "./labels/web";
 import { mcpWeb } from "./mcp/web";
 import { notificationsWeb } from "./notifications/web";
+import { oauthProviderWeb } from "./oauth-provider/web";
 import { projectUpdatesWeb } from "./project-updates/web";
 import { projectsWeb } from "./projects/web";
 import { publicApiWeb } from "./public-api/web";
@@ -21,6 +22,7 @@ import { statusesWeb } from "./statuses/web";
 import { templatesWeb } from "./templates/web";
 import { viewsWeb } from "./views/web";
 import type {
+	AdminNavItem,
 	AdminOrgContext,
 	CommentAttachmentExtras,
 	IssueDetailContext,
@@ -61,6 +63,7 @@ import { webhooksWeb } from "./webhooks/web";
  * (e.g. `issues` owns both `my-issues` and `triage`).
  */
 export const WEB_FEATURES: readonly WebFeatureDecl[] = [
+	oauthProviderWeb,
 	billingWeb,
 	webhooksWeb,
 	attachmentsWeb,
@@ -134,6 +137,8 @@ const SETTINGS_ORDER = [
 
 const MOBILE_TAB_ORDER = ["inbox", "my-issues", "projects", "ai"] as const;
 
+const ADMIN_NAV_ORDER = ["overview", "users", "orgs", "oauth-clients"] as const;
+
 function mergeById<T extends { id: string }>(
 	surface: string,
 	order: readonly string[],
@@ -185,6 +190,14 @@ export function mergeSettingsNav(
 	return mergeById("settings", SETTINGS_ORDER, [
 		...core,
 		...WEB_FEATURES.flatMap((feature) => feature.settingsNav?.() ?? []),
+	]);
+}
+
+/** Core platform admin sidebar entries + feature entries, in shell order. */
+export function mergeAdminNav(core: readonly AdminNavItem[]): AdminNavItem[] {
+	return mergeById("admin-nav", ADMIN_NAV_ORDER, [
+		...core,
+		...WEB_FEATURES.flatMap((feature) => feature.adminNav?.() ?? []),
 	]);
 }
 

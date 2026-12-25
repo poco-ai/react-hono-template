@@ -33,6 +33,7 @@ import { type McpConfig, resolveMcpConfig } from "./features/mcp/config";
 import { createMcpRoutes } from "./features/mcp/routes";
 import { createIssueSubscriptionsRoutes } from "./features/notifications/routes/issue-subscriptions";
 import { createNotificationsRoutes } from "./features/notifications/routes/notifications";
+import { createAdminOauthClientRoutes } from "./features/oauth-provider/routes/admin-oauth-clients";
 import { createProjectUpdatesRoutes } from "./features/project-updates/routes/project-updates";
 import { createProjectsRoutes } from "./features/projects/routes/projects";
 import { createRecurrencesRoutes } from "./features/recurrences/routes/recurrences";
@@ -105,6 +106,13 @@ export const createRoutes = ({
 				"/",
 				createAdminQuotaRoutes({
 					quota: dependencies.services.quotaService,
+				}),
+			)
+			.route(
+				"/",
+				createAdminOauthClientRoutes({
+					oauthClients: dependencies.services.oauthClientService,
+					auth,
 				}),
 			)
 			// The authenticated org wildcard prefix is mounted before the resource

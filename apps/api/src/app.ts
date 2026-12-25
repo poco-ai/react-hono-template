@@ -79,6 +79,13 @@ export const createApp = (platform: AppPlatform) => {
 		dcrEnabled?: boolean;
 		oauthScopes?: readonly string[];
 	};
+	const oauthProviderConfig = composed.oauthProviderConfig as {
+		enabled: boolean;
+		loginPage?: string;
+		consentPage?: string;
+		dcrEnabled?: boolean;
+		scopes?: readonly string[];
+	};
 
 	const buildAuth = () =>
 		createAuth({
@@ -101,6 +108,15 @@ export const createApp = (platform: AppPlatform) => {
 						consentPage: mcpConfig.consentPage ?? "",
 						dcrEnabled: mcpConfig.dcrEnabled ?? false,
 						scopes: mcpConfig.oauthScopes ?? [],
+					}
+				: undefined,
+			oauthProvider: oauthProviderConfig.enabled
+				? {
+						enabled: true,
+						loginPage: oauthProviderConfig.loginPage ?? "",
+						consentPage: oauthProviderConfig.consentPage ?? "",
+						dcrEnabled: oauthProviderConfig.dcrEnabled ?? false,
+						scopes: oauthProviderConfig.scopes ?? [],
 					}
 				: undefined,
 			// Organization-created hooks fold the feature contributions

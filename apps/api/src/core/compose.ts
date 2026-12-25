@@ -127,6 +127,7 @@ export type ComposePlatform = {
 	aiConfig?: unknown;
 	aiRateLimiters?: unknown;
 	mcpEnv?: unknown;
+	oauthProviderEnv?: unknown;
 	analyticsConfig?: unknown;
 };
 
@@ -268,6 +269,9 @@ export type RouteAppsOf<Modules extends readonly FeatureModule[]> =
 /** Fallback MCP config when the mcp feature is not in the manifest. */
 export type DisabledMcpConfig = { enabled: false };
 
+/** Fallback OAuth provider config when oauth-provider is not in the manifest. */
+export type DisabledOauthProviderConfig = { enabled: false };
+
 type AiSlotOf<Modules extends readonly FeatureModule[]> =
 	ExtrasOf<Modules> extends { ai: infer A } ? A : undefined;
 
@@ -275,6 +279,11 @@ type McpConfigOf<Modules extends readonly FeatureModule[]> =
 	ExtrasOf<Modules> extends { mcp: { config: infer C } }
 		? C
 		: DisabledMcpConfig;
+
+type OauthProviderConfigOf<Modules extends readonly FeatureModule[]> =
+	ExtrasOf<Modules> extends { oauthProvider: { config: infer C } }
+		? C
+		: DisabledOauthProviderConfig;
 
 type V1AppOf<Modules extends readonly FeatureModule[]> =
 	ExtrasOf<Modules> extends {
@@ -315,6 +324,7 @@ export type ComposedResult<Modules extends readonly FeatureModule[]> = {
 	onOrgCreated: OnOrgCreatedHook[];
 	freezeWriteExempt: string[];
 	mcpConfig: McpConfigOf<Modules>;
+	oauthProviderConfig: OauthProviderConfigOf<Modules>;
 	v1App: V1AppOf<Modules>;
 	mcpEndpoint: McpEndpointOf<Modules>;
 	stripeWebhook: StripeWebhookOf<Modules>;
@@ -458,6 +468,7 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 		aiConfig: platform.aiConfig,
 		aiRateLimiters: platform.aiRateLimiters,
 		mcpEnv: platform.mcpEnv,
+		oauthProviderEnv: platform.oauthProviderEnv,
 		analyticsConfig: platform.analyticsConfig,
 		core,
 		daos: daoBundle,
@@ -517,6 +528,9 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 				createEndpoint?: (deps: never, auth: Auth) => unknown;
 		  }
 		| undefined;
+	const oauthProviderExtras = extras.oauthProvider as
+		| { config?: unknown }
+		| undefined;
 	const publicApiExtras = extras.publicApi as
 		| { createApp?: (deps: never) => unknown }
 		| undefined;
@@ -529,6 +543,7 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 	};
 	const endpoints = {
 		mcpConfig: mcpExtras?.config ?? { enabled: false },
+		oauthProviderConfig: oauthProviderExtras?.config ?? { enabled: false },
 		v1App: publicApiExtras?.createApp?.(dependencies as never) ?? null,
 		mcpEndpoint: mcpExtras?.createEndpoint
 			? (auth: Auth) => mcpExtras.createEndpoint?.(dependencies as never, auth)

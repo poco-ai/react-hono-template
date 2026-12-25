@@ -3,7 +3,7 @@
 	"label": "AI",
 	"description": "SaaS plus the capability registry, AI chat and MCP",
 	"extends": "saas",
-	"features": ["+capabilities", "+ai", "+mcp"],
+	"features": ["+oauth-provider", "+capabilities", "+ai", "+mcp"],
 	"platform": ["cloudflare", "bun-selfhost"],
 	"docs": [
 		"README.md",

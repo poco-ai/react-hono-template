@@ -7,6 +7,7 @@ import type {
 	AiRateLimitersPort,
 	AnalyticsEnvConfigPort,
 	McpEnvConfigPort,
+	OauthProviderEnvConfigPort,
 	StorageAdapter,
 	StripeSetupPort,
 	WebhookJobQueuePort,
@@ -42,6 +43,7 @@ export type AppPlatform = {
 	social: SocialProvidersConfig;
 	turnstile?: TurnstileConfig;
 	mcpEnv: McpEnvConfigPort;
+	oauthProviderEnv: OauthProviderEnvConfigPort;
 	analyticsConfig?: AnalyticsEnvConfigPort;
 	authSecret: string;
 	authBaseURL?: string;

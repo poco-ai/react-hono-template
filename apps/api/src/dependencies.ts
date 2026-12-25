@@ -5,6 +5,7 @@ import type {
 	AiRateLimitersPort,
 	AnalyticsEnvConfigPort,
 	McpEnvConfigPort,
+	OauthProviderEnvConfigPort,
 	StorageAdapter,
 	StripeSetupPort,
 	WebhookJobQueuePort,
@@ -35,6 +36,7 @@ export const createDependencies = ({
 	resolvePublicApiUrl = (requestUrl: string) => new URL(requestUrl).origin,
 	allowFirstUserAdmin = false,
 	mcpEnv,
+	oauthProviderEnv,
 	analyticsConfig,
 	runtime,
 }: {
@@ -51,6 +53,7 @@ export const createDependencies = ({
 	resolvePublicApiUrl?: (requestUrl: string) => string;
 	allowFirstUserAdmin?: boolean;
 	mcpEnv?: McpEnvConfigPort;
+	oauthProviderEnv?: OauthProviderEnvConfigPort;
 	analyticsConfig?: AnalyticsEnvConfigPort;
 	runtime?: "cloudflare" | "server";
 }) =>
@@ -69,6 +72,7 @@ export const createDependencies = ({
 			resolvePublicApiUrl,
 			allowFirstUserAdmin,
 			mcpEnv,
+			oauthProviderEnv,
 			analyticsConfig,
 			runtime,
 		},

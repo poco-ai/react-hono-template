@@ -4,6 +4,7 @@
 	"description": "Every feature in the template — identical to this repository",
 	"features": [
 		"core",
+		"oauth-provider",
 		"projects",
 		"issues",
 		"labels",

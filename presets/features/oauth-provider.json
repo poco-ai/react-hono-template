@@ -1,0 +1,27 @@
+{
+	"id": "oauth-provider",
+	"label": "OAuth Provider (IdP)",
+	"description": "Standalone OAuth 2.1 / OIDC identity provider with admin client management and consent screen",
+	"tier": 1,
+	"dependsOn": ["core"],
+	"env": {
+		"optional": [
+			"OAUTH_PROVIDER_ENABLED",
+			"OAUTH_LOGIN_PAGE",
+			"OAUTH_CONSENT_PAGE",
+			"OAUTH_DCR_ENABLED",
+			"OAUTH_SCOPES"
+		]
+	},
+	"claims": [
+		"apps/api/src/features/oauth-provider/**",
+		"apps/web/src/features/oauth-provider/**",
+		"packages/shared/src/schemas/oauth-client.ts",
+		"apps/web/src/routes/consent.tsx",
+		"apps/web/src/pages/consent.tsx",
+		"apps/web/src/routes/_auth/admin/oauth-clients.tsx",
+		"apps/web/src/pages/admin-oauth-clients.tsx",
+		"apps/web/src/i18n/locales/en/oauthProvider.ts",
+		"apps/web/src/i18n/locales/zh/oauthProvider.ts"
+	]
+}

@@ -22,6 +22,7 @@ export * from "./schemas/issue-template";
 export * from "./schemas/label";
 export * from "./schemas/media";
 export * from "./schemas/notification";
+export * from "./schemas/oauth-client";
 export * from "./schemas/pagination";
 export * from "./schemas/project";
 export * from "./schemas/project-update";

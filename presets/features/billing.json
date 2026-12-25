@@ -3,7 +3,7 @@
 	"label": "Billing",
 	"description": "Stripe subscriptions, plan quotas, storage usage",
 	"tier": 3,
-	"dependsOn": ["core", "webhooks", "projects", "attachments"],
+	"dependsOn": ["core"],
 	"env": {
 		"optional": [
 			"STRIPE_SECRET_KEY",
@@ -23,5 +23,5 @@
 		"apps/web/src/i18n/locales/en/quota.ts",
 		"apps/web/src/i18n/locales/zh/quota.ts"
 	],
-	"softDependsOn": ["attachments"]
+	"softDependsOn": ["webhooks", "projects", "attachments"]
 }

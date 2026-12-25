@@ -79,6 +79,16 @@ export type McpEnvConfigPort = {
 	BETTER_AUTH_URL?: string;
 };
 
+export type OauthProviderEnvConfigPort = {
+	OAUTH_PROVIDER_ENABLED?: string;
+	OAUTH_LOGIN_PAGE?: string;
+	OAUTH_CONSENT_PAGE?: string;
+	OAUTH_DCR_ENABLED?: string;
+	OAUTH_SCOPES?: string;
+	APP_WEB_URL?: string;
+	BETTER_AUTH_URL?: string;
+};
+
 import type { WebhookDeliveryQueueTarget, WebhookJobQueue } from "./webhooks";
 
 export type AnalyticsEnvConfigPort = {
@@ -123,6 +133,11 @@ export type PlatformEnv = {
 	MCP_LOGIN_PAGE?: string;
 	MCP_CONSENT_PAGE?: string;
 	MCP_DCR_ENABLED?: string;
+	OAUTH_PROVIDER_ENABLED?: string;
+	OAUTH_LOGIN_PAGE?: string;
+	OAUTH_CONSENT_PAGE?: string;
+	OAUTH_DCR_ENABLED?: string;
+	OAUTH_SCOPES?: string;
 	POSTHOG_ENABLED?: string;
 	POSTHOG_API_KEY?: string;
 	POSTHOG_HOST?: string;
@@ -142,6 +157,7 @@ export type FeaturePlatformPieces = {
 	stripeSetup?: StripeSetupPort;
 	aiConfig?: AiProviderConfigPort;
 	mcpEnv?: McpEnvConfigPort;
+	oauthProviderEnv?: OauthProviderEnvConfigPort;
 	analyticsConfig?: AnalyticsEnvConfigPort;
 };
 
@@ -152,5 +168,6 @@ export const FEATURE_PLATFORM_DEFAULTS: Required<FeaturePlatformPieces> = {
 	stripeSetup: { status: "disabled", context: null },
 	aiConfig: {},
 	mcpEnv: {},
+	oauthProviderEnv: {},
 	analyticsConfig: {},
 };

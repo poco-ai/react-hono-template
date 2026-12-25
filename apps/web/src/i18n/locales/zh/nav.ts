@@ -5,6 +5,7 @@ const nav: typeof en.nav = {
 	backToApp: "返回应用",
 	users: "用户",
 	orgs: "组织",
+	oauthClients: "OAuth 应用",
 	signOut: "退出登录",
 	projects: "项目",
 	myIssues: "我的事项",

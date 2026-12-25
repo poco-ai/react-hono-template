@@ -29,9 +29,33 @@ import { ACTIVE_ITEM_CLASS } from "@/components/org-sidebar-item-class";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserDropdown } from "@/components/user-dropdown";
 import { useSession } from "@/features/auth/data";
+import { mergeAdminNav } from "@/features/registry";
+import type { AdminNavItem, AdminNavTo } from "@/features/web-types";
 import { BRAND } from "@/lib/brand";
 
-type PlatformRoute = "/account" | "/admin" | "/admin/users" | "/admin/orgs";
+type PlatformRoute = "/account" | AdminNavTo;
+
+const CORE_ADMIN_NAV: readonly AdminNavItem[] = [
+	{
+		id: "overview",
+		to: "/admin",
+		exact: true,
+		icon: Gauge,
+		labelKey: "nav.overview",
+	},
+	{
+		id: "users",
+		to: "/admin/users",
+		icon: Users,
+		labelKey: "nav.users",
+	},
+	{
+		id: "orgs",
+		to: "/admin/orgs",
+		icon: Building2,
+		labelKey: "nav.orgs",
+	},
+];
 
 function PlatformSidebarLink({
 	to,
@@ -168,25 +192,16 @@ function PlatformSidebarContent() {
 							<SidebarGroupLabel>{t("nav.admin")}</SidebarGroupLabel>
 						) : null}
 						<SidebarMenu>
-							<PlatformSidebarLink
-								to="/admin"
-								exact
-								icon={Gauge}
-								label={t("nav.overview")}
-								onNavigate={onNavigate}
-							/>
-							<PlatformSidebarLink
-								to="/admin/users"
-								icon={Users}
-								label={t("nav.users")}
-								onNavigate={onNavigate}
-							/>
-							<PlatformSidebarLink
-								to="/admin/orgs"
-								icon={Building2}
-								label={t("nav.orgs")}
-								onNavigate={onNavigate}
-							/>
+							{mergeAdminNav(CORE_ADMIN_NAV).map((item) => (
+								<PlatformSidebarLink
+									key={item.id}
+									to={item.to}
+									exact={item.exact}
+									icon={item.icon}
+									label={t(item.labelKey)}
+									onNavigate={onNavigate}
+								/>
+							))}
 						</SidebarMenu>
 					</SidebarGroup>
 				)}

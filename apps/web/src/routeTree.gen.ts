@@ -25,6 +25,7 @@ import { Route as AuthAdminRouteImport } from './routes/_auth/admin'
 import { Route as AuthApiDocsRouteImport } from './routes/_auth/api-docs'
 import { Route as AuthOnboardingRouteImport } from './routes/_auth/onboarding'
 import { Route as AuthAdminIndexRouteImport } from './routes/_auth/admin/index'
+import { Route as AuthAdminOauthClientsRouteImport } from './routes/_auth/admin/oauth-clients'
 import { Route as AuthAdminOrgsRouteImport } from './routes/_auth/admin/orgs'
 import { Route as AuthAdminUsersRouteImport } from './routes/_auth/admin/users'
 import { Route as AuthOrgsOrgIdRouteImport } from './routes/_auth/orgs/$orgId'
@@ -131,6 +132,11 @@ const AuthOnboardingRoute = AuthOnboardingRouteImport.update({
 const AuthAdminIndexRoute = AuthAdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthAdminRoute,
+} as any)
+const AuthAdminOauthClientsRoute = AuthAdminOauthClientsRouteImport.update({
+  id: '/oauth-clients',
+  path: '/oauth-clients',
   getParentRoute: () => AuthAdminRoute,
 } as any)
 const AuthAdminOrgsRoute = AuthAdminOrgsRouteImport.update({
@@ -305,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthAdminRouteWithChildren
   '/api-docs': typeof AuthApiDocsRoute
   '/onboarding': typeof AuthOnboardingRoute
+  '/admin/oauth-clients': typeof AuthAdminOauthClientsRoute
   '/admin/orgs': typeof AuthAdminOrgsRoute
   '/admin/users': typeof AuthAdminUsersRoute
   '/orgs/$orgId': typeof AuthOrgsOrgIdRouteWithChildren
@@ -349,6 +356,7 @@ export interface FileRoutesByTo {
   '/account': typeof AuthAccountRoute
   '/api-docs': typeof AuthApiDocsRoute
   '/onboarding': typeof AuthOnboardingRoute
+  '/admin/oauth-clients': typeof AuthAdminOauthClientsRoute
   '/admin/orgs': typeof AuthAdminOrgsRoute
   '/admin/users': typeof AuthAdminUsersRoute
   '/admin': typeof AuthAdminIndexRoute
@@ -394,6 +402,7 @@ export interface FileRoutesById {
   '/_auth/admin': typeof AuthAdminRouteWithChildren
   '/_auth/api-docs': typeof AuthApiDocsRoute
   '/_auth/onboarding': typeof AuthOnboardingRoute
+  '/_auth/admin/oauth-clients': typeof AuthAdminOauthClientsRoute
   '/_auth/admin/orgs': typeof AuthAdminOrgsRoute
   '/_auth/admin/users': typeof AuthAdminUsersRoute
   '/_auth/orgs/$orgId': typeof AuthOrgsOrgIdRouteWithChildren
@@ -441,6 +450,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/api-docs'
     | '/onboarding'
+    | '/admin/oauth-clients'
     | '/admin/orgs'
     | '/admin/users'
     | '/orgs/$orgId'
@@ -485,6 +495,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/api-docs'
     | '/onboarding'
+    | '/admin/oauth-clients'
     | '/admin/orgs'
     | '/admin/users'
     | '/admin'
@@ -529,6 +540,7 @@ export interface FileRouteTypes {
     | '/_auth/admin'
     | '/_auth/api-docs'
     | '/_auth/onboarding'
+    | '/_auth/admin/oauth-clients'
     | '/_auth/admin/orgs'
     | '/_auth/admin/users'
     | '/_auth/orgs/$orgId'
@@ -686,6 +698,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthAdminIndexRouteImport
+      parentRoute: typeof AuthAdminRoute
+    }
+    '/_auth/admin/oauth-clients': {
+      id: '/_auth/admin/oauth-clients'
+      path: '/oauth-clients'
+      fullPath: '/admin/oauth-clients'
+      preLoaderRoute: typeof AuthAdminOauthClientsRouteImport
       parentRoute: typeof AuthAdminRoute
     }
     '/_auth/admin/orgs': {
@@ -888,12 +907,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthAdminRouteChildren {
+  AuthAdminOauthClientsRoute: typeof AuthAdminOauthClientsRoute
   AuthAdminOrgsRoute: typeof AuthAdminOrgsRoute
   AuthAdminUsersRoute: typeof AuthAdminUsersRoute
   AuthAdminIndexRoute: typeof AuthAdminIndexRoute
 }
 
 const AuthAdminRouteChildren: AuthAdminRouteChildren = {
+  AuthAdminOauthClientsRoute: AuthAdminOauthClientsRoute,
   AuthAdminOrgsRoute: AuthAdminOrgsRoute,
   AuthAdminUsersRoute: AuthAdminUsersRoute,
   AuthAdminIndexRoute: AuthAdminIndexRoute,

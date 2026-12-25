@@ -80,7 +80,7 @@ test("preset mode: extends chains expand in order (saas)", () => {
 test("preset mode: unknown presets fail with the available list", () => {
 	assert.throws(
 		() => resolveSelection({ preset: "nope" }),
-		/unknown preset "nope" \(available: ai, collaboration, full, minimal, planning, saas\)/,
+		/unknown preset "nope" \(available: ai, auth-hub, collaboration, full, minimal, planning, saas\)/,
 	);
 });
 
@@ -95,28 +95,28 @@ test("custom mode: the minimal base is always locked in", () => {
 	);
 });
 
-test("custom mode: billing adds its hard-dependency closure", () => {
+test("custom mode: billing works without issue-tracker hard dependencies", () => {
 	const selection = resolveSelection({ features: ["billing"] });
-	// billing hard-depends on webhooks and attachments; neither is in the
-	// minimal base, so only the closure can bring them in.
-	for (const id of [...MINIMAL, "billing", "webhooks", "attachments"]) {
-		assert.ok(selection.enabled.has(id), `billing selection needs "${id}"`);
-	}
-	assert.equal(selection.features.length, MINIMAL.length + 3);
-	assert.deepEqual(selection.decl.features, [
-		...MINIMAL,
-		"billing",
-		"webhooks",
-		"attachments",
-	]);
+	assert.ok(selection.enabled.has("billing"));
+	assert.ok(!selection.enabled.has("webhooks"));
+	assert.ok(!selection.enabled.has("attachments"));
+	assert.equal(selection.features.length, MINIMAL.length + 1);
+	assert.deepEqual(selection.decl.features, [...MINIMAL, "billing"]);
 	assert.deepEqual(selection.decl.docs, BASE_DOCS);
 });
 
 test("custom mode: hard dependencies close transitively", () => {
-	// mcp -> ai -> favorites: favorites is neither in the minimal base nor a
-	// direct dependency of mcp, so it can only arrive via the closure.
+	// mcp -> oauth-provider, ai -> favorites: favorites is neither in the
+	// minimal base nor a direct dependency of mcp.
 	const selection = resolveSelection({ features: ["mcp"] });
-	for (const id of ["mcp", "ai", "capabilities", "api-keys", "favorites"]) {
+	for (const id of [
+		"mcp",
+		"oauth-provider",
+		"ai",
+		"capabilities",
+		"api-keys",
+		"favorites",
+	]) {
 		assert.ok(selection.enabled.has(id), `mcp closure needs "${id}"`);
 	}
 });

@@ -19,6 +19,7 @@
 		"@ai-sdk/openai-compatible": "^3.0.102",
 		"@better-auth/drizzle-adapter": "^1.7.30",
 		"@better-auth/mcp": "^1.7.30",
+		"@better-auth/oauth-provider": "^1.7.30",
 		"@hono/zod-openapi": "^1.6.4",
 		"@modelcontextprotocol/server": "^2.5.0",
 		"@workspace/shared": "workspace:*",

@@ -117,6 +117,10 @@ export const adminOrgParams = z.object({
 	orgId: idParam,
 });
 
+export const oauthClientParams = z.object({
+	clientId: idParam,
+});
+
 export const issueTemplateParams = orgParams.extend({
 	templateId: idParam,
 });
@@ -160,3 +164,4 @@ export type IssueTemplateParams = z.infer<typeof issueTemplateParams>;
 export type MediaParams = z.infer<typeof mediaParams>;
 export type AdminUserParams = z.infer<typeof adminUserParams>;
 export type AdminOrgParams = z.infer<typeof adminOrgParams>;
+export type OauthClientParams = z.infer<typeof oauthClientParams>;

@@ -1,17 +1,17 @@
 import { sql } from "drizzle-orm";
 import type { SchemaKit } from "../../db/kit";
 
-/** JWT / OAuth provider tables for the better-auth jwt + mcp plugins. */
-export const defineMcpTables = (kit: SchemaKit) => {
+/** JWT / OAuth 2.1 / OIDC provider tables for the better-auth jwt + oauth-provider/mcp plugins. */
+export const defineOauthProviderTables = (kit: SchemaKit) => {
 	const { sqliteTable, text, integer, index, uniqueIndex, timestampDefault } =
 		kit;
 
 	// ---------------------------------------------------------------------------
-	// JWT / OAuth provider tables (better-auth jwt + mcp plugins)
+	// JWT / OAuth provider tables (better-auth jwt + oauth-provider / mcp plugins)
 	//
-	// Field names come from `jwt().schema` and `mcp({...}).schema`; see the
-	// better-auth docs. `string[]` / `json` fields use Drizzle's JSON text mode so
-	// the drizzle adapter serializes them for SQLite.
+	// Field names come from `jwt().schema` and `oauthProvider({...}).schema`;
+	// `string[]` / `json` fields use Drizzle's JSON text mode so the drizzle
+	// adapter serializes them for SQLite.
 	// ---------------------------------------------------------------------------
 
 	const jwks = sqliteTable("jwks", {

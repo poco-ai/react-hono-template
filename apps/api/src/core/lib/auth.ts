@@ -1,5 +1,6 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { mcp as mcpPlugin } from "@better-auth/mcp";
+import { oauthProvider as oauthProviderPlugin } from "@better-auth/oauth-provider";
 import { ApiError, ApiErrorCode } from "@workspace/shared";
 import type { BetterAuthPlugin } from "better-auth";
 import { betterAuth } from "better-auth";
@@ -126,6 +127,48 @@ const TURNSTILE_PROTECTED_PATH_SET = new Set<string>(
 	TURNSTILE_PROTECTED_AUTH_ENDPOINTS,
 );
 
+const OAUTH_CLIENT_MANAGEMENT_PATHS = new Set([
+	"/oauth2/create-client",
+	"/oauth2/get-client",
+	"/oauth2/get-clients",
+	"/oauth2/update-client",
+	"/oauth2/delete-client",
+	"/oauth2/client/rotate-secret",
+]);
+
+const mergeOauthScopes = (
+	primary: readonly string[],
+	secondary: readonly string[],
+): string[] => {
+	const merged = new Set<string>();
+	for (const scope of primary) merged.add(scope);
+	for (const scope of secondary) merged.add(scope);
+	return [...merged];
+};
+
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+const isOauthAdmin = ({ user }: { user?: Record<string, unknown> }) =>
+	user?.role === "admin";
+
+const allowLoopbackRedirectUri = (url: URL) =>
+	url.protocol === "http:" &&
+	!url.username &&
+	!url.password &&
+	LOOPBACK_HOSTS.has(url.hostname);
+
+export type OauthProviderAuthConfig = {
+	enabled: boolean;
+	loginPage: string;
+	consentPage: string;
+	scopes: readonly string[];
+	/**
+	 * Enables RFC 7591 dynamic client registration, including unauthenticated
+	 * registration. Local/dev only.
+	 */
+	dcrEnabled: boolean;
+};
+
 export type McpAuthConfig = {
 	enabled: boolean;
 	/** Canonical MCP protected-resource URL used as the token audience. */
@@ -152,6 +195,7 @@ export const createAuth = ({
 	turnstile,
 	email,
 	mcp,
+	oauthProvider,
 	allowInsecureLogging = false,
 	onOrganizationCreated,
 	onMemberAudit,
@@ -168,6 +212,7 @@ export const createAuth = ({
 	turnstile?: TurnstileConfig;
 	email?: EmailDeliveryConfig;
 	mcp?: McpAuthConfig;
+	oauthProvider?: OauthProviderAuthConfig;
 	analytics?: AnalyticsPort;
 	dialect?: SqlDialect;
 	/** Local-only: log password-reset links and OTP codes to the Worker console. */
@@ -274,25 +319,50 @@ export const createAuth = ({
 			// The MCP feature owns the JWKS table. Keep JWT endpoints available
 			// when installed, including when its OAuth endpoint is disabled.
 			...("jwks" in authSchema ? [jwt()] : []),
+			// At most one OAuth 2.1 / OIDC provider plugin may be registered:
+			// `mcp()` already wraps `oauthProvider()`, so when both are enabled
+			// we register a single unified `mcp()` plugin with merged scopes/DCR.
 			...(mcp?.enabled
 				? [
 						mcpPlugin({
 							resource: mcp.resource,
 							loginPage: mcp.loginPage,
 							consentPage: mcp.consentPage,
-							scopes: [...mcp.scopes],
-							...(mcp.dcrEnabled
+							scopes: oauthProvider?.enabled
+								? mergeOauthScopes(mcp.scopes, oauthProvider.scopes)
+								: [...mcp.scopes],
+							...(mcp.dcrEnabled || oauthProvider?.dcrEnabled
 								? {
 										allowDynamicClientRegistration: true,
 										allowUnauthenticatedClientRegistration: true,
 									}
 								: {}),
+							clientPrivileges: isOauthAdmin,
+							resourcePrivileges: isOauthAdmin,
+							allowInsecureRedirectUri: allowLoopbackRedirectUri,
 							// The oauth-provider return type is structurally a plugin but
 							// its generic signature prevents better-auth's plugin-field
 							// inference (admin role, etc.) from seeing the other plugins.
 						}) as BetterAuthPlugin,
 					]
-				: []),
+				: oauthProvider?.enabled
+					? [
+							oauthProviderPlugin({
+								loginPage: oauthProvider.loginPage,
+								consentPage: oauthProvider.consentPage,
+								scopes: [...oauthProvider.scopes],
+								...(oauthProvider.dcrEnabled
+									? {
+											allowDynamicClientRegistration: true,
+											allowUnauthenticatedClientRegistration: true,
+										}
+									: {}),
+								clientPrivileges: isOauthAdmin,
+								resourcePrivileges: isOauthAdmin,
+								allowInsecureRedirectUri: allowLoopbackRedirectUri,
+							}) as BetterAuthPlugin,
+						]
+					: []),
 			admin({
 				defaultRole: "user",
 				adminRoles: ["admin"],
@@ -472,6 +542,17 @@ export const createAuth = ({
 					throw new APIError("SERVICE_UNAVAILABLE", {
 						message: "Email delivery is not configured.",
 					});
+				}
+				if (
+					ctx.path.startsWith("/admin/oauth2/") ||
+					OAUTH_CLIENT_MANAGEMENT_PATHS.has(ctx.path)
+				) {
+					const session = await getSessionFromCtx(ctx).catch(() => null);
+					if (session && (session.user as { role?: string }).role !== "admin") {
+						throw new APIError("FORBIDDEN", {
+							message: "You do not have permission to perform this action",
+						});
+					}
 				}
 
 				const adminAction =

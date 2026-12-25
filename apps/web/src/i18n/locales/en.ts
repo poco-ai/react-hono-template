@@ -38,6 +38,7 @@ import nav from "./en/nav";
 import notFound from "./en/notFound";
 import notifications from "./en/notifications";
 import oauth from "./en/oauth";
+import oauthProvider from "./en/oauthProvider";
 import onboarding from "./en/onboarding";
 import org from "./en/org";
 import orgUi from "./en/orgUi";
@@ -68,6 +69,7 @@ const en = {
 	errors,
 	form,
 	oauth,
+	oauthProvider,
 	login,
 	register,
 	forgotPassword,

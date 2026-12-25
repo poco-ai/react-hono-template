@@ -38,6 +38,11 @@ export type SharedEnv = {
 	MCP_LOGIN_PAGE?: string;
 	MCP_CONSENT_PAGE?: string;
 	MCP_DCR_ENABLED?: string;
+	OAUTH_PROVIDER_ENABLED?: string;
+	OAUTH_LOGIN_PAGE?: string;
+	OAUTH_CONSENT_PAGE?: string;
+	OAUTH_DCR_ENABLED?: string;
+	OAUTH_SCOPES?: string;
 	POSTHOG_ENABLED?: string;
 	POSTHOG_API_KEY?: string;
 	POSTHOG_HOST?: string;
@@ -139,6 +144,7 @@ export const featurePlatform = (
 		stripeSetup: pieces.stripeSetup ?? { status: "disabled", context: null },
 		aiConfig: pieces.aiConfig ?? {},
 		mcpEnv: pieces.mcpEnv ?? {},
+		oauthProviderEnv: pieces.oauthProviderEnv ?? {},
 		analyticsConfig: pieces.analyticsConfig ?? {},
 	};
 };

@@ -3,6 +3,7 @@ const nav = {
 	backToApp: "Back to app",
 	users: "Users",
 	orgs: "Orgs",
+	oauthClients: "OAuth apps",
 	signOut: "Sign out",
 	projects: "Projects",
 	myIssues: "My Issues",

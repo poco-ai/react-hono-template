@@ -31,23 +31,6 @@ const mcp = {
 	securityDescription:
 		"Write and destructive tools are guarded by scopes and approvals, but a read-only key is the safest default for unattended agents.",
 	snippet: "Config",
-	consent: {
-		title: "Authorize MCP client",
-		description:
-			"An MCP client is requesting access to this workspace. Review the scopes before continuing.",
-		unknownClient: "Unknown client",
-		signInTitle: "Sign in required",
-		signInDescription:
-			"Sign in to your account before approving this connection.",
-		client: "Client",
-		scopes: "Requested scopes",
-		noScopes: "No scopes requested",
-		approve: "Approve",
-		deny: "Deny",
-		revokeHint:
-			"To revoke access later, sign out of the client or ask an organization admin to remove the connection.",
-		failed: "Could not complete the authorization request.",
-	},
 };
 
 export default mcp;

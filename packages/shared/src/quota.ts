@@ -168,6 +168,10 @@ export const AUDIT_ACTIONS = [
 	"webhook.created",
 	"webhook.deleted",
 	"ai.settings_changed",
+	"oauth_client.created",
+	"oauth_client.updated",
+	"oauth_client.secret_rotated",
+	"oauth_client.deleted",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

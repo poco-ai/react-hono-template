@@ -70,6 +70,7 @@ const LEGACY_SERVICE_KEYS = [
 	"labelService",
 	"mediaService",
 	"notificationService",
+	"oauthClientService",
 	"orgAiSettingsService",
 	"organizationService",
 	"planService",
@@ -122,7 +123,7 @@ test("manifest lists every module once and ENABLED_FEATURES stays in sync", () =
 		[...ENABLED_FEATURES],
 		"ENABLED_FEATURES must mirror FEATURE_MODULES order",
 	);
-	assert.equal(ids.length, 25);
+	assert.equal(ids.length, 26);
 });
 
 test("composed services match the former dependencies.ts key set", () => {
@@ -156,6 +157,7 @@ test("composed daos keep the former export and add the shared bundle keys", () =
 			"auditDao",
 			"billingDao",
 			"mediaAssetDao",
+			"oauthClientDao",
 			"pendingUploadDao",
 			"roadmapDao",
 			"viewDao",
@@ -174,10 +176,10 @@ test("route contributions cover every resource mount per phase", () => {
 	for (const contribution of routeContributions) {
 		phases[contribution.phase] += 1;
 	}
-	// Former routes.ts mounts: media (public), me-media (me), admin quota
-	// (admin), and 24 org routers (mcp + 22 resources + org logo).
-	assert.deepEqual(phases, { public: 1, me: 1, admin: 1, org: 24, app: 0 });
-	assert.equal(routeContributions.length, 27);
+	// Former routes.ts mounts: media (public), me-media (me), admin quota +
+	// admin oauth-clients (admin), and 24 org routers (mcp + 22 resources + org logo).
+	assert.deepEqual(phases, { public: 1, me: 1, admin: 2, org: 24, app: 0 });
+	assert.equal(routeContributions.length, 28);
 });
 
 test("lifecycle contributions fold in the historical order", () => {

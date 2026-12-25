@@ -318,6 +318,7 @@ export const adminOrgsRootKey = () => ["admin-orgs"] as const;
 export const adminStatsKey = () => ["admin-stats"] as const;
 export const adminOrgsKey = (page: number, search: string) =>
 	[...adminOrgsRootKey(), page, search] as const;
+export const adminOauthClientsKey = () => ["admin-oauth-clients"] as const;
 
 // ---------------------------------------------------------------------------
 // Billing

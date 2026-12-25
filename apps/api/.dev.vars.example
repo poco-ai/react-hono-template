@@ -82,6 +82,19 @@ AI_PROVIDER=mock
 # AI_MAX_OUTPUT_TOKENS=2048
 # @feature:ai:end
 
+# @feature:oauth-provider:start
+# Standalone OAuth 2.1 / OIDC identity provider (IdP) mode (opt-in).
+# When both OAUTH_PROVIDER_ENABLED and MCP_ENABLED are true, a single unified
+# better-auth MCP/OAuth plugin is registered with merged scopes.
+OAUTH_PROVIDER_ENABLED=false
+# OAUTH_LOGIN_PAGE=http://localhost:5173/login
+# OAUTH_CONSENT_PAGE=http://localhost:5173/consent
+# OAUTH_SCOPES=openid profile email offline_access
+# OAUTH_DCR_ENABLED=true allows unauthenticated RFC 7591 client registration.
+# Local/dev only — keep false in production.
+# OAUTH_DCR_ENABLED=false
+# @feature:oauth-provider:end
+
 # @feature:mcp:start
 # When MCP OAuth is enabled, BETTER_AUTH_URL should be the API origin
 # (http://localhost:8787) so the issuer, JWKS and MCP audience agree.

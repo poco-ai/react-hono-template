@@ -39,6 +39,7 @@ import nav from "./zh/nav";
 import notFound from "./zh/notFound";
 import notifications from "./zh/notifications";
 import oauth from "./zh/oauth";
+import oauthProvider from "./zh/oauthProvider";
 import onboarding from "./zh/onboarding";
 import org from "./zh/org";
 import orgUi from "./zh/orgUi";
@@ -69,6 +70,7 @@ const zh: typeof en = {
 	errors,
 	form,
 	oauth,
+	oauthProvider,
 	login,
 	register,
 	forgotPassword,

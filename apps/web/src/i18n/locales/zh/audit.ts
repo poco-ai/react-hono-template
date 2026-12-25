@@ -24,6 +24,10 @@ const audit: typeof en.audit = {
 		"webhook.created": "创建 Webhook",
 		"webhook.deleted": "删除 Webhook",
 		"ai.settings_changed": "变更 AI 设置",
+		"oauth_client.created": "创建 OAuth 应用",
+		"oauth_client.updated": "更新 OAuth 应用",
+		"oauth_client.secret_rotated": "轮换 OAuth 密钥",
+		"oauth_client.deleted": "删除 OAuth 应用",
 	},
 };
 

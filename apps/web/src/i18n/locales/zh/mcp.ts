@@ -27,20 +27,6 @@ const mcp: typeof en.mcp = {
 	securityDescription:
 		"写入和删除工具受 scope 与审批保护，但无人值守 Agent 最安全的默认值是只读密钥。",
 	snippet: "配置",
-	consent: {
-		title: "授权 MCP 客户端",
-		description: "一个 MCP 客户端请求访问此工作区，请先确认请求的 scope。",
-		unknownClient: "未知客户端",
-		signInTitle: "需要登录",
-		signInDescription: "请先登录账号，再批准此连接。",
-		client: "客户端",
-		scopes: "请求的 scope",
-		noScopes: "未请求 scope",
-		approve: "批准",
-		deny: "拒绝",
-		revokeHint: "如需撤销授权，请退出客户端或联系组织管理员移除连接。",
-		failed: "无法完成授权请求。",
-	},
 };
 
 export default mcp;

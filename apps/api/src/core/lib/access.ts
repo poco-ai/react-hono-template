@@ -5,6 +5,7 @@ export const statements = {
 	...defaultStatements,
 	org: ["list", "freeze", "stats", "quota"],
 	config: ["write"],
+	oauthClient: ["list", "create", "update", "delete"],
 };
 
 export const ac = createAccessControl(statements);
@@ -16,6 +17,7 @@ export const adminRole = ac.newRole({
 	session: ["list", "revoke", "delete"],
 	org: ["list", "freeze", "stats", "quota"],
 	config: ["write"],
+	oauthClient: ["list", "create", "update", "delete"],
 });
 
 export const roles = { admin: adminRole, user: userRole } as const;

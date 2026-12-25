@@ -107,6 +107,21 @@ export type SettingsNavItem = {
 	exact?: boolean;
 };
 
+/** Platform admin sidebar destinations rendered by `PlatformLayout`. */
+export type AdminNavTo =
+	| "/admin"
+	| "/admin/users"
+	| "/admin/orgs"
+	| "/admin/oauth-clients";
+
+export type AdminNavItem = {
+	id: string;
+	to: AdminNavTo;
+	labelKey: TranslationKey;
+	icon: LucideIcon;
+	exact?: boolean;
+};
+
 /** Bottom navigation destinations (`md:hidden`). */
 export type MobileTabTo =
 	| "/orgs/$orgId/inbox"
@@ -417,6 +432,8 @@ export type WebFeatureDecl = {
 	paletteActions?: () => PaletteAction[];
 	/** Org settings navigation entries rendered by the settings layout. */
 	settingsNav?: () => SettingsNavItem[];
+	/** Platform admin sidebar entries rendered by `PlatformLayout`. */
+	adminNav?: () => AdminNavItem[];
 	/** Global providers wrapped around the org layout (e.g. the AI chat). */
 	providers?: WebProvider[];
 	/** Bottom navigation entries, merged into `MobileTabBar`. */

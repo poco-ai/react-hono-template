@@ -7,6 +7,7 @@ import { PALETTE_ACTIONS } from "../src/components/command-palette/actions";
 import { CORE_SETTINGS_NAV } from "../src/components/org-settings-nav";
 import { orgSidebarNav } from "../src/components/org-sidebar-nav";
 import {
+	mergeAdminNav,
 	mergeMobileTabs,
 	mergeSettingsNav,
 	WEB_FEATURES,
@@ -176,6 +177,9 @@ test("every registry label key resolves in the en translations", () => {
 		for (const item of feature.settingsNav?.() ?? []) {
 			assertResolvableLabel(item.labelKey);
 		}
+		for (const item of feature.adminNav?.() ?? []) {
+			assertResolvableLabel(item.labelKey);
+		}
 		for (const item of feature.mobileTabs?.() ?? []) {
 			assertResolvableLabel(item.labelKey);
 		}
@@ -303,4 +307,12 @@ test("settings nav item type stays exhaustive over the shell order", () => {
 	// Compile-time guard: every merged settings entry is a SettingsNavItem.
 	const settings: SettingsNavItem[] = mergeSettingsNav([]);
 	assert.ok(settings.length > 0);
+});
+
+test("admin nav merges oauth-provider entry cleanly", () => {
+	const items = mergeAdminNav([]);
+	assert.deepEqual(
+		items.map((item) => [item.id, item.to, item.labelKey]),
+		[["oauth-clients", "/admin/oauth-clients", "nav.oauthClients"]],
+	);
 });

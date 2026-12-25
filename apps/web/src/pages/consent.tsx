@@ -20,7 +20,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PublicAuthScreen } from "@/components/public-auth-screen";
 import { sessionOptions } from "@/features/auth/data";
-import { submitOAuthConsent } from "@/features/mcp/data";
+import { submitOAuthConsent } from "@/features/oauth-provider/data";
 
 export function ConsentPage() {
 	const { t } = useTranslation();
@@ -29,7 +29,8 @@ export function ConsentPage() {
 	const [error, setError] = useState<string | null>(null);
 
 	const params = useMemo(() => new URLSearchParams(window.location.search), []);
-	const clientId = params.get("client_id") ?? t("mcp.consent.unknownClient");
+	const clientId =
+		params.get("client_id") ?? t("oauthProvider.consent.unknownClient");
 	const scopes = useMemo(
 		() =>
 			(params.get("scope") ?? "")
@@ -49,21 +50,25 @@ export function ConsentPage() {
 			window.location.assign(result.url);
 		} catch (cause) {
 			setError(
-				cause instanceof Error ? cause.message : t("mcp.consent.failed"),
+				cause instanceof Error
+					? cause.message
+					: t("oauthProvider.consent.failed"),
 			);
 			setPending(null);
 		}
 	};
 
 	return (
-		<PublicAuthScreen title={t("mcp.consent.title")}>
+		<PublicAuthScreen title={t("oauthProvider.consent.title")}>
 			<Card>
 				<CardHeader>
 					<CardTitle className="flex items-center gap-2">
 						<ShieldCheck />
-						{t("mcp.consent.title")}
+						{t("oauthProvider.consent.title")}
 					</CardTitle>
-					<CardDescription>{t("mcp.consent.description")}</CardDescription>
+					<CardDescription>
+						{t("oauthProvider.consent.description")}
+					</CardDescription>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-4">
 					{session.isPending ? (
@@ -74,9 +79,9 @@ export function ConsentPage() {
 					) : !session.data ? (
 						<Alert>
 							<CircleAlert />
-							<AlertTitle>{t("mcp.consent.signInTitle")}</AlertTitle>
+							<AlertTitle>{t("oauthProvider.consent.signInTitle")}</AlertTitle>
 							<AlertDescription>
-								{t("mcp.consent.signInDescription")}
+								{t("oauthProvider.consent.signInDescription")}
 							</AlertDescription>
 							<Button
 								className="mt-3"
@@ -94,7 +99,7 @@ export function ConsentPage() {
 						<>
 							<div className="flex flex-col gap-1">
 								<span className="text-muted-foreground text-xs">
-									{t("mcp.consent.client")}
+									{t("oauthProvider.consent.client")}
 								</span>
 								<code className="bg-muted overflow-x-auto rounded-md px-2 py-1.5 text-xs">
 									{clientId}
@@ -102,7 +107,7 @@ export function ConsentPage() {
 							</div>
 							<div className="flex flex-col gap-2">
 								<span className="text-muted-foreground text-xs">
-									{t("mcp.consent.scopes")}
+									{t("oauthProvider.consent.scopes")}
 								</span>
 								<div className="flex flex-wrap gap-1.5">
 									{scopes.length > 0 ? (
@@ -113,7 +118,7 @@ export function ConsentPage() {
 										))
 									) : (
 										<span className="text-muted-foreground text-xs">
-											{t("mcp.consent.noScopes")}
+											{t("oauthProvider.consent.noScopes")}
 										</span>
 									)}
 								</div>
@@ -131,7 +136,7 @@ export function ConsentPage() {
 									onClick={() => void decide(true)}
 								>
 									{pending === "accept" ? <Spinner /> : null}
-									{t("mcp.consent.approve")}
+									{t("oauthProvider.consent.approve")}
 								</Button>
 								<Button
 									variant="outline"
@@ -140,11 +145,11 @@ export function ConsentPage() {
 									onClick={() => void decide(false)}
 								>
 									{pending === "deny" ? <Spinner /> : null}
-									{t("mcp.consent.deny")}
+									{t("oauthProvider.consent.deny")}
 								</Button>
 							</div>
 							<p className="text-muted-foreground text-xs">
-								{t("mcp.consent.revokeHint")}
+								{t("oauthProvider.consent.revokeHint")}
 							</p>
 						</>
 					)}

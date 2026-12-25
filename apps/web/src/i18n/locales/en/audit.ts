@@ -22,6 +22,10 @@ const audit = {
 		"webhook.created": "Webhook created",
 		"webhook.deleted": "Webhook deleted",
 		"ai.settings_changed": "AI settings changed",
+		"oauth_client.created": "OAuth app created",
+		"oauth_client.updated": "OAuth app updated",
+		"oauth_client.secret_rotated": "OAuth secret rotated",
+		"oauth_client.deleted": "OAuth app deleted",
 	},
 };
 

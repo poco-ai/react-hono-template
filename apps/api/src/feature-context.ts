@@ -4,6 +4,7 @@ import type {
 	AiRateLimitersPort,
 	AnalyticsEnvConfigPort,
 	McpEnvConfigPort,
+	OauthProviderEnvConfigPort,
 	StorageAdapter,
 	StripeSetupPort,
 	WebhookJobQueuePort,
@@ -28,5 +29,6 @@ export type FullFeatureContext = FeatureContextBase & {
 	aiConfig?: AiProviderConfigPort;
 	aiRateLimiters?: AiRateLimitersPort;
 	mcpEnv?: McpEnvConfigPort;
+	oauthProviderEnv?: OauthProviderEnvConfigPort;
 	analyticsConfig?: AnalyticsEnvConfigPort;
 };

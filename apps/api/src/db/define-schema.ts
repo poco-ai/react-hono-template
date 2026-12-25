@@ -8,8 +8,8 @@ import { defineCyclesTables } from "../features/cycles/schema";
 import { defineFavoritesTables } from "../features/favorites/schema";
 import { defineIssuesTables } from "../features/issues/schema";
 import { defineLabelsTables } from "../features/labels/schema";
-import { defineMcpTables } from "../features/mcp/schema";
 import { defineNotificationsTables } from "../features/notifications/schema";
+import { defineOauthProviderTables } from "../features/oauth-provider/schema";
 import { defineProjectUpdatesTables } from "../features/project-updates/schema";
 import { defineProjectsTables } from "../features/projects/schema";
 import { defineRecurrencesTables } from "../features/recurrences/schema";
@@ -33,7 +33,7 @@ export const defineSchema = (dialect: SqlDialect) => {
 	const kit = createSchemaKit(dialect);
 	return {
 		...defineCoreTables(kit),
-		...defineMcpTables(kit),
+		...defineOauthProviderTables(kit),
 		...defineProjectsTables(kit),
 		...defineCyclesTables(kit),
 		...defineStatusesTables(kit),

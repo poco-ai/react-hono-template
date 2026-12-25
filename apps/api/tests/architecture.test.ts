@@ -362,10 +362,10 @@ function collectViolations(): Array<[string, string]> {
 
 test("feature and preset declarations validate against the manifest schema", () => {
 	assert.ok(
-		features.size >= 25,
-		`expected 25 features (issue-subscriptions merged into notifications), found ${features.size}`,
+		features.size >= 26,
+		`expected 26 features (oauth-provider added), found ${features.size}`,
 	);
-	assert.ok(presets.size >= 6, `expected 6 presets, found ${presets.size}`);
+	assert.ok(presets.size >= 7, `expected 7 presets, found ${presets.size}`);
 
 	for (const [id, decl] of features) {
 		const allEdges = [...decl.dependsOn, ...(decl.softDependsOn ?? [])];

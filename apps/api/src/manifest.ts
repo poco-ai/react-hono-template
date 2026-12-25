@@ -12,6 +12,7 @@ import { issuesModule } from "./features/issues/module";
 import { labelsModule } from "./features/labels/module";
 import { mcpModule } from "./features/mcp/module";
 import { notificationsModule } from "./features/notifications/module";
+import { oauthProviderModule } from "./features/oauth-provider/module";
 import { projectUpdatesModule } from "./features/project-updates/module";
 import { projectsModule } from "./features/projects/module";
 import { publicApiModule } from "./features/public-api/module";
@@ -33,6 +34,7 @@ import { webhooksModule } from "./features/webhooks/module";
  * feature consumes (via `ctx.features.get`) is already registered:
  *
  *   billing  → quota + storage accounting before attachments/ai consume them
+ *   oauth-provider → standalone OAuth 2.1 / OIDC config + client management
  *   webhooks → the event dispatcher port implementation
  *   statuses/notifications → services the issue workflow injects
  *   ...resource features → the 15 services the capability layer reads
@@ -43,6 +45,7 @@ import { webhooksModule } from "./features/webhooks/module";
  */
 export const FEATURE_MODULES = [
 	analyticsModule,
+	oauthProviderModule,
 	billingModule,
 	searchModule,
 	webhooksModule,
@@ -72,6 +75,7 @@ export const FEATURE_MODULES = [
 /** Enabled feature ids, in registration order (kept in sync with the modules). */
 export const ENABLED_FEATURES = [
 	"analytics",
+	"oauth-provider",
 	"billing",
 	"search",
 	"webhooks",
