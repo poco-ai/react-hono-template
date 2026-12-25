@@ -110,3 +110,7 @@ docs               部署、环境变量和生产说明
 | [生产说明](docs/生产说明.md) | 模板里故意留下的简化，以及对应的升级方向 |
 
 线上示例：<https://react-hono-web.poco-ai.workers.dev> · API <https://react-hono-api.poco-ai.workers.dev>
+
+## 致谢
+
+真诚、友善、团结、专业，感谢 [LinuxDo 论坛](https://linux.do/latest) 与社区里每一位朋友的交流、反馈和支持。
