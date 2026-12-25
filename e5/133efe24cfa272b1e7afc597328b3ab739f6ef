@@ -1,0 +1,29 @@
+apps/api/worker-configuration.d.ts
+  s_8305b679514bce::t_bad6cf50e2e84c 2,34,49
+apps/web/src/components/platform-layout.tsx
+  s_8305b679514bce::t_525208b877dd84 38
+packages/create-app/src/rewrite.ts
+  s_8305b679514bce::t_9dcbf79f5089b2 730-731
+  s_8305b679514bce::t_a291a932f94393 360,372-375,387-389,411,420
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "e5133efe24cfa272b1e7afc597328b3ab739f6ef",
+  "prompts": {},
+  "sessions": {
+    "s_8305b679514bce": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "2446622d-87b1-4b98-88fe-8d6b8043a176",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": null
+    }
+  },
+  "trace_turns": {
+    "t_525208b877dd84": 8,
+    "t_9dcbf79f5089b2": 8,
+    "t_a291a932f94393": 8
+  }
+}
