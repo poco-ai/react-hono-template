@@ -1,5 +1,6 @@
 import type { EmailDeliveryConfig } from "../lib/email";
 import type { FeaturePlatformPieces, PlatformEnv } from "../lib/ports/platform";
+import { type RemoteAuthEnv, resolveAuthModeConfig } from "../lib/remote-auth";
 import type { SocialProvidersConfig } from "../lib/social-providers";
 import { s3ClientFromConfig } from "../lib/storage/s3-client";
 import type { TurnstileConfig } from "../lib/turnstile";
@@ -55,7 +56,8 @@ export type SharedEnv = {
 	TURNSTILE_SECRET_KEY?: string;
 	ALLOW_FIRST_USER_ADMIN?: string;
 	AUTH_ALLOW_INSECURE_LOGGING?: string;
-} & PlatformEnv;
+} & RemoteAuthEnv &
+	PlatformEnv;
 
 export type SharedPlatformConfig = Pick<
 	AppPlatform,
@@ -64,6 +66,7 @@ export type SharedPlatformConfig = Pick<
 	| "resolvePublicApiUrl"
 	| "trustedOrigins"
 	| "social"
+	| "authMode"
 	| "turnstile"
 	| "authBaseURL"
 	| "email"
@@ -114,6 +117,7 @@ export const sharedPlatformConfig = (env: SharedEnv): SharedPlatformConfig => {
 		},
 		trustedOrigins: resolveTrustedOrigins(env.TRUSTED_ORIGINS),
 		social: socialFrom(env),
+		authMode: resolveAuthModeConfig(env),
 		turnstile: turnstileFrom(env),
 		authBaseURL: env.BETTER_AUTH_URL,
 		email: emailFrom(env),

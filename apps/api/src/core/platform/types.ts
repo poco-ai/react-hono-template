@@ -13,6 +13,7 @@ import type {
 	WebhookJobQueuePort,
 } from "../lib/ports/platform";
 import type { PlanRateLimiters } from "../lib/rate-limit";
+import type { ResolvedAuthModeConfig } from "../lib/remote-auth";
 import type { SocialProvidersConfig } from "../lib/social-providers";
 import type { TurnstileConfig } from "../lib/turnstile";
 
@@ -41,6 +42,7 @@ export type AppPlatform = {
 	resolvePublicApiUrl: (requestUrl: string) => string;
 	trustedOrigins: string[];
 	social: SocialProvidersConfig;
+	authMode?: ResolvedAuthModeConfig;
 	turnstile?: TurnstileConfig;
 	mcpEnv: McpEnvConfigPort;
 	oauthProviderEnv: OauthProviderEnvConfigPort;

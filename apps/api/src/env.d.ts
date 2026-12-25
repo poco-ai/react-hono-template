@@ -11,6 +11,17 @@ interface AppEnv {
 	EMAIL_FROM?: string;
 	/** Local-only: log reset links and OTP codes instead of sending email. */
 	AUTH_ALLOW_INSECURE_LOGGING?: string;
+	/** Auth mode: `"local"` (default) or `"remote"` SSO client mode. */
+	AUTH_MODE?: string;
+	AUTH_REMOTE_ISSUER_URL?: string;
+	AUTH_REMOTE_DISCOVERY_URL?: string;
+	AUTH_REMOTE_CLIENT_ID?: string;
+	AUTH_REMOTE_CLIENT_SECRET?: string;
+	AUTH_REMOTE_PROVIDER_ID?: string;
+	AUTH_REMOTE_PROVIDER_NAME?: string;
+	AUTH_REMOTE_ACCOUNT_URL?: string;
+	AUTH_REMOTE_SCOPES?: string;
+	AUTH_REMOTE_ALLOW_LOCAL_LOGIN?: string;
 	/** Opt-in self-serve bootstrap: the first registered user becomes admin. */
 	ALLOW_FIRST_USER_ADMIN?: string;
 	/** Local-only billing mock; never enable in production. */

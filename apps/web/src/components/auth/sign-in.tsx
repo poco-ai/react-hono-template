@@ -41,11 +41,13 @@ import { cn } from "cn";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { passwordValidators } from "@/lib/auth/password";
+import { useRemoteAuth } from "@/lib/auth/remote-auth";
 import { useSignInContinuation } from "@/lib/auth/use-sign-in-continuation";
 import { isAuthFormFieldInvalid, useAuthForm } from "./auth-form";
 import { LastUsedBadge } from "./last-login-method/last-used-badge";
 import { ProviderButtons, type SocialLayout } from "./provider-buttons";
 import { ReauthenticationNotice } from "./reauthentication";
+import { RemoteSsoButton } from "./remote-sso";
 
 export type SignInProps = {
 	className?: string;
@@ -80,6 +82,7 @@ export function SignIn({
 	} = useAuth();
 
 	const { fetchOptions, resetFetchOptions } = useFetchOptions();
+	const remoteAuth = useRemoteAuth();
 	const continueSignIn = useSignInContinuation();
 
 	const { mutateAsync: signInEmail, isPending: signInEmailPending } =
@@ -131,8 +134,11 @@ export function SignIn({
 			}),
 	});
 
-	const showSeparator =
-		emailAndPassword?.enabled && socialProviders && socialProviders.length > 0;
+	const hasSocial = Boolean(socialProviders && socialProviders.length > 0);
+	const showSeparator = Boolean(emailAndPassword?.enabled) && hasSocial;
+	const showSsoSeparator =
+		Boolean(remoteAuth.sso) &&
+		(Boolean(emailAndPassword?.enabled) || hasSocial);
 
 	return (
 		<Card className={cn("w-full max-w-sm", className)}>
@@ -146,6 +152,17 @@ export function SignIn({
 
 			<CardContent>
 				<div className="flex flex-col gap-6">
+					{remoteAuth.sso && (
+						<>
+							<RemoteSsoButton sso={remoteAuth.sso} />
+							{showSsoSeparator && (
+								<FieldSeparator className="*:data-[slot=field-separator-content]:bg-card m-0 text-xs flex items-center">
+									{localization.auth.or}
+								</FieldSeparator>
+							)}
+						</>
+					)}
+
 					{socialPosition === "top" && (
 						<>
 							{socialProviders && socialProviders.length > 0 && (

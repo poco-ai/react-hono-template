@@ -44,6 +44,10 @@ import {
 import type {} from "@/lib/auth/auth-plugin";
 import { emailOtpPlugin } from "@/lib/auth/email-otp-plugin";
 import { organizationPlugin } from "@/lib/auth/organization-plugin";
+import {
+	RemoteAuthContext,
+	resolveRemoteAuthState,
+} from "@/lib/auth/remote-auth";
 import { resolveSafeRedirect } from "@/lib/auth/safe-redirect";
 import { themePlugin } from "@/lib/auth/theme-plugin";
 import { authClient } from "@/lib/auth-client";
@@ -182,8 +186,14 @@ function RootComponent() {
 		() => resolveSafeRedirect(redirectParam),
 		[redirectParam],
 	);
-	const { data: oauth } = useQuery(oauthProvidersQuery());
+	const { data: oauth, isPending: isOauthPending } = useQuery(
+		oauthProvidersQuery(),
+	);
 	const { data: captcha } = useQuery(captchaConfigQuery());
+	const remoteAuth = useMemo(
+		() => resolveRemoteAuthState(oauth, isOauthPending),
+		[oauth, isOauthPending],
+	);
 	const socialProviders = useMemo(
 		() => oauth?.providers ?? [],
 		[oauth?.providers],
@@ -265,56 +275,58 @@ function RootComponent() {
 	useRefreshSessionOnUserUpdate();
 
 	return (
-		<TurnstileSiteKeyContext.Provider value={turnstileSiteKey}>
-			<AuthProvider
-				authClient={authClient}
-				baseURL={window.location.origin}
-				queryClient={queryClient}
-				navigate={(options) => {
-					const location = parseAuthHref(resolveSafeRedirect(options.to));
-					void navigate({
-						to: location.to as AppTo,
-						search: location.search as AppSearch,
-						hash: location.hash,
-						replace: options.replace,
-					});
-				}}
-				Link={AuthLink}
-				redirectTo={redirectTo}
-				avatar={{
-					enabled: true,
-					size: 256,
-					extension: "webp",
-					upload: mediaActions.uploadAvatar,
-					delete: mediaActions.deleteAvatar,
-				}}
-				emailAndPassword={{
-					enabled: true,
-					requireEmailVerification: false,
-				}}
-				socialProviders={socialProviders}
-				basePaths={{
-					auth: "",
-					settings: "",
-				}}
-				viewPaths={{
-					auth: {
-						signIn: "login",
-						signUp: "register",
-						forgotPassword: "forgot-password",
-						resetPassword: "reset-password",
-						resetLinkSent: "reset-link-sent",
-						emailOtp: "email-otp",
-						verifyEmail: "verify-email",
-					},
-				}}
-				plugins={plugins}
-				locale={locale}
-			>
-				<Toaster theme={theme} />
-				<Outlet />
-			</AuthProvider>
-		</TurnstileSiteKeyContext.Provider>
+		<RemoteAuthContext.Provider value={remoteAuth}>
+			<TurnstileSiteKeyContext.Provider value={turnstileSiteKey}>
+				<AuthProvider
+					authClient={authClient}
+					baseURL={window.location.origin}
+					queryClient={queryClient}
+					navigate={(options) => {
+						const location = parseAuthHref(resolveSafeRedirect(options.to));
+						void navigate({
+							to: location.to as AppTo,
+							search: location.search as AppSearch,
+							hash: location.hash,
+							replace: options.replace,
+						});
+					}}
+					Link={AuthLink}
+					redirectTo={redirectTo}
+					avatar={{
+						enabled: true,
+						size: 256,
+						extension: "webp",
+						upload: mediaActions.uploadAvatar,
+						delete: mediaActions.deleteAvatar,
+					}}
+					emailAndPassword={{
+						enabled: remoteAuth.allowLocalLogin,
+						requireEmailVerification: false,
+					}}
+					socialProviders={socialProviders}
+					basePaths={{
+						auth: "",
+						settings: "",
+					}}
+					viewPaths={{
+						auth: {
+							signIn: "login",
+							signUp: "register",
+							forgotPassword: "forgot-password",
+							resetPassword: "reset-password",
+							resetLinkSent: "reset-link-sent",
+							emailOtp: "email-otp",
+							verifyEmail: "verify-email",
+						},
+					}}
+					plugins={plugins}
+					locale={locale}
+				>
+					<Toaster theme={theme} />
+					<Outlet />
+				</AuthProvider>
+			</TurnstileSiteKeyContext.Provider>
+		</RemoteAuthContext.Provider>
 	);
 }
 

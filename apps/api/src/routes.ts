@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Auth } from "./core/lib/auth";
 import { createErrorHandler } from "./core/lib/on-error";
 import type { AnalyticsPort } from "./core/lib/ports/analytics";
+import type { ResolvedAuthModeConfig } from "./core/lib/remote-auth";
 import type { SocialProvidersConfig } from "./core/lib/social-providers";
 import type { TurnstileConfig } from "./core/lib/turnstile";
 import { requireAuth } from "./core/middleware/auth";
@@ -67,6 +68,7 @@ export const createRoutes = ({
 	auth,
 	dependencies,
 	social,
+	authMode,
 	turnstile,
 	mcp = resolveMcpConfig(),
 	freezeWriteExempt = [],
@@ -75,6 +77,7 @@ export const createRoutes = ({
 	auth: Auth;
 	dependencies: Dependencies;
 	social?: SocialProvidersConfig;
+	authMode?: ResolvedAuthModeConfig;
 	turnstile?: TurnstileConfig;
 	mcp?: McpConfig;
 	freezeWriteExempt?: string[];
@@ -86,7 +89,7 @@ export const createRoutes = ({
 			.route("/", createMediaRoutes(dependencies.services.mediaService))
 			.route("/", createBootstrapRoutes(dependencies.services.bootstrapService))
 			.route("/", createConfigRoutes(dependencies.services.configService))
-			.route("/", createOAuthRoutes(social))
+			.route("/", createOAuthRoutes(social, authMode))
 			.route("/", createCaptchaRoutes(turnstile))
 			.use("/api/me/*", requireAuth(auth))
 			.route("/", createMeMediaRoutes(dependencies.services.mediaService))

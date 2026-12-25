@@ -13,6 +13,7 @@ import {
 	admin,
 	captcha,
 	emailOTP,
+	genericOAuth,
 	jwt,
 	organization,
 } from "better-auth/plugins";
@@ -29,6 +30,12 @@ import {
 	sendVerificationEmail,
 } from "./email";
 import type { AnalyticsPort } from "./ports/analytics";
+import {
+	DEFAULT_LOCAL_AUTH_CONFIG,
+	isLocalAuthPathDisabled,
+	LOCAL_AUTH_DISABLED_MESSAGE,
+	type ResolvedAuthModeConfig,
+} from "./remote-auth";
 import {
 	enabledSocialProviders,
 	type SocialProvidersConfig,
@@ -192,6 +199,7 @@ export const createAuth = ({
 	baseURL,
 	appWebUrl,
 	social,
+	remoteAuth = DEFAULT_LOCAL_AUTH_CONFIG,
 	turnstile,
 	email,
 	mcp,
@@ -209,6 +217,7 @@ export const createAuth = ({
 	baseURL?: string;
 	appWebUrl?: string;
 	social?: SocialProvidersConfig;
+	remoteAuth?: ResolvedAuthModeConfig;
 	turnstile?: TurnstileConfig;
 	email?: EmailDeliveryConfig;
 	mcp?: McpAuthConfig;
@@ -244,6 +253,8 @@ export const createAuth = ({
 			accountLinking: {
 				enabled: boolean;
 				disableImplicitLinking: boolean;
+				trustedProviders?: string[];
+				requireLocalEmailVerified?: boolean;
 			};
 		};
 	} = {};
@@ -269,6 +280,20 @@ export const createAuth = ({
 					}
 				: {}),
 		};
+	}
+	if (remoteAuth.mode === "remote" && remoteAuth.remote) {
+		// Trust only the configured central IdP for implicit account linking;
+		// keep requireLocalEmailVerified enabled so unverified local rows
+		// cannot be hijacked.
+		oauth.account = {
+			accountLinking: {
+				enabled: true,
+				disableImplicitLinking: false,
+				trustedProviders: [remoteAuth.remote.providerId],
+				requireLocalEmailVerified: true,
+			},
+		};
+	} else if (providers.length > 0) {
 		// Emails are not verified without an email provider, so implicit
 		// linking would attach a later OAuth login to an unverified account.
 		oauth.account = {
@@ -294,7 +319,7 @@ export const createAuth = ({
 		trustedOrigins,
 		...oauth,
 		emailAndPassword: {
-			enabled: true,
+			enabled: remoteAuth.allowLocalLogin,
 			sendResetPassword: createResetPasswordSender({
 				email,
 				allowInsecureLogging,
@@ -306,6 +331,29 @@ export const createAuth = ({
 			},
 		},
 		plugins: [
+			...(remoteAuth.mode === "remote" && remoteAuth.remote
+				? [
+						genericOAuth({
+							config: [
+								{
+									providerId: remoteAuth.remote.providerId,
+									name: remoteAuth.remote.name,
+									clientId: remoteAuth.remote.clientId,
+									...(remoteAuth.remote.clientSecret
+										? {
+												clientSecret: remoteAuth.remote.clientSecret,
+												authentication: "basic" as const,
+											}
+										: {}),
+									discoveryUrl: remoteAuth.remote.discoveryUrl,
+									scopes: [...remoteAuth.remote.scopes],
+									pkce: true,
+									requireIdTokenVerification: true,
+								},
+							],
+						}) as BetterAuthPlugin,
+					]
+				: []),
 			...(resolvedTurnstile.status === "enabled"
 				? [
 						captcha({
@@ -369,19 +417,23 @@ export const createAuth = ({
 				ac,
 				roles,
 			}),
-			emailOTP({
-				otpLength: 6,
-				expiresIn: 300,
-				// Existing accounts only: unknown addresses get a silent success
-				// without an email, so this route cannot be used to enumerate
-				// users or create accounts without a name.
-				disableSignUp: true,
-				sendVerificationOTP: async ({ email: recipient, otp, type }) => {
-					await sendOtpEmail({ to: recipient, otp, type }, emailConfig, {
-						expiresInSeconds: 300,
-					});
-				},
-			}),
+			...(remoteAuth.allowLocalLogin
+				? [
+						emailOTP({
+							otpLength: 6,
+							expiresIn: 300,
+							// Existing accounts only: unknown addresses get a silent success
+							// without an email, so this route cannot be used to enumerate
+							// users or create accounts without a name.
+							disableSignUp: true,
+							sendVerificationOTP: async ({ email: recipient, otp, type }) => {
+								await sendOtpEmail({ to: recipient, otp, type }, emailConfig, {
+									expiresInSeconds: 300,
+								});
+							},
+						}),
+					]
+				: []),
 			organization({
 				// Invitation ids are opaque UUIDs delivered out of band (the web
 				// invite link), so acceptance is possession-based. Email-based
@@ -530,6 +582,15 @@ export const createAuth = ({
 		},
 		hooks: {
 			before: createAuthMiddleware(async (ctx) => {
+				if (
+					remoteAuth.mode === "remote" &&
+					!remoteAuth.allowLocalLogin &&
+					isLocalAuthPathDisabled(ctx.path)
+				) {
+					throw new APIError("FORBIDDEN", {
+						message: LOCAL_AUTH_DISABLED_MESSAGE,
+					});
+				}
 				if (
 					resolvedTurnstile.status === "misconfigured" &&
 					TURNSTILE_PROTECTED_PATH_SET.has(ctx.path)

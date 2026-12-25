@@ -24,6 +24,10 @@ const account = {
 	changeEmail: "Change email",
 	updateEmail: "Update email",
 	changeEmailSuccess: "Check your email to confirm the change.",
+	managedExternallyTitle: "Account & password",
+	manageOnHub: "Manage account on {{provider}}",
+	managedExternallyDescription:
+		"Your password, email, and security settings are managed on {{provider}}.",
 };
 
 export default account;

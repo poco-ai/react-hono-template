@@ -34,6 +34,20 @@ AUTH_ALLOW_INSECURE_LOGGING=true
 # Leave unset in production and provision the admin explicitly.
 ALLOW_FIRST_USER_ADMIN=true
 
+# Remote SSO client mode (optional). Set AUTH_MODE=remote to sign in through a
+# deployed Stage 2 OIDC account hub instead of local password/OTP auth.
+# Callback URI to register on the hub: <API_ORIGIN>/api/auth/callback/<providerId>
+# AUTH_MODE=local
+# AUTH_REMOTE_ISSUER_URL=https://auth.example.com/api/auth
+# AUTH_REMOTE_CLIENT_ID=
+# AUTH_REMOTE_CLIENT_SECRET=
+# AUTH_REMOTE_PROVIDER_ID=account-hub
+# AUTH_REMOTE_PROVIDER_NAME=Account Hub
+# AUTH_REMOTE_ACCOUNT_URL=https://auth.example.com
+# AUTH_REMOTE_SCOPES=openid profile email offline_access
+# AUTH_REMOTE_DISCOVERY_URL=
+# AUTH_REMOTE_ALLOW_LOCAL_LOGIN=false
+
 # @feature:billing:start
 BILLING_MOCK_MODE=true
 # @feature:billing:end

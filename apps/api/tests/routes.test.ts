@@ -123,7 +123,12 @@ test("oauth providers are public and list only enabled providers", async () => {
 	assert.equal(empty.status, 200);
 	assert.deepEqual(await empty.json(), {
 		ok: true,
-		data: { providers: [] },
+		data: {
+			providers: [],
+			authMode: "local",
+			allowLocalLogin: true,
+			sso: null,
+		},
 	});
 
 	const response = await appFor({
@@ -136,7 +141,12 @@ test("oauth providers are public and list only enabled providers", async () => {
 	assert.equal(response.status, 200);
 	assert.deepEqual(await response.json(), {
 		ok: true,
-		data: { providers: ["github", "google"] },
+		data: {
+			providers: ["github", "google"],
+			authMode: "local",
+			allowLocalLogin: true,
+			sso: null,
+		},
 	});
 });
 

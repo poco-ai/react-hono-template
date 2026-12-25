@@ -13,6 +13,11 @@ import {
 } from "./core/lib/background";
 import { createErrorHandler } from "./core/lib/on-error";
 import {
+	DEFAULT_LOCAL_AUTH_CONFIG,
+	isLocalAuthPathDisabled,
+	LOCAL_AUTH_DISABLED_MESSAGE,
+} from "./core/lib/remote-auth";
+import {
 	currentRequestMeta,
 	runWithRequestMeta,
 } from "./core/lib/request-context";
@@ -68,6 +73,7 @@ export const createApp = (platform: AppPlatform) => {
 	const app = new Hono();
 	const composed = composeModules(platform, FEATURE_MODULES);
 	const { dependencies, analytics } = composed;
+	const authMode = platform.authMode ?? DEFAULT_LOCAL_AUTH_CONFIG;
 	const { sampleRate: apiSampleRate, slowRequestMs } = parseSamplingConfig(
 		platform.analyticsConfig,
 	);
@@ -96,6 +102,7 @@ export const createApp = (platform: AppPlatform) => {
 			baseURL: platform.authBaseURL,
 			appWebUrl: platform.appWebUrl,
 			social: platform.social,
+			remoteAuth: authMode,
 			turnstile: platform.turnstile,
 			email: platform.email,
 			dialect: platform.dialect,
@@ -273,6 +280,7 @@ export const createApp = (platform: AppPlatform) => {
 			auth,
 			dependencies,
 			social: platform.social,
+			authMode,
 			turnstile: platform.turnstile,
 			freezeWriteExempt: composed.freezeWriteExempt,
 			analytics,
@@ -281,7 +289,20 @@ export const createApp = (platform: AppPlatform) => {
 	if (composed.v1App) {
 		app.route("/api/v1", composed.v1App);
 	}
-	app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+	app.on(["POST", "GET"], "/api/auth/*", async (c): Promise<Response> => {
+		if (authMode.mode === "remote" && !authMode.allowLocalLogin) {
+			const subPath = c.req.path.slice("/api/auth".length) || "/";
+			if (isLocalAuthPathDisabled(subPath)) {
+				return fail(
+					c,
+					ApiErrorCode.FORBIDDEN,
+					LOCAL_AUTH_DISABLED_MESSAGE,
+					403,
+				);
+			}
+		}
+		return auth.handler(c.req.raw);
+	});
 	// MCP clients follow the resource_metadata challenge to the origin root for
 	// protected-resource metadata, and read authorization-server metadata from
 	// the same place. The better-auth router dispatches these by full pathname.

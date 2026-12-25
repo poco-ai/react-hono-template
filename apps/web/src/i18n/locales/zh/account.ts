@@ -24,6 +24,10 @@ const account: typeof en.account = {
 	changeEmail: "更改邮箱",
 	updateEmail: "更新邮箱",
 	changeEmailSuccess: "请查收邮件以确认更改。",
+	managedExternallyTitle: "账号与密码",
+	manageOnHub: "在 {{provider}} 管理账号",
+	managedExternallyDescription:
+		"你的密码、邮箱和安全设置由 {{provider}} 统一管理。",
 };
 
 export default account;
