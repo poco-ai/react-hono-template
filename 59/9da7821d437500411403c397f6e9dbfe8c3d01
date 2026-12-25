@@ -1,0 +1,24 @@
+README.md
+  s_735da176f2acc7::t_6e96226db7a17d 116
+  s_735da176f2acc7::t_11d7a1254b1ff5 113-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "599da7821d437500411403c397f6e9dbfe8c3d01",
+  "prompts": {},
+  "sessions": {
+    "s_735da176f2acc7": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "600c5935-3792-4f03-9ecd-20360912606b",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_11d7a1254b1ff5": 1,
+    "t_6e96226db7a17d": 2
+  }
+}
