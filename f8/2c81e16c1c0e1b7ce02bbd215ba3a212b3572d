@@ -1,0 +1,24 @@
+packages/create-app/src/rewrite.ts
+  s_8305b679514bce::t_9dcbf79f5089b2 720-721
+apps/api/worker-configuration.d.ts
+  s_8305b679514bce::t_bad6cf50e2e84c 2,34,49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "f82c81e16c1c0e1b7ce02bbd215ba3a212b3572d",
+  "prompts": {},
+  "sessions": {
+    "s_8305b679514bce": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "2446622d-87b1-4b98-88fe-8d6b8043a176",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_9dcbf79f5089b2": 8
+  }
+}
