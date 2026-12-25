@@ -1,0 +1,106 @@
+apps/api/src/core/lib/remote-auth.ts
+  s_8305b679514bce::t_5f2d00b625bcdd 148-149,157,159
+  s_b00e1324fd65e9::t_b317e1462fad18 1-147,150-156,158,160-244
+apps/api/src/env.d.ts
+  s_b00e1324fd65e9::t_06f015b7af76bd 14-24
+apps/api/src/core/platform/shared.ts
+  s_7db00eaa72514e::t_5bc96729aa01bd 3
+  s_b00e1324fd65e9::t_61990fa444e0c2 59-60,69,120
+apps/web/src/components/auth/sign-in.tsx
+  s_b00e1324fd65e9::t_5485ac909e1436 44,50,85,137-139,155-165
+  s_b00e1324fd65e9::t_d8c1a4d8d7d8c4 140-141
+apps/web/src/i18n/locales/en/oauth.ts
+  s_b00e1324fd65e9::t_dc2b893e81a55d 6-10
+apps/web/src/i18n/locales/zh/oauth.ts
+  s_b00e1324fd65e9::t_9d8bab55aef1dd 8-12
+apps/api/tests/routes.test.ts
+  s_b00e1324fd65e9::t_e6e370136a2eda 126-131,144-149
+apps/api/src/core/routes/oauth.ts
+  s_b00e1324fd65e9::t_349246216be64f 3,6-10
+apps/web/src/pages/reset-password.tsx
+  s_b00e1324fd65e9::t_495e411ca8ecd5 2,5,9,13-17
+apps/api/src/core/platform/types.ts
+  s_b00e1324fd65e9::t_bdb181f8171f1b 16,45
+apps/api/.dev.vars.example
+  s_b00e1324fd65e9::t_864994b601646a 37-50
+apps/web/src/i18n/locales/en/account.ts
+  s_b00e1324fd65e9::t_346b014ac50be2 27-30
+apps/api/tests/remote-auth.test.ts
+  s_b00e1324fd65e9::t_ebfe6c8fb8a7c8 1-143,145-592
+  s_b00e1324fd65e9::t_f000c1030727f1 144
+apps/api/src/core/controllers/oauth.controller.ts
+  s_b00e1324fd65e9::t_7e7655c11308cf 2-6,13-16,18-21
+apps/web/src/components/auth/remote-sso.tsx
+  s_b00e1324fd65e9::t_d8c1a4d8d7d8c4 71-78
+  s_b00e1324fd65e9::t_32c9d667b1af93 1-70,79-155
+apps/api/src/core/lib/auth.ts
+  s_b00e1324fd65e9::t_ebbbfc6d4f9599 16,33-38,202,220,256-257,283-296,322,334-356,420-436,585-593
+apps/web/src/pages/login.tsx
+  s_b00e1324fd65e9::t_84f01dec690568 2,5,9,12-26
+apps/api/src/routes.ts
+  s_b00e1324fd65e9::t_06cddcffbe61d2 5,71,80,92
+apps/web/src/lib/auth/remote-auth.ts
+  s_b00e1324fd65e9::t_d8c1a4d8d7d8c4 60-62
+  s_b00e1324fd65e9::t_03be9e3f0b76a4 1-59,63-85
+apps/web/src/pages/email-otp.tsx
+  s_b00e1324fd65e9::t_9df52333c0df39 3,5,9,13-17
+apps/api/src/app.ts
+  s_b00e1324fd65e9::t_12df14e98e101e 292
+  s_b00e1324fd65e9::t_63ef320a18f67e 16-19,76,105,283,293-295,302-305
+  s_b00e1324fd65e9::t_d8c1a4d8d7d8c4 296-301
+  s_8305b679514bce::t_b04d2978f4c3e8 15
+apps/web/src/pages/register.tsx
+  s_b00e1324fd65e9::t_d8c1a4d8d7d8c4 25-29
+  s_b00e1324fd65e9::t_9d930ca0edc443 3,7,12,18
+apps/web/src/i18n/locales/zh/account.ts
+  s_b00e1324fd65e9::t_1e7b6f6b2c13aa 27-28
+  s_b00e1324fd65e9::t_d8c1a4d8d7d8c4 29-30
+apps/web/src/routes/__root.tsx
+  s_b00e1324fd65e9::t_e5aead519b15d2 47-50,189-191,193-196,278-329
+presets/features/core.json
+  s_b00e1324fd65e9::t_ed112f32a51918 23-32
+  s_7db00eaa72514e::t_420450da20a9ed 33
+apps/web/src/lib/auth-client.ts
+  s_b00e1324fd65e9::t_db0f280c74275a 8-9
+apps/web/src/pages/forgot-password.tsx
+  s_b00e1324fd65e9::t_085d125d1d791d 3,5,9,13-17
+apps/web/src/pages/account.tsx
+  s_b00e1324fd65e9::t_4417450f991c5f 2,6,11,20-22
+apps/web/tests/remote-auth-ui.test.ts
+  s_b00e1324fd65e9::t_1f5fd768429aaf 1-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "0d3f921c925cc9f334abb816b5c24ab3ac8f0981",
+  "prompts": {},
+  "sessions": {
+    "s_7db00eaa72514e": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f0f99aa1-a48f-48b6-8bd1-393821f02738",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    },
+    "s_8305b679514bce": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "2446622d-87b1-4b98-88fe-8d6b8043a176",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    },
+    "s_b00e1324fd65e9": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "dd0a3b0d-0e91-49cb-8254-804eb34bc155",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_ecd1c0298a0c3c": 7
+  }
+}
