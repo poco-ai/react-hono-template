@@ -1,0 +1,229 @@
+apps/api/scripts/d1-migrate.ts
+  s_3de6484772a8de::t_1ee4361b414ce5 2-3,6-9,20-26,45-53
+  s_c551160033139d::t_11c694b77d9bfa 17
+  s_c551160033139d::t_8cfcab5b8e2df7 42
+  s_c551160033139d::t_49489ae5ef8b7f 1,4-5,10-16,18-19,27-41,43-44
+README.md
+  s_3de6484772a8de::t_104844b7d43421 28-50,57-58,61,65,78,91,99,101,111-112,124
+packages/create-app/src/copy.ts
+  s_c551160033139d::t_0c9c7bb30e9634 22-23,44-45
+  s_3de6484772a8de::t_612c838c78e6d6 15,17,28
+  s_c551160033139d::t_9bfe505a71f6e8 24,26
+apps/api/tests/architecture.test.ts
+  s_c551160033139d::t_c460551cd082f0 502-518
+apps/api/env.server.example
+  s_3de6484772a8de::t_68d7bc25d008bb 12-14,18,27-28,34,36-66,74-75,81-92,94-106
+docs/自建部署.md
+  s_3de6484772a8de::t_eee5064cbbf48d 67,71,75-76,79,81
+packages/create-app/src/rewrite.ts
+  s_c551160033139d::t_f6efb97b574783 529-531,601-605
+  s_c551160033139d::t_f19afcdcbc40b3 103
+  s_c551160033139d::t_c2e306d2bf6e9c 12-43,61,66,123,126,168,176,184-187,255,258,262,276-278,280-281,283-284,287-295,299-305,312-314,320,348,354,357,373-378,383-388,390-410,413,415-417,422,425,431-435,439-452,473-474,477,483,559-590,592-597,599,606-607,653,663
+  s_c551160033139d::t_615e9ec99474c1 260,306-311,466-470
+  s_c551160033139d::t_717383e3135db1 101-102,104-112,656
+  s_3de6484772a8de::t_82f6b81d9ff80d 612-616
+  s_3de6484772a8de::t_3e35848281958f 625-649,665
+  s_c551160033139d::t_bd0efbbb1a5422 556
+packages/shared/tests/oauth-client.test.ts
+  s_c551160033139d::t_3877932156f35c 1-85
+packages/shared/tests/plans.test.ts
+  s_c551160033139d::t_f10a2082a0eca3 1-31
+apps/api/drizzle/fts/search_fts.sql
+  s_3de6484772a8de::t_ff66afe439aa94 3,14-15,17-18
+.agents/skills/preflight-ship/SKILL.md
+  s_3de6484772a8de::t_bf3aef4381a5a5 20,26,41-45,49,51-53,62-63
+.agents/skills/preflight-ship/references/d1.md
+  s_3de6484772a8de::t_bcaf7ee8f5cb71 3-7,11-14,20-23,26-28,32,40-43,59-61,69,74
+.dockerignore
+  s_3de6484772a8de::t_7d5c840aa7a494 3,5-6,11-18
+packages/create-app/src/manifest.ts
+  s_c551160033139d::t_3f97f2322eb89e 40-41,43-56,58-75,79-83,86-103,105,107-115,117-120,124,128-130,134,141,147,173,183,260
+  s_c551160033139d::t_615e9ec99474c1 57,84-85
+apps/web/public/_headers
+  s_3de6484772a8de::t_9a0b8ef507c950 6
+  s_3de6484772a8de::t_c92cb0517bb7ff 1-5,7-12
+deploy/Caddyfile
+  s_3de6484772a8de::t_e51a5506bab50a 1-2,4-14,17-26,38-41
+  s_3de6484772a8de::t_3f9666e1845ab0 15-16
+apps/web/cloudflare.config.ts
+  s_c551160033139d::t_84638abadd86b7 1-11
+biome.json
+  s_3de6484772a8de::t_b82f96c08a9076 10
+  s_3de6484772a8de::t_8c5941c32294f2 19-26
+tsconfig.base.json
+  s_3de6484772a8de::t_c71f7adcff0d0f 9-12
+.agents/skills/customize-starter/SKILL.md
+  s_3de6484772a8de::t_5e2ac36b10985c 27-28,49-50
+.agents/skills/bootstrap-env/SKILL.md
+  s_3de6484772a8de::t_a71df5d8e2ced3 36,38,40,46-54,58-61,79,83,103
+packages/create-app/src/output.ts
+  s_c551160033139d::t_87800715edebe0 19-21
+packages/create-app/src/generate.ts
+  s_3de6484772a8de::t_22766be503f06b 125-133
+  s_c551160033139d::t_adf1c3f9a2b09e 1,34,114,116,139-140,155-156,167
+apps/api/src/core/platform/cloudflare.ts
+  s_c551160033139d::t_f71980bf5d87e4 20-23,43
+apps/web/tsconfig.node.json
+  s_3de6484772a8de::t_2c694e80ae65f2 20
+apps/api/cloudflare.config.ts
+  s_c551160033139d::t_69ab09e19eb39a 1-10,12-17,19,21,23-98,100
+apps/api/src/env.d.ts
+  s_c551160033139d::t_c4a385e88bf836 1-3,5,13-14,39-40,62-66
+.gitignore
+  s_3de6484772a8de::t_fdf7460ac30325 25-31
+  s_3de6484772a8de::t_85ad3d0631a9cd 22
+  s_c551160033139d::t_85476442a39b92 23
+packages/create-app/tests/rewrite.test.ts
+  s_3de6484772a8de::t_f5c238f47d9442 18,201-219
+  s_c551160033139d::t_615e9ec99474c1 103-106
+  s_c551160033139d::t_81db0c7e1adfa6 1-17,19-102,107-200,220
+presets/features/core.json
+  s_c551160033139d::t_a40320d06b3b7a 42
+packages/shared/tests/api-error.test.ts
+  s_c551160033139d::t_0c0d046af1c105 1-29
+docker-compose.yml
+  s_3de6484772a8de::t_3a95bbae86b35d 1-29,33-43,60-68,79-83,92-96,100-104,106-107,124,128-133,137-153,158,160,167-173
+AGENTS.md
+  s_3de6484772a8de::t_c6eca47c7a3abd 7,9-11,18,22,28-29,37-38,40
+.github/workflows/preset-matrix.yml
+  s_3de6484772a8de::t_0f2389cfe537e9 14,18
+  s_3de6484772a8de::t_1ffcfd8340eb0d 3-6,23-25,42-48,51,54,57-60,63,66,72,78-94,105-111
+  s_3de6484772a8de::t_2029d64f6189ea 112
+docs/AI与MCP.md
+  s_3de6484772a8de::t_d55186f5f358c7 31-38
+packages/shared/tsconfig.tests.json
+  s_c551160033139d::t_53fd37e95be125 2-7
+.github/workflows/configure-ai.yml
+  s_3de6484772a8de::t_0ba0a67b103023 3-6,10-12,19,21,27,33-40,47,68
+  s_3de6484772a8de::t_e7edfa3cc2fee1 55-56
+  s_3de6484772a8de::t_900ce6ab66c9b2 57-60
+packages/shared/tests/api-key-scopes.test.ts
+  s_c551160033139d::t_f2fc94db3370e7 1-58
+package.json
+  s_c551160033139d::t_b0fc05d9037284 10,30
+  s_3de6484772a8de::t_e2d17fd7350de0 9,25
+apps/api/.dev.vars.example
+  s_3de6484772a8de::t_02bdefa1e87979 71,83-84
+packages/shared/tests/audit.test.ts
+  s_c551160033139d::t_69b79f1f71b4b4 1-106
+apps/web/README.md
+  s_3de6484772a8de::t_c8fb31cbaa7d04 3,13,16
+docs/生产说明.md
+  s_3de6484772a8de::t_581bac917e77a5 8,11,40
+packages/shared/tsconfig.json
+  s_c551160033139d::t_d9dd055cf272c5 9-10
+apps/api/Dockerfile
+  s_3de6484772a8de::t_2563e3c8c264ce 1,10-11,13-14,16-28,32,34-37
+packages/create-app/src/verify.ts
+  s_c551160033139d::t_f58f70e12b71ce 1,12-20,22-31,44-60
+apps/api/vite.config.ts
+  s_c551160033139d::t_da1eb4fbff8055 1-6
+.github/workflows/deploy-web.yml
+  s_3de6484772a8de::t_ed79e9123f4406 4-6,10-12,14,27,30-31,35,41-48,52-60,65,69
+  s_3de6484772a8de::t_f90a46fac7d601 19-24
+apps/api/tests/webhook-queue.test.ts
+  s_c551160033139d::t_1f5d3bc94bb175 85
+presets/features/activities.json
+  s_c551160033139d::t_20e7dc88956bf2 12-14
+packages/create-app/src/typescript-source.ts
+  s_c551160033139d::t_615e9ec99474c1 210-213,615
+  s_c551160033139d::t_198b4db9c3bcd6 282-285
+  s_c551160033139d::t_8118587ad72352 6-8,50,52,63,101-133,149-159,161-165,191-209,214-281,286-442,465-614,616-725
+apps/api/tests/activities.test.ts
+  s_c551160033139d::t_7a19f2deab4951 1,5,25-48,103,106,109,112,115,118,121,124,127
+  s_3de6484772a8de::t_c84a520486f99c 135
+  s_c551160033139d::t_a689d4ba6d3a86 2-4,6-24,49-102,104-105,107-108,110-111,113-114,116-117,119-120,122-123,125-126,128-134,136-258
+docs/本地开发.md
+  s_3de6484772a8de::t_3709e0c28bf337 11
+docs/环境变量.md
+  s_3de6484772a8de::t_bc2740a8fae2da 3,9-10,12,14,16,20-32,35,37-38,43-58,75,78,81,83,87,89-99,110-114,118-130,134
+packages/create-app/tests/selection.test.ts
+  s_c551160033139d::t_6d868d7d801182 26
+.github/dependabot.yml
+  s_3de6484772a8de::t_e4dfae912ccaee 1-23
+apps/api/README.md
+  s_3de6484772a8de::t_03f99b9701c765 3,16
+packages/create-app/src/index.ts
+  s_c551160033139d::t_063feb4dca1d3d 75
+packages/create-app/src/db-baseline.ts
+  s_c551160033139d::t_75252b050b5c4b 67-87,97-100,102-110,132,135
+  s_c551160033139d::t_615e9ec99474c1 101
+apps/api/tsconfig.json
+  s_3de6484772a8de::t_285d509ac211d0 11-12
+.agents/skills/add-feature/SKILL.md
+  s_3de6484772a8de::t_11ab5939a29525 80
+apps/web/.env.example
+  s_3de6484772a8de::t_f21fce86fc7538 1
+apps/web/scripts/check-built-css.ts
+  s_3de6484772a8de::t_ef99cf1c730ebc 2,4
+packages/shared/tests/webhook-url.test.ts
+  s_c551160033139d::t_3b90b7e7b597cb 1-141
+packages/shared/package.json
+  s_c551160033139d::t_b462293be49301 7
+  s_c551160033139d::t_f1401912bb7150 8,15
+packages/create-app/tests/cli.test.ts
+  s_c551160033139d::t_731e16011f8d8f 42-52
+.nvmrc
+  s_3de6484772a8de::t_728b157fa569ef 1
+apps/api/package.json
+  s_c551160033139d::t_66b2765531df2a 3
+  s_c551160033139d::t_9145159b569aad 5-7,15-17,30,40,42,44
+  s_c551160033139d::t_0ae8ceef443d3b 9
+.github/workflows/deploy-api.yml
+  s_3de6484772a8de::t_a4cc42164c17bc 4-6,10-12,27,30-31,35,41-48,54,58-59,61,63-74
+  s_3de6484772a8de::t_93170f079d30ff 19-24,60,62
+apps/api/r2-cors.json
+  s_3de6484772a8de::t_fc9361f237905a 5-6
+docs/部署.md
+  s_3de6484772a8de::t_cb3b7b9da34176 3,5,7,9,13-15,18,24,28,32,38,48,57,60
+packages/shared/tests/quota.test.ts
+  s_c551160033139d::t_ab1b76eb3b31ab 1-224
+.agents/skills/setup-cloud/SKILL.md
+  s_3de6484772a8de::t_e5fcbad18c664a 8,17,23,25,27,38,56-59,62-63,66-68,71-73,76,84,86-90,93,96,102,109-110
+apps/api/src/app.ts
+  s_c551160033139d::t_cb05616d262fe7 381,383
+SECURITY.md
+  s_3de6484772a8de::t_43395b644bf17b 1-22
+apps/api/tests/schema-parity.test.ts
+  s_c551160033139d::t_5f7d4ea144b361 169-171,182-184,190
+apps/web/package.json
+  s_c551160033139d::t_da58bf268fbfeb 12,59,64
+apps/api/tests/config-safety.test.ts
+  s_3de6484772a8de::t_a2d48b0953eaf0 105-108,113
+  s_c551160033139d::t_b4c4a07fcc7247 12-18,22
+  s_c551160033139d::t_0c00e508967e39 4,19-21,23,37,51-52,54-57,61-64,68,104,114-116,119-122
+  s_3de6484772a8de::t_df9fb62128bf8b 103,109-112
+  s_c551160033139d::t_ef693694575676 97-102
+  s_c551160033139d::t_1977bb5a8fb1df 53
+packages/create-app/src/cli.ts
+  s_c551160033139d::t_3831657044b327 85-88,90-98,138
+  s_c551160033139d::t_54030df7d294d0 100-107
+.github/workflows/ci.yml
+  s_3de6484772a8de::t_6d650041eef11a 7-14,50,56-71,78-82,118-129
+bun.lock
+  s_c551160033139d::t_46226cabbfe38e 28,38,40,42,93,122,300-304,308,310,312,314,316,318,320,456,946-947,1390,1724,1726,1758,1822-1823,1938-1939,1962
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "9290f78d76c58892a18deb6bbb89077f4c524163",
+  "prompts": {},
+  "sessions": {
+    "s_3de6484772a8de": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "705513ac-1500-4fa8-971b-b83ee6e878ab",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    },
+    "s_c551160033139d": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "ad1e35f1-5d9b-4c24-9c2c-9bc0f25c5fa8",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
