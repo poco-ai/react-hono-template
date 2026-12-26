@@ -1,0 +1,47 @@
+apps/api/src/db/schema.sqlite.ts
+  s_0f4d755e1593fa::t_41e16352009289 58-62
+apps/api/src/db/schema.ts
+  s_0f4d755e1593fa::t_41e16352009289 61-65
+apps/api/src/db/define-schema.ts
+  s_0f4d755e1593fa::t_41e16352009289 57-59
+  s_0f4d755e1593fa::t_e51f2df07d43e5 13-14,19
+apps/api/src/features/ops-alerts/schema.ts
+  s_0f4d755e1593fa::t_148b90870e8650 2-10,13-15,17-23,25-53,55-84,86
+  s_0f4d755e1593fa::t_a4d9c4e2652760 1,11-12,16,24,54,85,87
+apps/api/drizzle-pg/20261226120105_messy_grandmaster/snapshot.json
+  s_0f4d755e1593fa::t_237b6a495a3c6a 2-1487
+  s_0f4d755e1593fa::t_3dff04679bdf61 1
+apps/api/src/features/ops-alerts/model.ts
+  s_0f4d755e1593fa::t_a4d9c4e2652760 28,33
+  s_0f4d755e1593fa::t_02539965739082 31
+  s_0f4d755e1593fa::t_148b90870e8650 1-27,29-30,32
+apps/api/drizzle/20261226120105_woozy_lucky_pierre/snapshot.json
+  s_0f4d755e1593fa::t_237b6a495a3c6a 2-9823
+  s_0f4d755e1593fa::t_2360f298ca3044 1
+apps/api/src/db/schema.pg.ts
+  s_0f4d755e1593fa::t_41e16352009289 58-62
+apps/api/drizzle-pg/20261226120105_messy_grandmaster/migration.sql
+  s_0f4d755e1593fa::t_2c566945e488e1 1-75
+apps/api/drizzle/20261226120105_woozy_lucky_pierre/migration.sql
+  s_0f4d755e1593fa::t_73f25bd38ec10c 1-75
+apps/api/src/features/ops-settings/schema.ts
+  s_0f4d755e1593fa::t_87099b4b6ba152 1-26
+apps/api/src/features/support-view/schema.ts
+  s_0f4d755e1593fa::t_64ff02a402c459 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "39dcdbbec003bedcb318872726b79c5f058befda",
+  "prompts": {},
+  "sessions": {
+    "s_0f4d755e1593fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ef-8835-7f93-80ef-ac21e0e213f5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
