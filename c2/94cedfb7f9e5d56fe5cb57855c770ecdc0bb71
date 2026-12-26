@@ -1,0 +1,37 @@
+apps/api/src/features/ops-settings/routes.ts
+  s_0f4d755e1593fa::t_d1a319b1d35c2b 1-28
+apps/api/src/features/ops-settings/vault.ts
+  s_0f4d755e1593fa::t_df05bba1ed4acb 43
+  s_0f4d755e1593fa::t_b8ac993fe8c21d 1-42,44-64
+apps/api/src/features/ops-settings/service.ts
+  s_0f4d755e1593fa::t_d62ddb4fca61c6 1-93,97-107,109-119,127-147,160-163,165-171,173-292
+  s_0f4d755e1593fa::t_25388c563aae6f 120-121,123-126,148-158,164
+  s_0f4d755e1593fa::t_df05bba1ed4acb 95-96,108,122,172
+  s_0f4d755e1593fa::t_697de0aacda002 94,159
+apps/api/src/features/ops-settings/module.ts
+  s_0f4d755e1593fa::t_2a335eeaeee404 1-33
+apps/api/tests/ops-settings.test.ts
+  s_0f4d755e1593fa::t_df05bba1ed4acb 187
+  s_0f4d755e1593fa::t_25388c563aae6f 1-186,188-190
+apps/api/src/core/lib/ops-channels.ts
+  s_0f4d755e1593fa::t_148b90870e8650 1,4-6,11-37,40-53,56-78,82-115,117-121,123-135
+  s_0f4d755e1593fa::t_6a30575028be94 116
+  s_0f4d755e1593fa::t_57832b2cf9d91c 122
+  s_0f4d755e1593fa::t_6fa045f82641f4 2-3,7-10,38-39,54-55,79-81,136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "c294cedfb7f9e5d56fe5cb57855c770ecdc0bb71",
+  "prompts": {},
+  "sessions": {
+    "s_0f4d755e1593fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ef-8835-7f93-80ef-ac21e0e213f5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
