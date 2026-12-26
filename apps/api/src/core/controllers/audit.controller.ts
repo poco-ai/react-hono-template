@@ -1,9 +1,9 @@
-import type { AuditListQuery } from "@workspace/shared";
+import type { AdminAuditListQuery, AuditListQuery } from "@workspace/shared";
 import type { Context } from "hono";
 import { ok } from "../lib/response";
 import type { SessionEnv } from "../middleware/auth";
 import type { OrgEnv } from "../middleware/org";
-import type { AuditService } from "../services/audit.service";
+import { type AuditService, auditEventsToCsv } from "../services/audit.service";
 
 const toFilter = (orgId: string | undefined, query: AuditListQuery) => ({
 	orgId,
@@ -13,6 +13,14 @@ const toFilter = (orgId: string | undefined, query: AuditListQuery) => ({
 	to: query.to ? new Date(query.to) : undefined,
 	page: query.page,
 	pageSize: query.pageSize,
+});
+
+const adminFilter = (query: AdminAuditListQuery) => ({
+	...toFilter(query.orgId, query),
+	summaryOnly: true,
+	targetId: query.targetId,
+	requestId: query.requestId,
+	result: query.result,
 });
 
 const csvResponse = (c: Context, filename: string, csv: string) => {
@@ -41,19 +49,34 @@ export const createAuditController = (service: AuditService) => ({
 		return csvResponse(c, `audit-${orgId}.csv`, csv);
 	},
 
-	listForAdmin: async (
-		c: Context<SessionEnv>,
-		query: AuditListQuery & { orgId?: string },
-	) => {
-		const page = await service.list(toFilter(query.orgId, query));
-		return ok(c, { ...page, page: query.page, pageSize: query.pageSize });
+	listForAdmin: async (c: Context<SessionEnv>, query: AdminAuditListQuery) => {
+		const page = await service.list(adminFilter(query));
+		c.header("Cache-Control", "private, no-store");
+		return ok(c, {
+			...page,
+			page: query.page,
+			pageSize: query.pageSize,
+		});
 	},
 
 	exportForAdmin: async (
 		c: Context<SessionEnv>,
-		query: AuditListQuery & { orgId?: string },
+		query: AdminAuditListQuery,
 	) => {
-		const csv = await service.exportCsv(toFilter(query.orgId, query));
+		const { items } = await service.list({
+			...adminFilter(query),
+			page: 1,
+			pageSize: 5000,
+		});
+		const csv = auditEventsToCsv(items);
+		await service.record({
+			orgId: null,
+			actorType: "user",
+			actorId: c.get("session").user.id,
+			action: "admin.audit.exported",
+			targetType: "audit",
+			after: { rows: items.length },
+		});
 		return csvResponse(c, "audit.csv", csv);
 	},
 });

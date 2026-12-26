@@ -92,6 +92,34 @@ export type AnalyticsEnvConfigPort = {
 	POSTHOG_PERSONAL_API_KEY?: string;
 	POSTHOG_API_SAMPLE_RATE?: string;
 	POSTHOG_SLOW_REQUEST_MS?: string;
+	POSTHOG_API_HOST?: string;
+	POSTHOG_PROJECT_ID?: string;
+	POSTHOG_ENDPOINT_KEY?: string;
+	POSTHOG_DASHBOARD_ID?: string;
+};
+
+export type OpsSettingsEnvConfigPort = {
+	OPS_SETTINGS_KEY?: string;
+	OPS_SETTINGS_PREVIOUS_KEY?: string;
+	OPS_SETTINGS_DISABLED?: string;
+};
+
+export type OpsAlertsEnvConfigPort = {
+	OPS_ALERTS_ENABLED?: string;
+	OPS_ALERTS_ENV?: string;
+	OPS_ALERTS_TIMEZONE?: string;
+	OPS_ALERTS_POSTHOG_TOKEN?: string;
+	OPS_ALERTS_POSTHOG_IDS?: string;
+	OPS_ALERTS_FEISHU_URL?: string;
+	OPS_ALERTS_FEISHU_SECRET?: string;
+	OPS_ALERTS_WECOM_URL?: string;
+	OPS_ALERTS_DISCORD_URL?: string;
+	OPS_ALERTS_TELEGRAM_TOKEN?: string;
+	OPS_ALERTS_TELEGRAM_CHAT_ID?: string;
+};
+
+export type SupportViewEnvConfigPort = {
+	SUPPORT_VIEW_ENABLED?: string;
 };
 
 export type WebhookJobQueuePort = WebhookJobQueue;
@@ -101,7 +129,10 @@ export type { WebhookDeliveryQueueTarget };
  * Raw env fields feature platform contributions read. `WEBHOOK_QUEUE` is the
  * Cloudflare binding; self-host wiring builds the Redis queue in core.
  */
-export type PlatformEnv = AiProviderConfigPort &
+export type PlatformEnv = SupportViewEnvConfigPort &
+	OpsAlertsEnvConfigPort &
+	OpsSettingsEnvConfigPort &
+	AiProviderConfigPort &
 	McpEnvConfigPort &
 	OauthProviderEnvConfigPort &
 	AnalyticsEnvConfigPort & {
@@ -130,4 +161,7 @@ export type FeaturePlatformPieces = {
 	mcpEnv?: McpEnvConfigPort;
 	oauthProviderEnv?: OauthProviderEnvConfigPort;
 	analyticsConfig?: AnalyticsEnvConfigPort;
+	supportViewEnv?: SupportViewEnvConfigPort;
+	opsAlertsEnv?: OpsAlertsEnvConfigPort;
+	opsSettingsEnv?: OpsSettingsEnvConfigPort;
 };

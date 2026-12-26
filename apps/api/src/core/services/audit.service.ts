@@ -101,7 +101,7 @@ export const createAuditService = (
 
 	record: async (input: AuditWrite): Promise<void> => {
 		await dao.insert(prepareAuditEvent(input));
-		if (analytics?.enabled) {
+		if (analytics?.enabled && !input.action.startsWith("ops.")) {
 			const distinctId =
 				input.actorId ??
 				(input.orgId ? `org:${input.orgId}` : `actor:${input.actorType}`);

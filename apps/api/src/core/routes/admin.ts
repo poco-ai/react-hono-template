@@ -103,13 +103,13 @@ export const createAdminRoutes = ({
 		)
 		.get(
 			"/api/admin/audit",
-			requirePermission({ org: ["list"] }),
+			requirePermission({ ops: ["audit"] }),
 			validate(adminAuditListQuerySchema, "query"),
 			(c) => auditController.listForAdmin(c, c.req.valid("query")),
 		)
 		.get(
 			"/api/admin/audit/export",
-			requirePermission({ org: ["list"] }),
+			requirePermission({ ops: ["export"] }),
 			validate(adminAuditListQuerySchema, "query"),
 			(c) => auditController.exportForAdmin(c, c.req.valid("query")),
 		);

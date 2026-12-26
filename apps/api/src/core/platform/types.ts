@@ -8,8 +8,11 @@ import type {
 	AnalyticsEnvConfigPort,
 	McpEnvConfigPort,
 	OauthProviderEnvConfigPort,
+	OpsAlertsEnvConfigPort,
+	OpsSettingsEnvConfigPort,
 	StorageAdapter,
 	StripeSetupPort,
+	SupportViewEnvConfigPort,
 	WebhookJobQueuePort,
 } from "../lib/ports/platform";
 import type { PlanRateLimiters } from "../lib/rate-limit";
@@ -49,6 +52,9 @@ export type AppPlatform = {
 	mcpEnv: McpEnvConfigPort;
 	oauthProviderEnv: OauthProviderEnvConfigPort;
 	analyticsConfig?: AnalyticsEnvConfigPort;
+	supportViewEnv?: SupportViewEnvConfigPort;
+	opsAlertsEnv?: OpsAlertsEnvConfigPort;
+	opsSettingsEnv?: OpsSettingsEnvConfigPort;
 	authSecret: string;
 	authBaseURL?: string;
 	email?: EmailDeliveryConfig;

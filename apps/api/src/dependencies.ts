@@ -6,8 +6,11 @@ import type {
 	AnalyticsEnvConfigPort,
 	McpEnvConfigPort,
 	OauthProviderEnvConfigPort,
+	OpsAlertsEnvConfigPort,
+	OpsSettingsEnvConfigPort,
 	StorageAdapter,
 	StripeSetupPort,
+	SupportViewEnvConfigPort,
 	WebhookJobQueuePort,
 } from "./core/lib/ports/platform";
 import type { PlanRateLimiters } from "./core/lib/rate-limit";
@@ -40,6 +43,9 @@ export const createDependencies = ({
 	mcpEnv,
 	oauthProviderEnv,
 	analyticsConfig,
+	supportViewEnv,
+	opsAlertsEnv,
+	opsSettingsEnv,
 	runtime,
 }: {
 	db: Database;
@@ -58,6 +64,9 @@ export const createDependencies = ({
 	mcpEnv?: McpEnvConfigPort;
 	oauthProviderEnv?: OauthProviderEnvConfigPort;
 	analyticsConfig?: AnalyticsEnvConfigPort;
+	supportViewEnv?: SupportViewEnvConfigPort;
+	opsAlertsEnv?: OpsAlertsEnvConfigPort;
+	opsSettingsEnv?: OpsSettingsEnvConfigPort;
 	runtime?: "cloudflare" | "server";
 }) =>
 	composeModules(
@@ -78,6 +87,9 @@ export const createDependencies = ({
 			mcpEnv,
 			oauthProviderEnv,
 			analyticsConfig,
+			supportViewEnv,
+			opsAlertsEnv,
+			opsSettingsEnv,
 			runtime,
 		},
 		FEATURE_MODULES,

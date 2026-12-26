@@ -26,8 +26,12 @@ export type AuditEventRow = AuditEventInsert & {
 
 export type AuditListFilter = {
 	orgId?: string;
+	summaryOnly?: boolean;
 	action?: string;
 	actorId?: string;
+	targetId?: string;
+	requestId?: string;
+	result?: string;
 	from?: Date;
 	to?: Date;
 	page: number;
@@ -93,6 +97,9 @@ const filtersFor = (filter: AuditListFilter): SQL | undefined => {
 	if (filter.orgId) parts.push(eq(auditEvents.orgId, filter.orgId));
 	if (filter.action) parts.push(eq(auditEvents.action, filter.action));
 	if (filter.actorId) parts.push(eq(auditEvents.actorId, filter.actorId));
+	if (filter.targetId) parts.push(eq(auditEvents.targetId, filter.targetId));
+	if (filter.requestId) parts.push(eq(auditEvents.requestId, filter.requestId));
+	if (filter.result) parts.push(eq(auditEvents.result, filter.result));
 	if (filter.from) parts.push(gte(auditEvents.createdAt, filter.from));
 	if (filter.to) parts.push(lte(auditEvents.createdAt, filter.to));
 	return parts.length > 0 ? and(...parts) : undefined;
@@ -110,9 +117,27 @@ export const createAuditDao = (db: Database) => ({
 		filter: AuditListFilter,
 	): Promise<{ items: AuditEventRow[]; total: number }> => {
 		const where = filtersFor(filter);
+		// Exclude sensitive payloads at the database boundary for cross-tenant reads.
+		const select = filter.summaryOnly
+			? db.select({
+					id: auditEvents.id,
+					orgId: auditEvents.orgId,
+					actorType: auditEvents.actorType,
+					actorId: auditEvents.actorId,
+					action: auditEvents.action,
+					targetType: auditEvents.targetType,
+					targetId: auditEvents.targetId,
+					result: auditEvents.result,
+					requestId: auditEvents.requestId,
+					createdAt: auditEvents.createdAt,
+					before: sql<null>`null`,
+					after: sql<null>`null`,
+					ipAddress: sql<null>`null`,
+					userAgent: sql<null>`null`,
+				})
+			: db.select();
 		const [rows, totals] = await Promise.all([
-			db
-				.select()
+			select
 				.from(auditEvents)
 				.where(where)
 				.orderBy(desc(auditEvents.createdAt), desc(auditEvents.id))

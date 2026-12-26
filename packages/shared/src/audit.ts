@@ -24,6 +24,21 @@ export const AUDIT_ACTIONS = [
 	"admin.user.unbanned",
 	"admin.org.frozen",
 	"admin.org.unfrozen",
+	"admin.audit.exported",
+	"ops.settings.publish",
+	"ops.settings.revoke",
+	"ops.settings.test",
+	"ops.view.start",
+	"ops.view.end",
+	"ops.view.denied",
+	"ops.view.read",
+	"ops.alert.claim",
+	"ops.alert.silence",
+	"ops.alert.verify",
+	"ops.alert.resolve",
+	"ops.alert.test",
+	"ops.alert.retry",
+	"ops.alert.rule",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -89,7 +104,10 @@ export const auditListQuerySchema = z.object({
 export type AuditListQuery = z.infer<typeof auditListQuerySchema>;
 
 export const adminAuditListQuerySchema = auditListQuerySchema.extend({
-	orgId: z.string().trim().min(1).optional(),
+	orgId: z.string().trim().min(1).max(200).optional(),
+	targetId: z.string().trim().min(1).max(200).optional(),
+	requestId: z.string().trim().min(1).max(128).optional(),
+	result: z.enum(AUDIT_RESULTS).optional(),
 });
 
 export type AdminAuditListQuery = z.infer<typeof adminAuditListQuerySchema>;

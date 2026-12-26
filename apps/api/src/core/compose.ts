@@ -133,6 +133,9 @@ export type ComposePlatform = {
 	mcpEnv?: unknown;
 	oauthProviderEnv?: unknown;
 	analyticsConfig?: unknown;
+	supportViewEnv?: unknown;
+	opsAlertsEnv?: unknown;
+	opsSettingsEnv?: unknown;
 };
 
 /** DAOs core itself owns; available to every feature via `ctx.daos`. */
@@ -481,6 +484,9 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 		mcpEnv: platform.mcpEnv,
 		oauthProviderEnv: platform.oauthProviderEnv,
 		analyticsConfig: platform.analyticsConfig,
+		supportViewEnv: platform.supportViewEnv,
+		opsAlertsEnv: platform.opsAlertsEnv,
+		opsSettingsEnv: platform.opsSettingsEnv,
 		core,
 		daos: daoBundle,
 		features,

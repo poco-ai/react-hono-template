@@ -5,8 +5,11 @@ import type {
 	AnalyticsEnvConfigPort,
 	McpEnvConfigPort,
 	OauthProviderEnvConfigPort,
+	OpsAlertsEnvConfigPort,
+	OpsSettingsEnvConfigPort,
 	StorageAdapter,
 	StripeSetupPort,
+	SupportViewEnvConfigPort,
 	WebhookJobQueuePort,
 } from "./core/lib/ports/platform";
 
@@ -31,4 +34,7 @@ export type FullFeatureContext = FeatureContextBase & {
 	mcpEnv?: McpEnvConfigPort;
 	oauthProviderEnv?: OauthProviderEnvConfigPort;
 	analyticsConfig?: AnalyticsEnvConfigPort;
+	supportViewEnv?: SupportViewEnvConfigPort;
+	opsAlertsEnv?: OpsAlertsEnvConfigPort;
+	opsSettingsEnv?: OpsSettingsEnvConfigPort;
 };

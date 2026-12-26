@@ -5,6 +5,17 @@ export const statements = {
 	...defaultStatements,
 	org: ["list", "freeze", "stats", "quota"],
 	config: ["write"],
+	ops: [
+		"overview",
+		"growth",
+		"support",
+		"audit",
+		"export",
+		"alerts",
+		"manage-alerts",
+		"settings",
+		"view-as",
+	],
 	oauthClient: ["list", "create", "update", "delete"],
 };
 
@@ -17,6 +28,7 @@ export const adminRole = ac.newRole({
 	session: ["list", "revoke", "delete"],
 	org: ["list", "freeze", "stats", "quota"],
 	config: ["write"],
+	ops: statements.ops,
 	oauthClient: ["list", "create", "update", "delete"],
 });
 

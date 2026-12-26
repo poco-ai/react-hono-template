@@ -204,5 +204,8 @@ export const featurePlatform = (
 		mcpEnv: typed.mcpEnv ?? {},
 		oauthProviderEnv: typed.oauthProviderEnv ?? {},
 		analyticsConfig: typed.analyticsConfig ?? {},
+		supportViewEnv: typed.supportViewEnv ?? {},
+		opsAlertsEnv: typed.opsAlertsEnv ?? {},
+		opsSettingsEnv: typed.opsSettingsEnv ?? {},
 	};
 };
