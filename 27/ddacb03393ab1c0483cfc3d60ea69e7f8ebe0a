@@ -1,0 +1,33 @@
+docs/环境变量.md
+  s_0f4d755e1593fa::t_443b89678b5a24 193
+  s_0f4d755e1593fa::t_aee45500232126 132-182
+  s_0f4d755e1593fa::t_41cfbf62af7b5f 8,183-192,194-196
+docs/运营后台.md
+  s_0f4d755e1593fa::t_990fa66f2765af 15-30
+  s_0f4d755e1593fa::t_a4a1d70052b433 1-14,31-37
+docs/运营告警.md
+  s_0f4d755e1593fa::t_c4f58e7dd06a00 1-2,4-73
+  s_0f4d755e1593fa::t_ebeeec89bf3dbd 3
+README.md
+  s_0f4d755e1593fa::t_7d8d1db13d5dbe 30-44,138-139
+docs/自建部署.md
+  s_0f4d755e1593fa::t_23f94f2ef4a06e 65
+docs/部署.md
+  s_0f4d755e1593fa::t_d239ec9ac159ee 22,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "27ddacb03393ab1c0483cfc3d60ea69e7f8ebe0a",
+  "prompts": {},
+  "sessions": {
+    "s_0f4d755e1593fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ef-8835-7f93-80ef-ac21e0e213f5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
