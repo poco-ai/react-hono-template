@@ -1,0 +1,33 @@
+{
+	"id": "ops-alerts",
+	"label": "Operations alerts",
+	"description": "Incident inbox and private delivery channels",
+	"tier": 3,
+	"dependsOn": ["core"],
+	"claims": [
+		"apps/api/src/features/ops-alerts/**",
+		"apps/web/src/features/ops-alerts/**",
+		"apps/web/src/routes/_auth/admin/alerts.tsx",
+		"apps/web/src/i18n/locales/en/opsAlerts.ts",
+		"apps/web/src/i18n/locales/zh/opsAlerts.ts",
+		"apps/api/tests/ops-alerts.test.ts",
+		"apps/web/tests/ops-alerts.test.tsx",
+		"docs/运营告警.md",
+		"apps/api/tests/ops-alerts-webhooks.test.ts"
+	],
+	"env": {
+		"optional": [
+			"OPS_ALERTS_ENABLED",
+			"OPS_ALERTS_ENV",
+			"OPS_ALERTS_TIMEZONE",
+			"OPS_ALERTS_POSTHOG_TOKEN",
+			"OPS_ALERTS_POSTHOG_IDS",
+			"OPS_ALERTS_FEISHU_URL",
+			"OPS_ALERTS_FEISHU_SECRET",
+			"OPS_ALERTS_WECOM_URL",
+			"OPS_ALERTS_DISCORD_URL",
+			"OPS_ALERTS_TELEGRAM_TOKEN",
+			"OPS_ALERTS_TELEGRAM_CHAT_ID"
+		]
+	}
+}

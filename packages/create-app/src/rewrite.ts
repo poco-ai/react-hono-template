@@ -452,13 +452,23 @@ export function rewriteCloudflareConfig(
 	writeOut(outDir, webRelative, webSource);
 }
 
-function rewriteDevVars(outDir: string, preset: ResolvedSelection): void {
-	const relativePath = "apps/api/.dev.vars.example";
-	let source = readOut(outDir, relativePath);
-	source = stripFeatureMarkers(source, "#", preset);
-	// Collapse runs of blank lines left behind by removed sections.
-	source = source.replace(/\n{3,}/g, "\n\n");
-	writeOut(outDir, relativePath, source);
+export function rewriteEnvironmentExamples(
+	outDir: string,
+	preset: ResolvedSelection,
+): void {
+	for (const relativePath of [
+		"apps/api/.dev.vars.example",
+		"apps/api/env.server.example",
+		"docker-compose.yml",
+	]) {
+		const source = stripFeatureMarkers(
+			readOut(outDir, relativePath),
+			"#",
+			preset,
+		);
+		// Collapse runs of blank lines left behind by removed sections.
+		writeOut(outDir, relativePath, source.replace(/\n{3,}/g, "\n\n"));
+	}
 }
 
 function rewriteReadme(outDir: string, preset: ResolvedSelection): void {
@@ -663,7 +673,7 @@ export function rewriteAggregators(
 	rewriteApiSchema(outDir, preset);
 	rewriteWebTypes(outDir, preset);
 	rewriteCloudflareConfig(outDir, preset, projectName);
-	rewriteDevVars(outDir, preset);
+	rewriteEnvironmentExamples(outDir, preset);
 	rewriteDockerfile(outDir);
 	rewriteReadme(outDir, preset);
 	rewriteRootPackage(outDir);

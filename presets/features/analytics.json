@@ -1,7 +1,7 @@
 {
 	"id": "analytics",
 	"label": "Analytics (PostHog)",
-	"description": "Backend PostHog product analytics, B2B organization groups, error tracking and feature flags",
+	"description": "PostHog capture, group analytics, feature flags and a read-only growth dashboard",
 	"tier": 3,
 	"dependsOn": ["core"],
 	"env": {
@@ -11,8 +11,21 @@
 			"POSTHOG_HOST",
 			"POSTHOG_PERSONAL_API_KEY",
 			"POSTHOG_API_SAMPLE_RATE",
-			"POSTHOG_SLOW_REQUEST_MS"
+			"POSTHOG_SLOW_REQUEST_MS",
+			"POSTHOG_SEND_PII",
+			"POSTHOG_API_HOST",
+			"POSTHOG_PROJECT_ID",
+			"POSTHOG_ENDPOINT_KEY",
+			"POSTHOG_DASHBOARD_ID"
 		]
 	},
-	"claims": ["apps/api/src/features/analytics/**"]
+	"claims": [
+		"apps/api/src/features/analytics/**",
+		"apps/web/src/features/analytics/**",
+		"apps/web/src/routes/_auth/admin/growth.tsx",
+		"apps/web/src/i18n/locales/en/growth.ts",
+		"apps/web/src/i18n/locales/zh/growth.ts",
+		"apps/web/tests/growth.test.tsx",
+		"apps/api/tests/growth.test.ts"
+	]
 }

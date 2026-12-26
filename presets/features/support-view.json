@@ -1,0 +1,19 @@
+{
+	"id": "support-view",
+	"label": "Read-only support",
+	"description": "Time-limited support sessions scoped to one organization",
+	"tier": 3,
+	"dependsOn": ["core", "ops-console"],
+	"claims": [
+		"apps/api/src/features/support-view/**",
+		"apps/web/src/features/support-view/**",
+		"apps/web/src/i18n/locales/en/supportView.ts",
+		"apps/web/src/i18n/locales/zh/supportView.ts",
+		"apps/api/tests/support-view.test.ts",
+		"apps/web/tests/support-view.test.tsx",
+		"apps/api/tests/ops-platform.test.ts"
+	],
+	"env": {
+		"optional": ["SUPPORT_VIEW_ENABLED"]
+	}
+}

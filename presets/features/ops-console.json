@@ -1,0 +1,18 @@
+{
+	"id": "ops-console",
+	"label": "Operations console",
+	"description": "User and organization diagnostics, activity, trends and platform audit",
+	"tier": 3,
+	"dependsOn": ["core"],
+	"claims": [
+		"apps/api/src/features/ops-console/**",
+		"apps/web/src/features/ops-console/**",
+		"apps/web/src/routes/_auth/admin/audit.tsx",
+		"apps/web/src/routes/_auth/admin/users_.$id.tsx",
+		"apps/web/src/routes/_auth/admin/orgs_.$orgId.tsx",
+		"apps/web/src/i18n/locales/en/opsConsole.ts",
+		"apps/web/src/i18n/locales/zh/opsConsole.ts",
+		"apps/api/tests/ops-console.test.ts",
+		"docs/运营后台.md"
+	]
+}

@@ -361,8 +361,8 @@ function collectViolations(): Array<[string, string]> {
 
 test("feature and preset declarations validate against the manifest schema", () => {
 	assert.ok(
-		features.size >= 27,
-		`expected 27 features, found ${features.size}`,
+		features.size >= 31,
+		`expected 31 features, found ${features.size}`,
 	);
 	assert.ok(presets.size >= 7, `expected 7 presets, found ${presets.size}`);
 

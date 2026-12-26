@@ -113,7 +113,7 @@ export async function generate(args: GenerateArgs): Promise<void> {
 		log.step("rewrite aggregation files");
 		rewriteAggregators(staging, selection, path.basename(outDir));
 		log.info(
-			"manifest.ts, routes.ts, registry.ts, i18n, shared index, schema exports, web-types, cloudflare.config.ts, .dev.vars.example, README, tests",
+			"manifest.ts, routes.ts, registry.ts, i18n, shared index, schema exports, web-types, cloudflare.config.ts, environment examples, docker-compose.yml, README, tests",
 		);
 
 		log.step("record selection manifest");

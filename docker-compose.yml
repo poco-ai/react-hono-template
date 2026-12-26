@@ -147,7 +147,42 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    environment: *api-env
+    environment:
+      <<: *api-env
+      # @feature:analytics:start
+      POSTHOG_ENABLED: ${POSTHOG_ENABLED:-false}
+      POSTHOG_API_KEY: ${POSTHOG_API_KEY:-}
+      POSTHOG_HOST: ${POSTHOG_HOST:-}
+      POSTHOG_PERSONAL_API_KEY: ${POSTHOG_PERSONAL_API_KEY:-}
+      POSTHOG_API_SAMPLE_RATE: ${POSTHOG_API_SAMPLE_RATE:-}
+      POSTHOG_SLOW_REQUEST_MS: ${POSTHOG_SLOW_REQUEST_MS:-}
+      POSTHOG_API_HOST: ${POSTHOG_API_HOST:-}
+      POSTHOG_PROJECT_ID: ${POSTHOG_PROJECT_ID:-}
+      POSTHOG_ENDPOINT_KEY: ${POSTHOG_ENDPOINT_KEY:-}
+      POSTHOG_DASHBOARD_ID: ${POSTHOG_DASHBOARD_ID:-}
+      POSTHOG_SEND_PII: ${POSTHOG_SEND_PII:-false}
+      # @feature:analytics:end
+      # @feature:ops-settings:start
+      OPS_SETTINGS_KEY: ${OPS_SETTINGS_KEY:-}
+      OPS_SETTINGS_PREVIOUS_KEY: ${OPS_SETTINGS_PREVIOUS_KEY:-}
+      OPS_SETTINGS_DISABLED: ${OPS_SETTINGS_DISABLED:-false}
+      # @feature:ops-settings:end
+      # @feature:ops-alerts:start
+      OPS_ALERTS_ENABLED: ${OPS_ALERTS_ENABLED:-false}
+      OPS_ALERTS_ENV: ${OPS_ALERTS_ENV:-}
+      OPS_ALERTS_TIMEZONE: ${OPS_ALERTS_TIMEZONE:-}
+      OPS_ALERTS_POSTHOG_TOKEN: ${OPS_ALERTS_POSTHOG_TOKEN:-}
+      OPS_ALERTS_POSTHOG_IDS: ${OPS_ALERTS_POSTHOG_IDS:-}
+      OPS_ALERTS_FEISHU_URL: ${OPS_ALERTS_FEISHU_URL:-}
+      OPS_ALERTS_FEISHU_SECRET: ${OPS_ALERTS_FEISHU_SECRET:-}
+      OPS_ALERTS_WECOM_URL: ${OPS_ALERTS_WECOM_URL:-}
+      OPS_ALERTS_DISCORD_URL: ${OPS_ALERTS_DISCORD_URL:-}
+      OPS_ALERTS_TELEGRAM_TOKEN: ${OPS_ALERTS_TELEGRAM_TOKEN:-}
+      OPS_ALERTS_TELEGRAM_CHAT_ID: ${OPS_ALERTS_TELEGRAM_CHAT_ID:-}
+      # @feature:ops-alerts:end
+      # @feature:support-view:start
+      SUPPORT_VIEW_ENABLED: ${SUPPORT_VIEW_ENABLED:-false}
+      # @feature:support-view:end
     depends_on:
       migrate:
         condition: service_completed_successfully

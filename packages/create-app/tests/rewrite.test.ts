@@ -16,6 +16,7 @@ import {
 	deriveProjectSlug,
 	rewriteCloudflareConfig,
 	rewriteDockerfile,
+	rewriteEnvironmentExamples,
 	rewriteTests,
 	stripFeatureMarkers,
 } from "../src/rewrite";
@@ -43,6 +44,45 @@ test("deriveProjectSlug normalizes directory names", () => {
 	assert.equal(deriveProjectSlug("My Cool_App!!"), "my-cool-app");
 	assert.equal(deriveProjectSlug("___"), "my-app");
 	assert.equal(deriveProjectSlug("acme-saas"), "acme-saas");
+});
+
+test("worker, server and Docker expose only selected operations settings", (t) => {
+	const files = [
+		"apps/api/.dev.vars.example",
+		"apps/api/env.server.example",
+		"docker-compose.yml",
+	];
+	const groups = new Set([
+		"analytics",
+		"ops-alerts",
+		"ops-settings",
+		"support-view",
+	]);
+	for (const preset of ["minimal", "full"]) {
+		const dir = fixture(t);
+		mkdirSync(path.join(dir, "apps/api"), { recursive: true });
+		for (const file of files)
+			writeFileSync(
+				path.join(dir, file),
+				readFileSync(path.join(REPO_ROOT, file)),
+			);
+		const selection = resolveSelection({ preset });
+		rewriteEnvironmentExamples(dir, selection);
+		const expected = selection.features
+			.filter((f) => groups.has(f.id))
+			.flatMap((f) => f.env?.optional ?? [])
+			.sort();
+		for (const file of files) {
+			const source = readFileSync(path.join(dir, file), "utf8");
+			const variables = Array.from(
+				source.matchAll(
+					/^\s*(?:# )?((?:POSTHOG_|OPS_|SUPPORT_VIEW_)[A-Z_]+)[=:]/gm,
+				),
+				(m) => m[1],
+			).sort();
+			assert.deepEqual(variables, expected, `${preset} ${file}`);
+		}
+	}
 });
 
 test("rewriteCloudflareConfig strips disabled features and leaks zero author IDs/domains", (t) => {

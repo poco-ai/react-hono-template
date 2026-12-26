@@ -1,0 +1,24 @@
+{
+	"id": "ops-settings",
+	"label": "Private settings",
+	"description": "Encrypted operator settings and connectivity checks",
+	"tier": 3,
+	"dependsOn": ["core"],
+	"claims": [
+		"apps/api/src/features/ops-settings/**",
+		"apps/web/src/features/ops-settings/**",
+		"apps/web/tests/ops-settings.test.tsx",
+		"apps/api/tests/ops-platform.test.ts",
+		"apps/web/src/routes/_auth/admin/settings.tsx",
+		"apps/web/src/i18n/locales/en/opsSettings.ts",
+		"apps/web/src/i18n/locales/zh/opsSettings.ts",
+		"apps/api/tests/ops-settings.test.ts"
+	],
+	"env": {
+		"optional": [
+			"OPS_SETTINGS_KEY",
+			"OPS_SETTINGS_PREVIOUS_KEY",
+			"OPS_SETTINGS_DISABLED"
+		]
+	}
+}
