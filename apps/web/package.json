@@ -15,7 +15,7 @@
 		"@ai-sdk/react": "^4.0.198",
 		"@better-auth-ui/core": "^1.7.35",
 		"@better-auth-ui/locales": "^1.7.35",
-		"@better-auth-ui/react": "^1.7.35",
+		"@better-auth-ui/react": "^1.7.36",
 		"@dnd-kit/core": "^6.3.1",
 		"@scalar/api-reference-react": "^0.9.103",
 		"@tanstack/react-form": "^1.33.6",
