@@ -1,0 +1,265 @@
+apps/api/src/features/attachments/services/media.service.ts
+  s_b21f78b6862e08::t_80e421ebd8a394 245-246,253,304-305,312
+apps/api/src/features/notifications/schema.ts
+  s_b21f78b6862e08::t_9e728df343b020 51-57,60-62
+apps/api/src/core/lib/ports/notifications.ts
+  s_b21f78b6862e08::t_3eb5cb3749fb6e 2-3,73-78
+apps/api/tests/search-fts.test.ts
+  s_b21f78b6862e08::t_e73fa37c0ee98e 106-119,127,129-140,146,223-225,229,240-241
+apps/api/tests/shared-billing.test.ts
+  s_b21f78b6862e08::t_5b34727468d2b8 13
+  s_b21f78b6862e08::t_67f2ac9dd49832 444
+apps/api/src/features/notifications/services/notification.service.ts
+  s_b21f78b6862e08::t_a088811bcf9c41 249-254,257
+  s_b21f78b6862e08::t_8a7799d8812cd9 255-256
+apps/api/tests/phase1-integrity.test.ts
+  s_b21f78b6862e08::t_e3b3c8ce636c4f 1,3,5,14-17,649-699,704-792
+  s_b21f78b6862e08::t_b62e2477d47daa 700-703
+  s_b21f78b6862e08::t_b4e22608d81a66 322-323,325
+  s_b21f78b6862e08::t_8a7799d8812cd9 64-66,89-91,100-102,234-237,254-259,356-361,376-387,407-426,450-453,460-463,469-472
+  s_b21f78b6862e08::t_cefa6fc57d8fc7 2,4,6-13,18-63,67-88,92-99,103-233,238-253,260-321,326-355,362-375,388-406,427-449,454-459,464-468,473-648,793-821
+  s_b21f78b6862e08::t_ada1718cbdf29c 324
+apps/api/src/features/search/dao/search.dao.ts
+  s_b21f78b6862e08::t_9ddeb148fa6d1d 101
+apps/api/src/features/issues/services/issue.service.ts
+  s_b21f78b6862e08::t_46e699647bd73b 423,537-542
+apps/api/src/features/comments/services/comment.service.ts
+  s_b21f78b6862e08::t_582bd4d244ec9d 23,95,106,378-401,412-426
+  s_b21f78b6862e08::t_fa5ecf4f2d7846 402-411
+apps/api/drizzle-pg/20261226022047_silky_captain_cross/snapshot.json
+  s_b21f78b6862e08::t_7e52cdf78a01fc 1-1694
+apps/api/tests/helpers/fixtures.ts
+  s_b21f78b6862e08::t_05f6e6d2f52816 6-9,12-48,88-91,98,115-118,134,147-149,161,175-178,191,224-230,244,255
+apps/api/tests/helpers/test-db.ts
+  s_b21f78b6862e08::t_54a5e252849ae3 23-25
+apps/api/tests/quota.test.ts
+  s_b21f78b6862e08::t_ad0186ab60480c 13,21
+  s_b21f78b6862e08::t_71786750521aaf 22-30,35-37
+  s_b21f78b6862e08::t_37b1a51a4e1e80 31-34
+apps/api/src/features/project-updates/dao/project-update.dao.ts
+  s_b21f78b6862e08::t_5816ec5cb7354b 1,56-58,61,65,67,70-91,147-153,199
+apps/api/tests/webhook-delivery-dao.test.ts
+  s_b21f78b6862e08::t_80ffe19c297346 4,13-17
+apps/api/src/db/run-batch.ts
+  s_b21f78b6862e08::t_bc107a8496ae66 68-70
+apps/api/src/features/favorites/module.ts
+  s_b21f78b6862e08::t_40717f11c2c0bd 31-36
+apps/api/tests/schema-parity.test.ts
+  s_b21f78b6862e08::t_81e495be6b5939 8-31,34-35,37,46,48,57,60-103,126-143,149-153,159-163,168-174,179-191
+  s_b21f78b6862e08::t_8a7799d8812cd9 175-178
+  s_b21f78b6862e08::t_396bc7edd8dee3 192-193
+apps/api/tests/search.test.ts
+  s_b21f78b6862e08::t_3d8cd8a14067e4 39-46,52-54,61,73-76,79,87,89-91,95,110-113,115-122,125-126,134
+apps/api/tests/analytics.test.ts
+  s_b21f78b6862e08::t_107b81040e6837 270-271
+apps/api/src/features/recurrences/schema.ts
+  s_b21f78b6862e08::t_920e4485fcc8a8 67-69
+apps/api/src/db/kit.ts
+  s_b21f78b6862e08::t_8a7799d8812cd9 5
+  s_b21f78b6862e08::t_ca4db3b83a937d 59-64,137,153-158,164-166,182
+apps/api/src/features/views/dao/view.dao.ts
+  s_b21f78b6862e08::t_d9d33fdb7742c6 56-65,67-70,78,81,101,165-169,181,208
+  s_b21f78b6862e08::t_0d75191dca89a7 66
+apps/api/src/features/billing/dao/billing.dao.ts
+  s_b21f78b6862e08::t_3871d09d591320 2,124-154
+  s_b21f78b6862e08::t_2f43aad54ab924 166-168
+  s_c5d45da1873d58::t_881cc72fa7217d 155-156
+apps/api/src/features/favorites/dao/favorite.dao.ts
+  s_b21f78b6862e08::t_d3e29163e2812c 3,100-136
+  s_b21f78b6862e08::t_57dc817306aaa1 2
+  s_b21f78b6862e08::t_caafa5d6220036 137
+apps/api/src/features/webhooks/services/webhook.service.ts
+  s_b21f78b6862e08::t_8a7799d8812cd9 211-215
+apps/api/src/features/issues/dao/issue.dao.ts
+  s_b21f78b6862e08::t_2a1497412178b3 25-26,725-726,757-765,775-777,786-793,851,862-901
+  s_b21f78b6862e08::t_5d2bbe2eb6fd05 9,20,22,108,270-271,274-275,278,283-317,414-425,700-705,712-716,720-724,727-729,731-732,734-737,794-801,803-805,807-842,845,859-861,902-916,928,931-932
+apps/api/src/features/billing/dao/quota.dao.ts
+  s_b21f78b6862e08::t_dcdc82f79a2f87 2,114-116,134-164,166-201,203-244,250-252,417-419,421-428,438-444,472-474,485,495-502,506-515,530-533,570-572,574-576,578-580,624
+  s_b21f78b6862e08::t_8c1f0fcf7201fd 165,202
+  s_b21f78b6862e08::t_8a7799d8812cd9 245-249,487-488
+  s_b21f78b6862e08::t_dc49e7193c0c42 1,7,45,71,117-133,420,429-437,475-484,486,489-494
+  s_b21f78b6862e08::t_0e18da1434926f 254-257,584-623
+  s_b21f78b6862e08::t_c6be96944652ed 253
+apps/api/src/core/dao/organization.dao.ts
+  s_b21f78b6862e08::t_8a7799d8812cd9 121-124
+  s_b21f78b6862e08::t_91e48084386f97 2,8,61,78,85
+apps/api/src/core/schema.ts
+  s_b21f78b6862e08::t_c3c051ab9474ac 6-7,50-53,101-104,143-146,175-177,180-183,334-360
+apps/api/src/features/billing/schema.ts
+  s_b21f78b6862e08::t_af27d335dc5663 10,29-30,54-56,70-71,86-87,122-125,148-151,164,172
+apps/api/src/features/comments/module.ts
+  s_b21f78b6862e08::t_3786b451fc8280 3,53-54
+apps/api/src/core/dao/admin-user.dao.ts
+  s_b21f78b6862e08::t_8a7799d8812cd9 55-57,60-63
+  s_b21f78b6862e08::t_5673b34b341d09 1,6,14,35-36,39-52,54,58-59,64-70,79,86
+  s_b21f78b6862e08::t_e0c91d879f1fec 53
+apps/api/tests/media.test.ts
+  s_b21f78b6862e08::t_ea6ba76f0ebcb6 57-59
+apps/api/src/features/statuses/dao/status.dao.ts
+  s_b21f78b6862e08::t_f47621fd515da2 1,136-140,145
+apps/api/src/core/lib/ports/storage-usage.ts
+  s_b21f78b6862e08::t_6085c93ce50e0a 31-35,51
+  s_b21f78b6862e08::t_eea52a454ea9e9 1-4,47-50
+apps/api/tests/templates.test.ts
+  s_b21f78b6862e08::t_e61281e55a69e4 21,39
+apps/api/src/features/notifications/dao/notification.dao.ts
+  s_b21f78b6862e08::t_aa3c8920269b88 17,180-185,269-296,298,391
+apps/api/src/core/dao/chunk.ts
+  s_b21f78b6862e08::t_76a918d67d86e0 1-32
+apps/api/src/core/dao/activity.dao.ts
+  s_b21f78b6862e08::t_ea9e804f0559d1 117
+  s_b21f78b6862e08::t_84938ff3ef3c74 8,75-80
+apps/api/src/features/projects/dao/project.dao.ts
+  s_b21f78b6862e08::t_042a2eb27ec1df 2,86-88,90,93-96,102-105,110,112-113
+apps/api/src/core/dao/audit.dao.ts
+  s_b21f78b6862e08::t_fefc4239091fd6 101
+apps/api/src/features/comments/dao/comment.dao.ts
+  s_b21f78b6862e08::t_5f20afa4c0ad76 187-214
+apps/api/src/features/issues/schema.ts
+  s_b21f78b6862e08::t_acd8c40a4300c6 1,83-97
+apps/api/src/features/ai/dao/ai-conversation.dao.ts
+  s_b21f78b6862e08::t_6e3a06d7d80bd3 1-13,102-104,164-165,168,170-171,174-205,209
+apps/api/drizzle-pg/20261226022047_silky_captain_cross/migration.sql
+  s_b21f78b6862e08::t_7e52cdf78a01fc 1-45
+apps/api/tests/cleanup.test.ts
+  s_b21f78b6862e08::t_4202089b6730d2 33-39,425-429
+  s_b21f78b6862e08::t_8a7799d8812cd9 430-435
+  s_b21f78b6862e08::t_a06fae2867ff2f 342
+apps/api/src/features/api-keys/dao/api-key.dao.ts
+  s_b21f78b6862e08::t_5b7f66d3c75a8b 99
+apps/api/src/features/cycles/dao/cycle.dao.ts
+  s_b21f78b6862e08::t_fdf3cb1362c8a3 348-353
+apps/api/src/features/oauth-provider/schema.ts
+  s_b21f78b6862e08::t_509901c8a77642 155,159-161,189,200,204-206,213-215,232,242-245,261-266,270
+  s_b21f78b6862e08::t_8a7799d8812cd9 267-269
+apps/api/src/core/services/cleanup.service.ts
+  s_b21f78b6862e08::t_6418285aad7ad9 8-9,15-17,23-29,32-37,39-43
+  s_b21f78b6862e08::t_abfdc025b3edd9 30-31
+apps/api/src/core/lib/sql-dialect.ts
+  s_b21f78b6862e08::t_4c6d4662309fba 7
+apps/api/src/features/attachments/dao/media-asset.dao.ts
+  s_b21f78b6862e08::t_4a3c79e05b37df 118-123
+apps/api/tests/activity-pagination.test.ts
+  s_b21f78b6862e08::t_7e35e5a4a9ff47 9,20
+apps/api/tests/notifications.test.ts
+  s_b21f78b6862e08::t_f0d416a6f53008 131-138,237,239,700-706,848-850
+  s_b21f78b6862e08::t_529eae2ae0c40b 238
+apps/api/src/db/sql-profile.ts
+  s_b21f78b6862e08::t_7d4b72e880a67f 68-80
+apps/api/src/features/webhooks/services/webhook-delivery.service.ts
+  s_b21f78b6862e08::t_044a3beb664cc8 1,26-27,31,34-38,45-51,143,146,152,241-247,311-316,329
+apps/api/tests/cycles.test.ts
+  s_b21f78b6862e08::t_01acf284fab24d 34,56
+apps/api/src/features/webhooks/dto/webhook.dto.ts
+  s_b21f78b6862e08::t_8d698f14a5aac0 21
+apps/api/src/features/labels/services/label.service.ts
+  s_b21f78b6862e08::t_496f6fdc5cd5ad 101-115
+apps/api/src/features/issues/dao/issue-filter.ts
+  s_b21f78b6862e08::t_2df25541a04890 134-138,146,152,161,170-177,183,188-190,202-207,226,231-233,245-250,394,399
+apps/api/src/features/webhooks/dao/webhook-delivery.dao.ts
+  s_b21f78b6862e08::t_46b28348ab6e70 2,34,102-103,105-109,114,132-134,136,141-142,144-145,147-149,152-162,165-171,173-181,187-202
+  s_b21f78b6862e08::t_ba27e831edcab5 1,13-21,143
+  s_b21f78b6862e08::t_8a7799d8812cd9 220,244
+  s_b21f78b6862e08::t_b59feee0daefb5 203-204
+apps/api/src/features/billing/services/quota.service.ts
+  s_b21f78b6862e08::t_07305b4582678c 33,39-40,49-50,56-100,109-117,119-124,127-129,519-538
+  s_b21f78b6862e08::t_1784797d5fef86 16,28-32,34-38,41-48,51-55,101-108,118,125-126,130-132,509-513,515-516,693
+  s_b21f78b6862e08::t_fd5fc8fa536f0d 24-27,514,517-518
+  s_b21f78b6862e08::t_4696ec6264d103 688-691,694
+  s_b21f78b6862e08::t_2b778ea4fd9dc6 539
+apps/api/src/features/oauth-provider/module.ts
+  s_b21f78b6862e08::t_654c121ddbac43 50-53
+apps/api/src/core/dao/member.dao.ts
+  s_b21f78b6862e08::t_288d55e4555a75 147,151-163,170-204
+  s_b21f78b6862e08::t_8a7799d8812cd9 2-9
+  s_b21f78b6862e08::t_a902372e2282b4 205-206
+apps/api/src/features/labels/dao/label.dao.ts
+  s_b21f78b6862e08::t_9d5774d6b65829 2,40-45
+apps/api/drizzle/20261226022047_busy_hitman/snapshot.json
+  s_b21f78b6862e08::t_7e52cdf78a01fc 1-9120
+apps/api/src/features/attachments/dao/attachment.dao.ts
+  s_b21f78b6862e08::t_b62e2477d47daa 201-205
+  s_b21f78b6862e08::t_2329239b4bbe42 18,118,127-133,140-144,190,211-217,219,221,227,230-235,257-269,339-387
+  s_b21f78b6862e08::t_8a7799d8812cd9 1-11
+  s_b21f78b6862e08::t_fd390caba5f906 22,191-200,206-210,222-226
+  s_b21f78b6862e08::t_1a7219450a4b13 388
+apps/api/src/features/statuses/services/status.service.ts
+  s_b21f78b6862e08::t_1a2575b0c194f1 126-132
+apps/api/drizzle/20261226022047_busy_hitman/migration.sql
+  s_b21f78b6862e08::t_6215d9940eb5ee 3-32,54-55
+  s_b21f78b6862e08::t_7e52cdf78a01fc 1-2,33-53,56-106
+apps/api/src/features/billing/services/storage-usage.service.ts
+  s_b21f78b6862e08::t_d21bf8cabcf96c 9,30
+  s_b21f78b6862e08::t_e92e7855b34c7b 26-29,31,136-139
+  s_b21f78b6862e08::t_6f39cd12190024 140
+apps/api/src/features/billing/module.ts
+  s_b21f78b6862e08::t_93e77006d73a36 24,60,80,82,93-95,97-99
+  s_b21f78b6862e08::t_225084859533ed 163-190
+apps/api/src/features/comments/dao/comment-reaction.dao.ts
+  s_b21f78b6862e08::t_8a7799d8812cd9 67
+  s_b21f78b6862e08::t_908d2c69467820 2,68-77
+apps/api/tests/relation-dao.test.ts
+  s_b21f78b6862e08::t_5f356dbd0d6517 7,18
+  s_b21f78b6862e08::t_94b6216f8c7b11 114-115,138-140
+apps/api/src/db/postgres.ts
+  s_b21f78b6862e08::t_1e01323f5b7081 7-11
+apps/api/src/features/comments/dao/comment-mention.dao.ts
+  s_b21f78b6862e08::t_8a7799d8812cd9 19
+  s_b21f78b6862e08::t_ca43aa2aa5ce84 3,20-35
+apps/api/src/features/attachments/services/attachment.service.ts
+  s_b21f78b6862e08::t_f0b61ba061f71a 107-112,380-383,404-406,408-410,462,474-479,483,485,488-494,601-604,627-629,631-633,690,703-708,712,714,717-723,745-748,758-762
+  s_b21f78b6862e08::t_346bb67d550f11 763
+apps/api/tests/billing.test.ts
+  s_b21f78b6862e08::t_f3451e5fd608a5 10,167-168
+apps/api/tests/db-errors.test.ts
+  s_b21f78b6862e08::t_f12ce8d4294197 29-30
+packages/shared/src/quota.ts
+  s_b21f78b6862e08::t_b169452e01fd74 214-215,224-225
+apps/api/src/features/oauth-provider/dao/oauth-client.dao.ts
+  s_b21f78b6862e08::t_602f8ef7255708 2,7,171-239
+  s_b21f78b6862e08::t_0e2817903bd3d2 240
+apps/api/src/features/webhooks/schema.ts
+  s_b21f78b6862e08::t_bfd036b407d13c 47-48,66-76
+apps/api/tests/recurrences.test.ts
+  s_b21f78b6862e08::t_8a7799d8812cd9 135-138
+  s_b21f78b6862e08::t_8060d13e408a81 30,58
+  s_b21f78b6862e08::t_2c8cb1426fab88 82-92,756-757,759,796-797,799
+apps/api/src/features/ai/schema.ts
+  s_b21f78b6862e08::t_efd6663f765018 47-58
+apps/api/src/features/relations/dao/relation.dao.ts
+  s_b21f78b6862e08::t_aaf797d62f6186 149-151,158-161,163-164,170-179
+  s_b21f78b6862e08::t_8a7799d8812cd9 183
+  s_b21f78b6862e08::t_22540ae928aa63 10,165-169
+  s_b21f78b6862e08::t_02005586eddb03 162
+apps/api/tests/issue-query.test.ts
+  s_b21f78b6862e08::t_16fa6544cca052 135-141
+  s_b21f78b6862e08::t_542616f2e54bf7 142
+apps/api/tests/ai-approvals-dao.test.ts
+  s_b21f78b6862e08::t_9701cb06e629ac 4,8-13
+apps/api/src/core/lib/ports/attachments.ts
+  s_b21f78b6862e08::t_e9e06f38a5f1a5 1-3,46-50,57-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "7490db6a3f3cff0273f06d3cab941dbb9091ef00",
+  "prompts": {},
+  "sessions": {
+    "s_b21f78b6862e08": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f781f6ca-b6da-41d0-9aa3-dafcc300e08b",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    },
+    "s_c5d45da1873d58": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2affd-a82b-7b92-b655-8d12fa6f0488",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
