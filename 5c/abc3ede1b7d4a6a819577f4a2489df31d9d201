@@ -1,0 +1,221 @@
+apps/web/src/features/issues/components/create-issue-dialog.tsx
+  s_ad88492b84804e::t_78273c1af5e452 39,228,247,250,256-257
+  s_ad88492b84804e::t_d3fb600052bf43 356-362,364-372,374-389,392-394,396-406,408-417,419-422,425-426,428-434,437-531,533-541
+  s_ad88492b84804e::t_bea32bd0c6d960 157-211,215-217,224,230,248-249,309-311,319-336,338-355,407,542
+  s_ad88492b84804e::t_86196945478f19 258
+apps/web/src/i18n/locales/en/attachments.ts
+  s_ad88492b84804e::t_f5bc57f01fd56e 14
+apps/web/src/features/recurrences/components/recurrence-dialog.tsx
+  s_ad88492b84804e::t_64e40e19e7ea1e 78
+apps/web/src/i18n/locales/en/billing.ts
+  s_ad88492b84804e::t_e1bb52d7b608ba 27-29
+apps/web/src/routes/__root.tsx
+  s_ad88492b84804e::t_c47a473ad3244a 18-23,86-88
+apps/web/src/routes/_auth.tsx
+  s_ad88492b84804e::t_5606a86fe26564 2,17-18
+apps/web/src/features/views/components/view-rename-dialog.tsx
+  s_ad88492b84804e::t_d9dc41687ac3fa 36
+apps/web/src/lib/api.ts
+  s_ad88492b84804e::t_2196624a735885 11-30,48-49
+  s_ad88492b84804e::t_74550382e676e0 50
+apps/web/tests/issue-list-row.test.tsx
+  s_ad88492b84804e::t_f0ea2af0d51638 54
+packages/ui/src/components/sidebar.tsx
+  s_ad88492b84804e::t_ba067e72491124 137,151-152,154,156-170,190,212-213,215
+apps/web/src/features/issues/components/issue-list.tsx
+  s_ad88492b84804e::t_8db5fec309461a 304-311,421,444
+  s_ad88492b84804e::t_62b279f6242d6d 23,29,45,110-112,118-130,163-164,236,348-357,417-420,422-439,454,457-460
+apps/web/src/lib/feature-mutation.ts
+  s_ad88492b84804e::t_3fe88aeacf5b88 32-35
+apps/web/src/i18n/locales/zh/attachments.ts
+  s_ad88492b84804e::t_383d7a90e48f08 17
+apps/web/src/features/issues/create-issue-input.ts
+  s_ad88492b84804e::t_b0d232f2d1b149 47-48
+apps/web/src/features/comments/components/comment-card.tsx
+  s_ad88492b84804e::t_f6feaa70c863b5 3-6,27,135-136,194,229,235,237,245-258,266-268
+apps/web/src/features/webhooks/components/webhook-dialog.tsx
+  s_ad88492b84804e::t_96356a07752a31 113
+apps/web/src/i18n/locales/zh/ai.ts
+  s_ad88492b84804e::t_62aca5452095b0 98-99
+apps/web/src/features/comments/components/comment-composer.tsx
+  s_ad88492b84804e::t_eb54003af31350 1,12,46
+apps/web/src/features/ai/components/chat-empty.tsx
+  s_ad88492b84804e::t_eff7c73974b014 83,92-94,100-102
+apps/web/src/features/organizations/data.ts
+  s_ad88492b84804e::t_88bca84c4c4c98 24,34
+apps/web/src/features/ai/components/message-list.tsx
+  s_ad88492b84804e::t_523d19475a2551 83-85,89,97
+apps/web/src/router.tsx
+  s_ad88492b84804e::t_075341ec80d6fc 3,12
+apps/web/src/features/billing/components/auth-billing/billing-settings.tsx
+  s_ad88492b84804e::t_ccf1a7b1e30b71 50-52,148,230-231,234,279
+apps/web/src/features/issues/components/parent-issue-field.tsx
+  s_ad88492b84804e::t_4904fd638ea3e9 138
+apps/web/src/lib/safe-storage.ts
+  s_ad88492b84804e::t_5fd6bd74805939 1-46
+apps/web/src/i18n/locales/zh/issues.ts
+  s_ad88492b84804e::t_93933fe0130a18 185
+  s_ad88492b84804e::t_6cf755507fdced 51
+apps/web/src/components/markdown.tsx
+  s_ad88492b84804e::t_e4218d1b37052e 110
+apps/web/src/features/issues/components/issue-description.tsx
+  s_ad88492b84804e::t_2751434391b065 8,23-24,49
+apps/web/src/features/issues/components/issue-delete-dialog.tsx
+  s_ad88492b84804e::t_2cc2a2ca578f42 9,16,29
+apps/web/src/lib/hotkeys.ts
+  s_ad88492b84804e::t_215baec102f376 90
+apps/web/src/features/ai/components/tool-card.tsx
+  s_ad88492b84804e::t_4ccdac46a43886 30,188-199,203,205,211
+apps/web/src/features/views/components/view-save-dialog.tsx
+  s_ad88492b84804e::t_4c917a8dca08d1 58
+apps/web/src/features/projects/data.ts
+  s_ad88492b84804e::t_7b7f8e30e036d8 27
+apps/web/src/features/labels/data.ts
+  s_ad88492b84804e::t_fc0b9880eb499a 3-11,22,86-91
+  s_ad88492b84804e::t_84a24e29564856 82
+apps/web/src/i18n/locales/en/ai.ts
+  s_ad88492b84804e::t_8bbb8fea371d35 102-104
+apps/web/src/pages/api-docs.tsx
+  s_ad88492b84804e::t_1434e75e6f1c4c 8,17-18
+apps/web/src/i18n/locales/zh/comments.ts
+  s_ad88492b84804e::t_bb69bffe868c7e 9,18
+packages/ui/src/components/item.tsx
+  s_ad88492b84804e::t_0844597fb1bfbf 6-8,12-23,70,75
+apps/web/src/features/statuses/data.ts
+  s_ad88492b84804e::t_1a7be38cbc067f 17
+apps/web/src/routes/_auth/orgs/$orgId/settings/route.tsx
+  s_ad88492b84804e::t_64908d0718ca36 47,49
+apps/web/src/features/oauth-provider/components/oauth-client-form-dialog.tsx
+  s_ad88492b84804e::t_32066522e0d97b 202-205
+apps/web/src/features/issues/components/issue-list-row.tsx
+  s_ad88492b84804e::t_8307971fd9b0a7 31,45,99,116,123-125,153-155,158,162-164,343-344
+  s_ad88492b84804e::t_d3fb600052bf43 345-358,360-386,388-391,393-399,401,403-423,425-455,457-487
+apps/web/src/pages/issue-detail.tsx
+  s_ad88492b84804e::t_5c033e69eea383 27,61,109,115-117,203-211,236-289,332-338,426-431,494
+apps/web/src/features/billing/components/admin-org-quota-dialog.tsx
+  s_ad88492b84804e::t_a72ca0361cabf2 73
+apps/web/src/features/issues/components/import-export-menu.tsx
+  s_ad88492b84804e::t_d6cdf45f7c23b0 241
+apps/web/src/features/web-types.ts
+  s_ad88492b84804e::t_6fab88c4b4a277 389
+apps/web/src/i18n/locales/en/comments.ts
+  s_ad88492b84804e::t_7fa12b0301b62e 7,16
+apps/web/tests/optimistic.test.ts
+  s_ad88492b84804e::t_f1f6309240beb3 26,36
+apps/web/src/features/attachments/components/issue-attachments.tsx
+  s_ad88492b84804e::t_3514f701fb5594 40,268,271,273,282-293,322-324,356
+  s_ad88492b84804e::t_61454f1d68ca10 327-330,344-349
+apps/web/src/features/cycles/components/cycle-form-dialog.tsx
+  s_ad88492b84804e::t_4ff90a470b3152 134
+apps/web/src/i18n/locales/en/errors.ts
+  s_ad88492b84804e::t_59caba77fb8750 58
+apps/web/src/lib/safe-url.ts
+  s_ad88492b84804e::t_1953ae00f36118 1-42
+apps/web/src/pages/consent.tsx
+  s_ad88492b84804e::t_fcdae23c1919df 24,51-57
+apps/web/src/features/ai/components/chat-page.tsx
+  s_ad88492b84804e::t_0937615c73399d 98-99
+apps/web/src/features/members/data.ts
+  s_ad88492b84804e::t_03c5cdddcaf411 33
+apps/web/src/pages/org-settings/statuses.tsx
+  s_ad88492b84804e::t_77ecdd2a8be04e 7,195-203,446,461-463,479,553-555,560
+apps/web/src/features/cycles/components/cycle-rollover-dialog.tsx
+  s_ad88492b84804e::t_0c563b3341ffca 98
+apps/web/src/features/relations/components/relations-section.tsx
+  s_ad88492b84804e::t_83d65bedd8b6dc 223
+apps/web/src/lib/optimistic.ts
+  s_ad88492b84804e::t_839525e50e7847 72-73
+  s_ad88492b84804e::t_bf95cea070badc 75-79
+apps/web/src/components/auth/remote-sso.tsx
+  s_ad88492b84804e::t_2a585382eece1f 20,121-122,142,144
+apps/web/src/pages/project-issues.tsx
+  s_ad88492b84804e::t_34130cdc191d34 184-187,308,311-313,320
+  s_ad88492b84804e::t_9763607dc04f7f 306-307,314-317,323
+apps/web/src/features/comments/components/issue-comments.tsx
+  s_ad88492b84804e::t_0b0d08c6f07b28 61,204-207,214-217,317-322,336-341
+  s_ad88492b84804e::t_c6d557bb0b496e 327,348
+apps/web/src/features/issues/components/issue-card-list.tsx
+  s_ad88492b84804e::t_2a5ef8648c588d 16,80-87
+apps/web/src/i18n/index.ts
+  s_ad88492b84804e::t_d3fb600052bf43 3
+  s_ad88492b84804e::t_736c0b492e57c0 13,17-25,35,42-45
+apps/web/src/routes/_auth/orgs/$orgId.tsx
+  s_ad88492b84804e::t_2a40fbd672d1e7 3,15,17-19,25-26
+  s_ad88492b84804e::t_cb843b1a892c03 8-14,16
+apps/web/src/i18n/locales/zh/errors.ts
+  s_ad88492b84804e::t_c16cc2b50e64f4 43
+apps/web/src/lib/use-unsaved-changes-guard.ts
+  s_ad88492b84804e::t_0f93b7c889c1d4 1-16
+apps/web/src/main.tsx
+  s_ad88492b84804e::t_78acf33d15ac67 11,14,35,40-41
+  s_ad88492b84804e::t_120a587331bf78 12-13,29-34,36-39,42-48
+apps/web/src/lib/errors.ts
+  s_ad88492b84804e::t_179869949eb903 96
+apps/web/src/i18n/locales/zh/billing.ts
+  s_ad88492b84804e::t_212812ad2c917e 29-31
+apps/web/src/components/auth/additional-field.tsx
+  s_ad88492b84804e::t_5c7df7d26eef37 586
+  s_ad88492b84804e::t_a8f2c01e06bff1 619-625
+apps/web/tests/phase4-frontend.test.ts
+  s_ad88492b84804e::t_cd5282843ec467 152-160
+  s_ad88492b84804e::t_41c45234f2fb99 1-23,34,37,39-40,56-60,65-109,121,124,127,133-151,161-214
+  s_ad88492b84804e::t_4edcd5756b3980 24-33,35-36,38,41-55,61-64,110-120,122-123,125-126,128-132
+packages/shared/src/schemas/status.ts
+  s_ad88492b84804e::t_e04f9041e9268e 6-7,9,15
+apps/web/src/i18n/locales/en/issues.ts
+  s_ad88492b84804e::t_265b51fb031337 186
+  s_ad88492b84804e::t_0358d1fc9bc80d 49
+apps/web/src/pages/inbox.tsx
+  s_ad88492b84804e::t_c8fc444b0b470e 2,116-120,122-127,191-239
+packages/ui/src/styles/globals.css
+  s_ad88492b84804e::t_26f141b1d98d75 23-27,29,31,33,35-37
+  s_ad88492b84804e::t_04c68402d0f1c9 28,30,32,34
+apps/web/src/features/issues/components/board-view.tsx
+  s_ad88492b84804e::t_2f7654c3883402 19,24,33,186-198,201-206,208-235,237-251,408-413,416,420,424-452
+  s_ad88492b84804e::t_90132058ca3a5a 7-8,10-11,25,62-65,68,77-84,89-91,121-124,126,146-181,236,294,325,330,336,345,347-348,376-378,387-407,414-415,417-419,421-423
+  s_ad88492b84804e::t_205dd3eadd8eb1 182
+apps/web/src/features/auth/data.ts
+  s_ad88492b84804e::t_14e943d6978dbb 49-51,78-79,81,83-86,88,155
+packages/shared/src/schemas/comment.ts
+  s_ad88492b84804e::t_bfe7bfc406af94 5-6,8,14
+apps/web/src/features/ai/components/chat-panel.tsx
+  s_ad88492b84804e::t_fb0357f3c6f75c 139-146
+  s_ad88492b84804e::t_a00cb32ec615eb 67-68
+apps/web/src/lib/auth/use-auth-error-toasts.ts
+  s_ad88492b84804e::t_b70699d6060724 73-75,133-135
+apps/web/src/components/theme-provider.tsx
+  s_ad88492b84804e::t_a0ca4b5e542896 4-8,11,22,76,83-86,91,98,105,115-116,118,125,128,134,147,159,185,188
+  s_ad88492b84804e::t_d3fb600052bf43 87
+apps/web/src/components/route-error.tsx
+  s_ad88492b84804e::t_10bf8172145691 1-67
+apps/web/index.html
+  s_ad88492b84804e::t_83b1e13a055c1b 15-16,19-23,25-27,29-39
+  s_ad88492b84804e::t_d6192c8b4c4944 17-18,24,28
+apps/web/src/features/oauth-provider/components/oauth-client-secret-dialog.tsx
+  s_ad88492b84804e::t_8a3d7fa11ee091 37
+apps/web/src/features/ai/chat-provider.tsx
+  s_ad88492b84804e::t_ffe5ea7244d22b 408,412
+  s_ad88492b84804e::t_d3fb600052bf43 52,524
+  s_ad88492b84804e::t_c406d7178ba7ac 61-62,129-131,142,218-219,221-224,231,233,237,280-306,308,310,316-317,321,331,333,337,342,346,349,351,353-354,358-364,399-400,406-407,409,463-464,505-512,514-517,520
+apps/web/src/lib/format.ts
+  s_ad88492b84804e::t_ceb906c66b78e6 27-30,101-103
+  s_ad88492b84804e::t_8b584c3606590e 31
+apps/web/vite.config.ts
+  s_ad88492b84804e::t_59b420d228e68f 19-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "5cabc3ede1b7d4a6a819577f4a2489df31d9d201",
+  "prompts": {},
+  "sessions": {
+    "s_ad88492b84804e": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "16bb7562-62d4-4006-87cf-e7c7ccb84b4a",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
