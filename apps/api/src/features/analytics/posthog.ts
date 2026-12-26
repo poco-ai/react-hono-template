@@ -143,7 +143,10 @@ export const createPostHogAnalytics = (
 				getClient().capture({
 					distinctId: input.distinctId,
 					event: input.event,
-					properties: enrichWithRequestMeta(input.properties),
+					properties:
+						input.includeRequestMeta === false
+							? input.properties
+							: enrichWithRequestMeta(input.properties),
 					...(input.groups ? { groups: input.groups } : {}),
 					...(input.sendFeatureFlags !== undefined
 						? { sendFeatureFlags: input.sendFeatureFlags }

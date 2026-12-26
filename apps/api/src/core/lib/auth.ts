@@ -519,8 +519,9 @@ export const createAuth = ({
 								groupKey: created.id,
 								distinctId: user.id,
 								properties: {
-									name: created.name,
-									slug: created.slug,
+									...(posthogSendPii
+										? { name: created.name, slug: created.slug }
+										: {}),
 									plan: "free",
 								},
 							});
@@ -528,12 +529,19 @@ export const createAuth = ({
 								distinctId: user.id,
 								event: "organization.created",
 								groups: { organization: created.id },
-								properties: {
-									organization_name: created.name,
-									organization_slug: created.slug,
-								},
+								includeRequestMeta: false,
+								properties: { version: 1 },
 							});
 						}
+					},
+					afterAcceptInvitation: async ({ user, organization }) => {
+						analytics?.capture({
+							distinctId: user.id,
+							event: "organization.joined",
+							groups: { organization: organization.id },
+							includeRequestMeta: false,
+							properties: { version: 1 },
+						});
 					},
 					afterCreateInvitation: async ({ invitation, inviter }) => {
 						await onMemberAudit?.({
@@ -579,8 +587,9 @@ export const createAuth = ({
 				create: {
 					// Promoting in a single conditional UPDATE keeps concurrent
 					// first registrations from producing more than one admin.
-					after: async (created) => {
+					after: async (created, context = null) => {
 						await policy.promoteFirstAdmin(created.id);
+						if (context?.path.startsWith("/admin/")) return;
 						if (analytics?.enabled) {
 							analytics.identify({
 								distinctId: created.id,
@@ -602,7 +611,15 @@ export const createAuth = ({
 							analytics.capture({
 								distinctId: created.id,
 								event: "user.signed_up",
+								includeRequestMeta: false,
 								properties: {
+									version: 1,
+									signup_source:
+										context?.path === "/sign-up/email"
+											? "email"
+											: context?.path.includes("callback")
+												? "oauth"
+												: "unknown",
 									email_verified: Boolean(created.emailVerified),
 								},
 							});
@@ -613,10 +630,12 @@ export const createAuth = ({
 			session: {
 				create: {
 					after: async (session) => {
+						if ("impersonatedBy" in session && session.impersonatedBy) return;
 						if (analytics?.enabled) {
 							analytics.capture({
 								distinctId: session.userId,
 								event: "user.signed_in",
+								includeRequestMeta: false,
 							});
 						}
 					},

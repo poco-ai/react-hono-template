@@ -51,7 +51,7 @@ export const issuesModule = {
 			routes: [
 				{
 					phase: "org",
-					create: () => createIssuesRoutes(issueService),
+					create: () => createIssuesRoutes(issueService, ctx.analytics),
 				},
 			],
 		};

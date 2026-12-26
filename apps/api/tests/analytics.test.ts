@@ -187,6 +187,12 @@ test("createPostHogAnalytics returns noop when disabled and lazily initializes w
 				groups: { organization: "org-1" },
 				properties: { priority: "high" },
 			});
+			active.capture({
+				distinctId: "user-1",
+				event: "issue.completed",
+				properties: { version: 1 },
+				includeRequestMeta: false,
+			});
 			active.captureException({
 				error: new Error("boom"),
 				properties: { error_surface: "api" },
@@ -204,6 +210,7 @@ test("createPostHogAnalytics returns noop when disabled and lazily initializes w
 	assert.equal(stub.captures[0]?.properties?.request_id, "req-1");
 	assert.equal(stub.captures[0]?.properties?.$ip, "203.0.113.10");
 	assert.equal(stub.captures[0]?.properties?.priority, "high");
+	assert.deepEqual(stub.captures[1]?.properties, { version: 1 });
 	assert.equal(stub.exceptions[0]?.distinctId, "user-1");
 	assert.equal(stub.exceptions[0]?.properties?.org_id, "org-1");
 

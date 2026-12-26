@@ -12,6 +12,7 @@ import type {
 	ParamContext,
 	ProjectParams,
 } from "../../../core/lib/params";
+import type { AnalyticsPort } from "../../../core/lib/ports/analytics";
 import { ok } from "../../../core/lib/response";
 import type { SessionEnv } from "../../../core/middleware/auth";
 import type { OrgEnv } from "../../../core/middleware/org";
@@ -19,7 +20,34 @@ import type { IssueService } from "../services/issue.service";
 
 type Env = SessionEnv & OrgEnv;
 
-export const createIssueController = (service: IssueService) => ({
+// The interactive route owns these events. Import, public API, AI and recurring
+// issue writes call the service directly and never count as user activation.
+function captureIssue(
+	c: Context<Env>,
+	analytics: AnalyticsPort | undefined,
+	event: "issue.created" | "issue.completed",
+) {
+	const { user, session } = c.get("session");
+	if (
+		!analytics?.enabled ||
+		!session ||
+		("impersonatedBy" in session && session.impersonatedBy)
+	)
+		return;
+	analytics.capture({
+		distinctId: user.id,
+		groups: { organization: c.get("orgMember").orgId },
+		event,
+		properties: { version: 1 },
+		includeRequestMeta: false,
+	});
+	backgroundFromContext(c)(() => analytics.flush());
+}
+
+export const createIssueController = (
+	service: IssueService,
+	analytics?: AnalyticsPort,
+) => ({
 	listByProject: async (
 		c: ParamContext<ProjectParams>,
 		query: IssueListQuery,
@@ -51,17 +79,17 @@ export const createIssueController = (service: IssueService) => ({
 		);
 	},
 
-	create: async (c: ParamContext<ProjectParams>, input: CreateIssueInput) =>
-		ok(
-			c,
-			await service.createIssue(
-				c.get("orgMember").orgId,
-				c.req.valid("param").projectId,
-				c.get("session").user.id,
-				input,
-				backgroundFromContext(c),
-			),
-		),
+	create: async (c: ParamContext<ProjectParams>, input: CreateIssueInput) => {
+		const issue = await service.createIssue(
+			c.get("orgMember").orgId,
+			c.req.valid("param").projectId,
+			c.get("session").user.id,
+			input,
+			backgroundFromContext(c),
+		);
+		captureIssue(c, analytics, "issue.created");
+		return ok(c, issue);
+	},
 
 	/** Streams the project CSV; truncation is visible in response headers. */
 	exportCsv: async (c: ParamContext<ProjectParams>) => {
@@ -105,6 +133,7 @@ export const createIssueController = (service: IssueService) => ({
 				c.get("session").user.id,
 				input,
 				backgroundFromContext(c),
+				() => captureIssue(c, analytics, "issue.completed"),
 			),
 		);
 	},

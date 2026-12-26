@@ -17,6 +17,8 @@ export type AnalyticsCaptureInput = {
 	properties?: AnalyticsEventProperties;
 	groups?: AnalyticsGroups;
 	sendFeatureFlags?: boolean;
+	/** Omit IP, user agent and request ID from behavioral events. */
+	includeRequestMeta?: boolean;
 };
 
 export type AnalyticsIdentifyInput = {

@@ -520,6 +520,7 @@ export const createIssueService = ({
 			userId: string | null,
 			input: UpdateIssueInput,
 			background?: BackgroundFn,
+			onCompleted?: () => void,
 		): Promise<IssueDetailDto> => {
 			const issue = await issueDao.findByProjectAndNumber(
 				orgId,
@@ -692,6 +693,13 @@ export const createIssueService = ({
 							assigneeChanged && updated.assigneeId ? updated.assigneeId : null,
 					}),
 				);
+			}
+			if (
+				statusChanged &&
+				issue.status.category !== "completed" &&
+				updated.status.category === "completed"
+			) {
+				onCompleted?.();
 			}
 			return result;
 		},

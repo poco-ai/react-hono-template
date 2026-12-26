@@ -7,14 +7,18 @@ import {
 } from "@workspace/shared";
 import { Hono } from "hono";
 import { issueParams, projectParams } from "../../../core/lib/params";
+import type { AnalyticsPort } from "../../../core/lib/ports/analytics";
 import { validate } from "../../../core/lib/validation";
 import type { SessionEnv } from "../../../core/middleware/auth";
 import type { OrgEnv } from "../../../core/middleware/org";
 import { createIssueController } from "../controllers/issue.controller";
 import type { IssueService } from "../services/issue.service";
 
-export const createIssuesRoutes = (service: IssueService) => {
-	const issueController = createIssueController(service);
+export const createIssuesRoutes = (
+	service: IssueService,
+	analytics?: AnalyticsPort,
+) => {
+	const issueController = createIssueController(service, analytics);
 	return (
 		new Hono<SessionEnv & OrgEnv>()
 			.get(
