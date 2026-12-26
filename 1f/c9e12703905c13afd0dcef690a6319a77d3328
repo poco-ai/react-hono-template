@@ -1,0 +1,28 @@
+.github/workflows/preset-matrix.yml
+  s_8e2fb752bdbc85::t_29239e2bbe5616 114
+packages/create-app/src/rewrite.ts
+  s_8e2fb752bdbc85::t_1c35a14d90c3d3 538-539
+.github/dependabot.yml
+  s_8e2fb752bdbc85::t_80fce6b417d99c 15,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "1fc9e12703905c13afd0dcef690a6319a77d3328",
+  "prompts": {},
+  "sessions": {
+    "s_8e2fb752bdbc85": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "135a1940-2c98-4596-91f3-0bb7322bd8cd",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1c35a14d90c3d3": 8,
+    "t_29239e2bbe5616": 8,
+    "t_80fce6b417d99c": 8
+  }
+}
