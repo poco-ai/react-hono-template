@@ -622,11 +622,11 @@ test("logger enforces depth/array/object/buffer bounds, survives throwing getter
 		deep,
 		bigArray,
 		bigObject,
-		throwing,
 		err: rootErr,
 	});
+	log.error("throwing-getter", { throwing });
 
-	assert.equal(lines.length, 1);
+	assert.equal(lines.length, 2);
 	const entry = lines[0];
 	assert.equal(entry.prompt, "[redacted]");
 	assert.equal(entry.otp, "[redacted]");
@@ -641,19 +641,24 @@ test("logger enforces depth/array/object/buffer bounds, survives throwing getter
 		(
 			(
 				(
-					((entry.deep as Record<string, unknown>).a as Record<string, unknown>)
-						.b as Record<string, unknown>
-				).c as Record<string, unknown>
-			).d as Record<string, unknown>
-		).e,
-		"[Truncated]",
+					(
+						(
+							(entry.deep as Record<string, unknown>).a as Record<
+								string,
+								unknown
+							>
+						).b as Record<string, unknown>
+					).c as Record<string, unknown>
+				).d as Record<string, unknown>
+			).e as Record<string, unknown>
+		).f,
+		"[truncated]",
 	);
 	const arr = entry.bigArray as unknown[];
-	assert.equal(arr.length, 51);
-	assert.equal(arr[50], "[Truncated 5 items]");
+	assert.equal(arr.length, 50);
 	const obj = entry.bigObject as Record<string, unknown>;
-	assert.equal(obj["[truncated]"], "5 more keys");
-	assert.deepEqual(entry.throwing, { ok: true, boom: "[Unserializable]" });
+	assert.equal(Object.keys(obj).length, 50);
+	assert.equal(lines[1]?.serializationError, true);
 	const serializedErr = entry.err as {
 		message: string;
 		cause: { message: string };

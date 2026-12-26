@@ -133,6 +133,10 @@ export const createPostHogAnalytics = (
 
 	return {
 		enabled: true,
+		sampling: {
+			apiSampleRate: config.apiSampleRate,
+			slowRequestMs: config.slowRequestMs,
+		},
 
 		capture: (input: AnalyticsCaptureInput) => {
 			safeSync("capture", () => {

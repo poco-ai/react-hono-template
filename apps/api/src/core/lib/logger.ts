@@ -1,24 +1,19 @@
-import { redactSecretText } from "@workspace/shared";
+import {
+	compareLogLevel,
+	getConsoleSink,
+	type LogRecord,
+	type Sink,
+	type TextFormatter,
+} from "@logtape/logtape";
+import { redactByField, redactByPattern } from "@logtape/redaction";
+import {
+	CREDENTIAL_URL_PATTERN,
+	SECRET_TEXT_PATTERN,
+	SENSITIVE_KEY_PATTERN,
+} from "@workspace/shared";
 import { currentRequestMeta } from "./request-context";
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
-
-const LOG_LEVEL_RANK: Record<LogLevel, number> = {
-	debug: 10,
-	info: 20,
-	warn: 30,
-	error: 40,
-};
-
-const SENSITIVE_KEY_PATTERN =
-	/(authorization|cookie|secret|password|signature|x-api-key|api[_-]?key|prompt|otp|credential|content|tokenHash|token_hash|\btoken\b|[_-]token$|Token$)/i;
-
-const MAX_SERIALIZE_DEPTH = 6;
-const MAX_ARRAY_ITEMS = 50;
-const MAX_OBJECT_KEYS = 50;
-const MAX_STACK_LINES = 20;
-const MAX_STACK_CHARS = 2000;
-
 export type LogFields = Record<string, unknown>;
 
 export type Logger = {
@@ -29,18 +24,35 @@ export type Logger = {
 	child: (bindings: LogFields) => Logger;
 };
 
-const parseLogLevel = (value: unknown): LogLevel | null => {
+export type CreateLoggerOptions = {
+	service?: string;
+	level?: LogLevel;
+	bindings?: LogFields;
+	sink?: (level: LogLevel, line: string) => void;
+};
+
+const MAX_DEPTH = 6;
+const MAX_PROPERTIES = 50;
+const MAX_STACK_CHARS = 2000;
+
+const LOG_LEVELS = new Set<string>(["debug", "info", "warn", "error"]);
+const REDACTION_PATTERNS = [
+	{ pattern: CREDENTIAL_URL_PATTERN, replacement: "$1[REDACTED]@" },
+	{ pattern: SECRET_TEXT_PATTERN, replacement: "[redacted]" },
+] as const;
+
+type LogTapeLevel = "debug" | "info" | "warning" | "error";
+
+const toLogTapeLevel = (level: LogLevel): LogTapeLevel =>
+	level === "warn" ? "warning" : level;
+
+const fromLogTapeLevel = (level: string): LogLevel =>
+	level === "warning" ? "warn" : (level as LogLevel);
+
+const parseLevel = (value: unknown): LogLevel | null => {
 	if (typeof value !== "string") return null;
 	const normalized = value.trim().toLowerCase();
-	if (
-		normalized === "debug" ||
-		normalized === "info" ||
-		normalized === "warn" ||
-		normalized === "error"
-	) {
-		return normalized;
-	}
-	return null;
+	return LOG_LEVELS.has(normalized) ? (normalized as LogLevel) : null;
 };
 
 let overrideLevel: LogLevel | undefined;
@@ -49,214 +61,144 @@ export const setLogLevel = (level: LogLevel | undefined): void => {
 	overrideLevel = level;
 };
 
-const readProcessLogLevel = (): LogLevel | null => {
+const activeLevel = (explicit?: LogLevel): LogLevel => {
+	if (explicit) return explicit;
+	if (overrideLevel) return overrideLevel;
 	const proc = (
 		globalThis as { process?: { env?: Record<string, string | undefined> } }
 	).process;
-	return parseLogLevel(proc?.env?.LOG_LEVEL);
+	return parseLevel(proc?.env?.LOG_LEVEL) ?? "info";
 };
 
-const activeLogLevel = (explicit?: LogLevel): LogLevel =>
-	explicit ?? overrideLevel ?? readProcessLogLevel() ?? "info";
-
-const truncateStack = (stack: string | undefined): string | undefined => {
-	if (!stack) return undefined;
-	const clipped = stack.split("\n").slice(0, MAX_STACK_LINES).join("\n");
-	const redacted = redactSecretText(clipped);
-	return redacted.length > MAX_STACK_CHARS
-		? `${redacted.slice(0, MAX_STACK_CHARS)}…`
-		: redacted;
-};
-
-const safeRead = (
-	obj: object,
-	key: string,
-): { ok: true; value: unknown } | { ok: false } => {
-	try {
-		return { ok: true, value: (obj as Record<string, unknown>)[key] };
-	} catch {
-		return { ok: false };
-	}
-};
-
-const serializeError = (err: Error, seen: WeakSet<object>, depth: number) => {
-	const nameRes = safeRead(err, "name");
-	const msgRes = safeRead(err, "message");
-	const out: Record<string, unknown> = {
-		name:
-			nameRes.ok && typeof nameRes.value === "string" ? nameRes.value : "Error",
-		message:
-			msgRes.ok && typeof msgRes.value === "string"
-				? redactSecretText(msgRes.value)
-				: "[Unserializable]",
+const serializeError = (err: Error, seen = new WeakSet<object>()): unknown => {
+	if (seen.has(err)) return "[Circular]";
+	seen.add(err);
+	const record = err as Error & { code?: unknown; status?: unknown };
+	return {
+		name: err.name || "Error",
+		message: err.message,
+		...(typeof record.code === "string" || typeof record.code === "number"
+			? { code: record.code }
+			: {}),
+		...(typeof record.status === "number" ? { status: record.status } : {}),
+		...(typeof err.stack === "string"
+			? {
+					stack:
+						err.stack.length > MAX_STACK_CHARS
+							? `${err.stack.slice(0, MAX_STACK_CHARS)}…`
+							: err.stack,
+				}
+			: {}),
+		...(err.cause !== undefined
+			? {
+					cause:
+						err.cause instanceof Error
+							? serializeError(err.cause, seen)
+							: err.cause,
+				}
+			: {}),
 	};
-	const codeRes = safeRead(err, "code");
-	if (
-		codeRes.ok &&
-		(typeof codeRes.value === "string" || typeof codeRes.value === "number")
-	) {
-		out.code = codeRes.value;
-	}
-	const statusRes = safeRead(err, "status");
-	if (statusRes.ok && typeof statusRes.value === "number") {
-		out.status = statusRes.value;
-	}
-	const stackRes = safeRead(err, "stack");
-	const stack =
-		stackRes.ok && typeof stackRes.value === "string"
-			? truncateStack(stackRes.value)
-			: undefined;
-	if (stack) out.stack = stack;
-	const causeRes = safeRead(err, "cause");
-	if (
-		causeRes.ok &&
-		causeRes.value !== undefined &&
-		depth < MAX_SERIALIZE_DEPTH
-	) {
-		out.cause = sanitizeValue(causeRes.value, seen, depth + 1);
-	}
-	return out;
 };
 
-const sanitizeValue = (
-	value: unknown,
-	seen: WeakSet<object>,
-	depth: number,
-): unknown => {
-	if (value === null || value === undefined) return value;
-	if (typeof value === "string") return redactSecretText(value);
-	if (
-		typeof value === "number" ||
-		typeof value === "boolean" ||
-		typeof value === "bigint"
-	) {
-		return typeof value === "bigint" ? value.toString() : value;
-	}
-	if (value instanceof Date) return value.toISOString();
-	if (typeof value !== "object") return String(value);
-	if (ArrayBuffer.isView(value)) {
-		return {
-			type: value.constructor?.name || "ArrayBufferView",
-			byteLength: value.byteLength,
-		};
-	}
-	if (seen.has(value)) return "[Circular]";
-	if (depth >= MAX_SERIALIZE_DEPTH) return "[Truncated]";
-
-	seen.add(value);
-	try {
-		if (value instanceof Error) return serializeError(value, seen, depth);
-		if (Array.isArray(value)) {
-			const sliceLen = Math.min(value.length, MAX_ARRAY_ITEMS);
-			const out: unknown[] = [];
-			for (let i = 0; i < sliceLen; i++) {
-				const item = safeRead(value, String(i));
-				out.push(
-					item.ok
-						? sanitizeValue(item.value, seen, depth + 1)
-						: "[Unserializable]",
-				);
-			}
-			if (value.length > MAX_ARRAY_ITEMS) {
-				out.push(`[Truncated ${value.length - MAX_ARRAY_ITEMS} items]`);
-			}
-			return out;
+const createJsonReplacer = () => {
+	const stack: object[] = [];
+	return function replacer(this: unknown, _key: string, value: unknown) {
+		if (typeof value === "bigint") return value.toString();
+		if (value instanceof Error) return serializeError(value);
+		if (ArrayBuffer.isView(value)) {
+			return {
+				type: value.constructor?.name || "ArrayBufferView",
+				byteLength: value.byteLength,
+			};
 		}
-		let keys: string[];
-		try {
-			keys = Object.keys(value);
-		} catch {
-			return "[Unserializable]";
-		}
-		const out: Record<string, unknown> = {};
-		const limit = Math.min(keys.length, MAX_OBJECT_KEYS);
-		for (let i = 0; i < limit; i++) {
-			const key = keys[i];
-			if (SENSITIVE_KEY_PATTERN.test(key)) {
-				out[key] = "[redacted]";
-				continue;
-			}
-			const item = safeRead(value, key);
-			if (!item.ok) {
-				out[key] = "[Unserializable]";
-				continue;
-			}
-			if (item.value === undefined) continue;
-			out[key] = sanitizeValue(item.value, seen, depth + 1);
-		}
-		if (keys.length > MAX_OBJECT_KEYS) {
-			out["[truncated]"] = `${keys.length - MAX_OBJECT_KEYS} more keys`;
-		}
-		return out;
-	} catch {
-		return "[Unserializable]";
-	} finally {
-		seen.delete(value);
-	}
-};
-
-const defaultSink = (level: LogLevel, line: string): void => {
-	switch (level) {
-		case "debug":
-			console.debug(line);
-			break;
-		case "info":
-			console.info(line);
-			break;
-		case "warn":
-			console.warn(line);
-			break;
-		case "error":
-			console.error(line);
-			break;
-	}
+		if (typeof value !== "object" || value === null) return value;
+		while (stack.length > 0 && stack[stack.length - 1] !== this) stack.pop();
+		if (stack.includes(value)) return "[Circular]";
+		stack.push(value);
+		return value;
+	};
 };
 
 const correlationFields = (): LogFields => {
 	const meta = currentRequestMeta();
 	if (!meta) return {};
-	const fields: LogFields = { requestId: meta.requestId };
-	if (meta.orgId) fields.orgId = meta.orgId;
-	if (meta.userId) fields.userId = meta.userId;
-	if (meta.authMethod) fields.authMethod = meta.authMethod;
-	if (meta.apiKeyId) fields.apiKeyId = meta.apiKeyId;
-	return fields;
+	return {
+		requestId: meta.requestId,
+		...(meta.orgId ? { orgId: meta.orgId } : {}),
+		...(meta.userId ? { userId: meta.userId } : {}),
+		...(meta.authMethod ? { authMethod: meta.authMethod } : {}),
+		...(meta.apiKeyId ? { apiKeyId: meta.apiKeyId } : {}),
+	};
 };
 
-export type CreateLoggerOptions = {
-	service?: string;
-	level?: LogLevel;
-	bindings?: LogFields;
-	sink?: (level: LogLevel, line: string) => void;
+const normalizeErrors = (fields: LogFields): LogFields => {
+	let copy: LogFields | undefined;
+	for (const [key, value] of Object.entries(fields)) {
+		if (value instanceof Error) {
+			copy ??= { ...fields };
+			copy[key] = serializeError(value);
+		}
+	}
+	return copy ?? fields;
 };
 
-export const createLogger = ({
-	service = "api",
-	level: fixedLevel,
-	bindings,
-	sink = defaultSink,
-}: CreateLoggerOptions = {}): Logger => {
+const createLogSink = (
+	service: string,
+	customSink?: (level: LogLevel, line: string) => void,
+): Sink => {
+	const formatter: TextFormatter = redactByPattern(
+		(record) =>
+			JSON.stringify(
+				{
+					...record.properties,
+					...correlationFields(),
+					timestamp: new Date(record.timestamp).toISOString(),
+					level: fromLogTapeLevel(record.level),
+					service,
+					msg: String(record.message[0] ?? ""),
+				},
+				createJsonReplacer(),
+			),
+		REDACTION_PATTERNS,
+	);
+	const outputSink: Sink = customSink
+		? (record) => customSink(fromLogTapeLevel(record.level), formatter(record))
+		: getConsoleSink({ formatter });
+	return redactByField(outputSink, {
+		fieldPatterns: [SENSITIVE_KEY_PATTERN],
+		action: () => "[redacted]",
+		maxDepth: MAX_DEPTH,
+		maxProperties: MAX_PROPERTIES,
+	});
+};
+
+const makeLogger = (
+	service: string,
+	logSink: Sink,
+	fixedLevel?: LogLevel,
+	bindings?: LogFields,
+): Logger => {
 	const emit = (level: LogLevel, msg: string, fields?: LogFields) => {
-		if (LOG_LEVEL_RANK[level] < LOG_LEVEL_RANK[activeLogLevel(fixedLevel)]) {
+		const recordLevel = toLogTapeLevel(level);
+		if (
+			compareLogLevel(recordLevel, toLogTapeLevel(activeLevel(fixedLevel))) < 0
+		) {
 			return;
 		}
-		const seen = new WeakSet<object>();
-		const safeBindings = bindings
-			? (sanitizeValue(bindings, seen, 0) as LogFields)
-			: undefined;
-		const safeFields = fields
-			? (sanitizeValue(fields, seen, 0) as LogFields)
-			: undefined;
-		const entry: LogFields = {
-			...safeBindings,
-			...safeFields,
-			...correlationFields(),
-			timestamp: new Date().toISOString(),
-			level,
-			service,
-			msg: redactSecretText(msg),
-		};
-		sink(level, JSON.stringify(entry));
+		const timestamp = Date.now();
+		const buildRecord = (properties: LogFields): LogRecord => ({
+			category: [service],
+			level: recordLevel,
+			message: [msg],
+			rawMessage: msg,
+			timestamp,
+			properties,
+		});
+		try {
+			logSink(buildRecord(normalizeErrors({ ...bindings, ...fields })));
+		} catch {
+			logSink(buildRecord({ serializationError: true }));
+		}
 	};
 
 	return {
@@ -265,13 +207,16 @@ export const createLogger = ({
 		warn: (msg, fields) => emit("warn", msg, fields),
 		error: (msg, fields) => emit("error", msg, fields),
 		child: (extra) =>
-			createLogger({
-				service,
-				level: fixedLevel,
-				bindings: { ...bindings, ...extra },
-				sink,
-			}),
+			makeLogger(service, logSink, fixedLevel, { ...bindings, ...extra }),
 	};
 };
+
+export const createLogger = ({
+	service = "api",
+	level: fixedLevel,
+	bindings,
+	sink,
+}: CreateLoggerOptions = {}): Logger =>
+	makeLogger(service, createLogSink(service, sink), fixedLevel, bindings);
 
 export const logger: Logger = createLogger();

@@ -45,8 +45,17 @@ export type AnalyticsFlagOptions = {
 	onlyEvaluateLocally?: boolean;
 };
 
+export const DEFAULT_API_SAMPLE_RATE = 0.1;
+export const DEFAULT_SLOW_REQUEST_MS = 1500;
+
+export type AnalyticsSamplingConfig = {
+	readonly apiSampleRate: number;
+	readonly slowRequestMs: number;
+};
+
 export type AnalyticsPort = {
 	readonly enabled: boolean;
+	readonly sampling?: AnalyticsSamplingConfig;
 	capture: (input: AnalyticsCaptureInput) => void;
 	identify: (input: AnalyticsIdentifyInput) => void;
 	groupIdentify: (input: AnalyticsGroupIdentifyInput) => void;
@@ -95,6 +104,9 @@ export const createAnalyticsHolder = (
 	const analytics: AnalyticsPort = {
 		get enabled() {
 			return current.enabled;
+		},
+		get sampling() {
+			return current.sampling;
 		},
 		capture: (input) => current.capture(input),
 		identify: (input) => current.identify(input),

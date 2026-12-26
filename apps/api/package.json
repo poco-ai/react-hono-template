@@ -22,6 +22,8 @@
 		"@better-auth/mcp": "^1.7.30",
 		"@better-auth/oauth-provider": "^1.7.30",
 		"@hono/zod-openapi": "^1.6.4",
+		"@logtape/logtape": "^2.4.3",
+		"@logtape/redaction": "^2.4.3",
 		"@modelcontextprotocol/server": "^2.5.0",
 		"@workspace/shared": "workspace:*",
 		"ai": "^7.1.3",

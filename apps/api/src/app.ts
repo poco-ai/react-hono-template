@@ -15,6 +15,10 @@ import {
 import { logger } from "./core/lib/logger";
 import { createErrorHandler, matchedRoutePath } from "./core/lib/on-error";
 import {
+	DEFAULT_API_SAMPLE_RATE,
+	DEFAULT_SLOW_REQUEST_MS,
+} from "./core/lib/ports/analytics";
+import {
 	DEFAULT_LOCAL_AUTH_CONFIG,
 	isLocalAuthPathDisabled,
 	LOCAL_AUTH_DISABLED_MESSAGE,
@@ -62,28 +66,6 @@ const csvExposeHeaders = [
 const API_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
 const API_TIMEOUT_MS = 30_000;
 const READINESS_TIMEOUT_MS = 2_000;
-const DEFAULT_API_SAMPLE_RATE = 0.1;
-const DEFAULT_SLOW_REQUEST_MS = 1500;
-
-const parseSamplingConfig = (config?: {
-	POSTHOG_API_SAMPLE_RATE?: string;
-	POSTHOG_SLOW_REQUEST_MS?: string;
-}) => {
-	const rawRate = config?.POSTHOG_API_SAMPLE_RATE?.trim();
-	const parsedRate = rawRate ? Number.parseFloat(rawRate) : Number.NaN;
-	const sampleRate = Number.isFinite(parsedRate)
-		? Math.min(1, Math.max(0, parsedRate))
-		: DEFAULT_API_SAMPLE_RATE;
-
-	const rawSlow = config?.POSTHOG_SLOW_REQUEST_MS?.trim();
-	const parsedSlow = rawSlow ? Number.parseInt(rawSlow, 10) : Number.NaN;
-	const slowRequestMs =
-		Number.isFinite(parsedSlow) && parsedSlow > 0
-			? parsedSlow
-			: DEFAULT_SLOW_REQUEST_MS;
-
-	return { sampleRate, slowRequestMs };
-};
 
 const classifyChannel = (path: string): string | null => {
 	if (path === "/healthz" || path === "/readyz" || path === "/") return null;
@@ -128,9 +110,10 @@ export const createApp = (platform: AppPlatform) => {
 	const composed = composeModules(platform, FEATURE_MODULES);
 	const { dependencies, analytics } = composed;
 	const authMode = platform.authMode ?? DEFAULT_LOCAL_AUTH_CONFIG;
-	const { sampleRate: apiSampleRate, slowRequestMs } = parseSamplingConfig(
-		platform.analyticsConfig,
-	);
+	const apiSampleRate =
+		analytics.sampling?.apiSampleRate ?? DEFAULT_API_SAMPLE_RATE;
+	const slowRequestMs =
+		analytics.sampling?.slowRequestMs ?? DEFAULT_SLOW_REQUEST_MS;
 	const mcpConfig = composed.mcpConfig as {
 		enabled: boolean;
 		resource?: string;

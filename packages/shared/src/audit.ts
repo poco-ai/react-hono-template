@@ -36,15 +36,15 @@ export const AUDIT_RESULTS = ["success", "denied"] as const;
 
 export type AuditResult = (typeof AUDIT_RESULTS)[number];
 
-const SENSITIVE_KEY =
-	/secret|password|token|api[-_]?key|prompt|otp|authorization|credential|content/i;
+export const SENSITIVE_KEY_PATTERN =
+	/(authorization|cookie|secret|password|signature|x-api-key|api[_-]?key|prompt|otp|credential|content|tokenHash|token_hash|\btoken\b|[_-]token$|Token$)/i;
 
 const SECRET_TEXT_SOURCE =
 	"\\b(?:sk_[A-Za-z0-9_-]{8,}|whsec_[A-Za-z0-9_+/=-]{8,}|re_[A-Za-z0-9_-]{8,})\\b|Bearer\\s+[A-Za-z0-9._~+/=-]{8,}|\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b";
 
 const SECRET_TEXT = new RegExp(SECRET_TEXT_SOURCE, "i");
-const SECRET_TEXT_GLOBAL = new RegExp(SECRET_TEXT_SOURCE, "gi");
-const CREDENTIAL_URL_GLOBAL =
+export const SECRET_TEXT_PATTERN = new RegExp(SECRET_TEXT_SOURCE, "gi");
+export const CREDENTIAL_URL_PATTERN =
 	/\b((?:postgres(?:ql)?|rediss?|https?):\/\/)([^/\s@?#]+)@/gi;
 
 /**
@@ -53,8 +53,8 @@ const CREDENTIAL_URL_GLOBAL =
  */
 export const redactSecretText = (text: string): string =>
 	text
-		.replace(CREDENTIAL_URL_GLOBAL, "$1[REDACTED]@")
-		.replace(SECRET_TEXT_GLOBAL, "[redacted]");
+		.replace(CREDENTIAL_URL_PATTERN, "$1[REDACTED]@")
+		.replace(SECRET_TEXT_PATTERN, "[redacted]");
 
 /** Drops secrets, prompts and file bodies before an audit row is stored. */
 export const redactAuditValue = (value: unknown, depth = 0): unknown => {
@@ -65,7 +65,7 @@ export const redactAuditValue = (value: unknown, depth = 0): unknown => {
 	if (value && typeof value === "object") {
 		const redacted: Record<string, unknown> = {};
 		for (const [key, item] of Object.entries(value)) {
-			redacted[key] = SENSITIVE_KEY.test(key)
+			redacted[key] = SENSITIVE_KEY_PATTERN.test(key)
 				? "[redacted]"
 				: redactAuditValue(item, depth + 1);
 		}
@@ -73,7 +73,7 @@ export const redactAuditValue = (value: unknown, depth = 0): unknown => {
 	}
 	if (typeof value === "string") {
 		if (SECRET_TEXT.test(value)) return "[redacted]";
-		return value.replace(CREDENTIAL_URL_GLOBAL, "$1[REDACTED]@");
+		return value.replace(CREDENTIAL_URL_PATTERN, "$1[REDACTED]@");
 	}
 	return value;
 };

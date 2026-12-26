@@ -84,7 +84,9 @@ function RootError({ error, reset }: ErrorComponentProps) {
 	const router = useRouter();
 
 	useEffect(() => {
-		console.error(error);
+		if (import.meta.env.DEV) {
+			console.error(error);
+		}
 	}, [error]);
 
 	return (

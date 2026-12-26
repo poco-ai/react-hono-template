@@ -1,8 +1,11 @@
+import {
+	DEFAULT_API_SAMPLE_RATE,
+	DEFAULT_SLOW_REQUEST_MS,
+} from "../../core/lib/ports/analytics";
 import type { AnalyticsEnvConfigPort } from "../../core/lib/ports/platform";
 
 export const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
-export const DEFAULT_API_SAMPLE_RATE = 0.1;
-export const DEFAULT_SLOW_REQUEST_MS = 1500;
+export { DEFAULT_API_SAMPLE_RATE, DEFAULT_SLOW_REQUEST_MS };
 
 export type AnalyticsConfig = {
 	enabled: boolean;
