@@ -65,7 +65,7 @@ jobs:
             args: "--features billing,webhooks,ai"
             migrate_sqlite: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
