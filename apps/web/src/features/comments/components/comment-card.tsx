@@ -1,6 +1,9 @@
 import type { AttachmentFileSummary } from "@api/core/lib/ports/attachments";
 import type { CommentDto } from "@api/features/comments/dto/comment.dto";
-import type { CommentReactionEmoji } from "@workspace/shared";
+import {
+	COMMENT_MAX_LENGTH,
+	type CommentReactionEmoji,
+} from "@workspace/shared";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Spinner } from "@workspace/ui/components/spinner";
@@ -21,8 +24,7 @@ import { MarkdownContent } from "@/components/markdown";
 import { UserAvatar } from "@/components/user-avatar";
 import { CommentReactions } from "@/features/comments/components/comment-reactions";
 import { formatBytes, formatDateTime, formatRelativeTime } from "@/lib/format";
-
-const COMMENT_MAX_LENGTH = 10000;
+import { safeExternalUrl } from "@/lib/safe-url";
 
 export function CommentCard({
 	comment,
@@ -130,6 +132,8 @@ export function CommentCard({
 		try {
 			await onSave(comment, body);
 			setEditing(false);
+		} catch {
+			// Mutation error is surfaced inline by IssueComments.
 		} finally {
 			setSaving(false);
 		}
@@ -187,6 +191,7 @@ export function CommentCard({
 					<div className="mt-2 flex flex-col gap-2">
 						<Textarea
 							value={editBody}
+							aria-label={t("comments.editLabel")}
 							placeholder={t("comments.placeholder")}
 							onChange={(event) => setEditBody(event.target.value)}
 							rows={4}
@@ -221,15 +226,15 @@ export function CommentCard({
 						{comment.attachments.map((attachment) => {
 							const canDelete =
 								isAdmin || own || attachment.uploader?.id === currentUserId;
+							const href = safeExternalUrl(attachment.url);
 							return (
 								<li
 									key={attachment.id}
 									className="flex items-center gap-2 text-sm"
 								>
-									{attachment.contentType.startsWith("image/") &&
-									attachment.url ? (
+									{attachment.contentType.startsWith("image/") && href ? (
 										<img
-											src={attachment.url}
+											src={href}
 											alt={attachment.filename}
 											className="size-8 rounded object-cover"
 											loading="lazy"
@@ -237,14 +242,20 @@ export function CommentCard({
 									) : (
 										<Paperclip className="text-muted-foreground size-3.5 shrink-0" />
 									)}
-									<a
-										href={attachment.url ?? undefined}
-										target="_blank"
-										rel="noreferrer"
-										className="min-w-0 truncate hover:underline"
-									>
-										{attachment.filename}
-									</a>
+									{href ? (
+										<a
+											href={href}
+											target="_blank"
+											rel="noopener noreferrer"
+											className="min-w-0 truncate hover:underline"
+										>
+											{attachment.filename}
+										</a>
+									) : (
+										<span className="min-w-0 truncate">
+											{attachment.filename}
+										</span>
+									)}
 									<span className="text-muted-foreground shrink-0 text-xs">
 										{formatBytes(attachment.size)}
 									</span>
@@ -252,7 +263,9 @@ export function CommentCard({
 										<Button
 											variant="ghost"
 											size="icon-sm"
-											aria-label={t("common.delete")}
+											aria-label={t("comments.deleteAttachment", {
+												filename: attachment.filename,
+											})}
 											className="text-destructive hover:text-destructive"
 											disabled={frozen}
 											onClick={() => onDeleteAttachment(comment, attachment)}

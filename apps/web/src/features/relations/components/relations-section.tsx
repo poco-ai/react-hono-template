@@ -220,7 +220,7 @@ export function RelationsSection({
 					}
 				}}
 			>
-				<DialogContent className="sm:max-w-lg">
+				<DialogContent className="sm:max-w-lg" closeLabel={t("common.close")}>
 					<DialogHeader>
 						<DialogTitle>{t("issues.relations.addTitle")}</DialogTitle>
 						<DialogDescription>

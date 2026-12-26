@@ -44,7 +44,8 @@ export const buildCreateIssueInput = (
 	form: CreateIssueFormState,
 	{ parentId }: { parentId?: string } = {},
 ): CreateIssueInput => {
-	const estimate = form.estimate === "" ? undefined : Number(form.estimate);
+	const trimmedEstimate = form.estimate.trim();
+	const estimate = trimmedEstimate === "" ? undefined : Number(trimmedEstimate);
 	return {
 		title: form.title.trim(),
 		description: form.description.trim() || undefined,

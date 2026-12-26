@@ -55,6 +55,7 @@ const errors = {
 	userAlreadyExists: "An account with this email already exists.",
 	imageUploadFailed: "Couldn't upload this image. Try another image.",
 	imageDeleteFailed: "Couldn't delete the image. Please try again.",
+	exportFailed: "Export failed. Please try again.",
 	copyFailed: "Couldn't copy. Try again.",
 	rateLimited: "Too many attempts. Please wait and try again.",
 	roleHasMembers: "Move members to another role before deleting this role.",

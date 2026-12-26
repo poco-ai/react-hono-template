@@ -14,6 +14,7 @@ export function statusesQuery(orgId: string) {
 		queryKey: statusesKey(orgId),
 		queryFn: async (): Promise<StatusDto[]> =>
 			unwrap(client.api.orgs[":orgId"].statuses.$get({ param: { orgId } })),
+		staleTime: 2 * 60_000,
 	});
 }
 

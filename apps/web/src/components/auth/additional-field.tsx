@@ -46,7 +46,6 @@ import { Slider } from "@workspace/ui/components/slider";
 import { Switch } from "@workspace/ui/components/switch";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { cn } from "cn";
-import { format } from "date-fns";
 import { CalendarIcon, Check, ChevronDownIcon, Copy } from "lucide-react";
 import { type ComponentType, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -584,6 +583,7 @@ function DateInput({
 	isPending,
 }: AdditionalFieldProps) {
 	const { localization } = useAuth();
+	const { i18n } = useTranslation();
 	const inputType = resolveInputType(field);
 	const isDateTime = inputType === "datetime";
 	const fieldErrors = getFormFieldErrors(errors ?? []);
@@ -616,7 +616,13 @@ function DateInput({
 							"data-[empty=true]:text-muted-foreground",
 						)}
 					>
-						{date ? format(date, "PPP") : <span>{field.placeholder}</span>}
+						{date ? (
+							new Intl.DateTimeFormat(i18n.language, {
+								dateStyle: "long",
+							}).format(date)
+						) : (
+							<span>{field.placeholder}</span>
+						)}
 
 						{isDateTime ? <ChevronDownIcon /> : <CalendarIcon />}
 					</PopoverTrigger>

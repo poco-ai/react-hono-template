@@ -6,12 +6,14 @@ export function IssueDeleteDialog({
 	onOpenChange,
 	issueKey,
 	pending,
+	error,
 	onConfirm,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	issueKey: string;
 	pending: boolean;
+	error?: Error | null | undefined;
 	onConfirm: () => void;
 }) {
 	const { t } = useTranslation();
@@ -24,6 +26,7 @@ export function IssueDeleteDialog({
 			description={t("issues.deleteDescription", { key: issueKey })}
 			confirmLabel={t("common.delete")}
 			pending={pending}
+			error={error}
 			onConfirm={onConfirm}
 		/>
 	);

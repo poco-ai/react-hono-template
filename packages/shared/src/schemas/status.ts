@@ -3,14 +3,16 @@ import { STATUS_CATEGORIES } from "../constants";
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
+export const STATUS_NAME_MAX_LENGTH = 30;
+
 export const createStatusSchema = z.object({
-	name: z.string().trim().min(1).max(30),
+	name: z.string().trim().min(1).max(STATUS_NAME_MAX_LENGTH),
 	category: z.enum(STATUS_CATEGORIES),
 	color: z.string().regex(HEX_COLOR),
 });
 
 export const updateStatusSchema = z.object({
-	name: z.string().trim().min(1).max(30).optional(),
+	name: z.string().trim().min(1).max(STATUS_NAME_MAX_LENGTH).optional(),
 	category: z.enum(STATUS_CATEGORIES).optional(),
 	color: z.string().regex(HEX_COLOR).optional(),
 	isDefault: z.boolean().optional(),

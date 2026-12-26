@@ -386,6 +386,7 @@ export type CommentAttachmentExtras = {
 		isPending: boolean;
 		isError: boolean;
 		error: Error | null;
+		reset: () => void;
 	};
 	uploadErrorKey?: (error: unknown) => TranslationKey;
 	uploadFiles?: (

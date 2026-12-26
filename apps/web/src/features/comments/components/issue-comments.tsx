@@ -58,6 +58,7 @@ function useNoopDeleteAttachment() {
 		isPending: false,
 		isError: false,
 		error: null,
+		reset: () => {},
 	};
 }
 
@@ -200,16 +201,20 @@ export function IssueComments({
 				onResolve={(target, resolved) =>
 					resolveMutation.mutate({ commentId: target.id, resolved })
 				}
-				onDelete={setDeleting}
+				onDelete={(target) => {
+					deleteMutation.reset();
+					setDeleting(target);
+				}}
 				onSave={(target, nextBody) =>
 					updateMutation.mutateAsync({ commentId: target.id, body: nextBody })
 				}
 				onToggleReaction={(target, emoji) =>
 					reactionMutation.mutate({ commentId: target.id, emoji })
 				}
-				onDeleteAttachment={(target, attachment) =>
-					setDeletingFile({ commentId: target.id, attachment })
-				}
+				onDeleteAttachment={(target, attachment) => {
+					deleteFileMutation.reset();
+					setDeletingFile({ commentId: target.id, attachment });
+				}}
 			/>
 		);
 	};
@@ -309,27 +314,38 @@ export function IssueComments({
 
 			<ConfirmDialog
 				open={deleting !== null}
-				onOpenChange={(open) => !open && setDeleting(null)}
+				onOpenChange={(open) => {
+					if (!open) {
+						deleteMutation.reset();
+						setDeleting(null);
+					}
+				}}
 				title={t("comments.deleteTitle")}
 				description={t("comments.deleteDescription")}
 				confirmLabel={t("common.delete")}
 				pending={deleteMutation.isPending}
+				error={deleting ? deleteMutation.error : null}
 				onConfirm={() => {
 					if (deleting) {
 						deleteMutation.mutate(deleting.id);
 					}
 				}}
 			/>
-			{deleteMutation.isError && <MutationError error={deleteMutation.error} />}
 			<ConfirmDialog
 				open={deletingFile !== null}
-				onOpenChange={(open) => !open && setDeletingFile(null)}
+				onOpenChange={(open) => {
+					if (!open) {
+						deleteFileMutation.reset();
+						setDeletingFile(null);
+					}
+				}}
 				title={t("comments.attachmentDeleteTitle")}
 				description={t("comments.attachmentDeleteDescription", {
 					filename: deletingFile?.attachment.filename ?? "",
 				})}
 				confirmLabel={t("common.delete")}
 				pending={deleteFileMutation.isPending}
+				error={deletingFile ? deleteFileMutation.error : null}
 				onConfirm={() => {
 					if (deletingFile) {
 						deleteFileMutation.mutate({
@@ -339,9 +355,6 @@ export function IssueComments({
 					}
 				}}
 			/>
-			{deleteFileMutation.isError && (
-				<MutationError error={deleteFileMutation.error} />
-			)}
 		</section>
 	);
 }

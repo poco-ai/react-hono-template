@@ -1,6 +1,5 @@
-import type { NotificationDto } from "@api/features/notifications/dto/notification.dto";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { NotificationFilter } from "@workspace/shared";
 import {
 	Alert,
@@ -50,7 +49,6 @@ export function InboxPage({
 }) {
 	const { t } = useTranslation();
 	useDocumentTitle(t("notifications.title"));
-	const navigate = useNavigate();
 	const frozen = useOrgFrozen(orgId);
 
 	const notifications = useInfiniteQuery(notificationsQuery(orgId, filter));
@@ -71,21 +69,6 @@ export function InboxPage({
 	const items = notifications.data?.pages.flatMap((page) => page.items) ?? [];
 	const unreadCount =
 		unread.data?.unread ?? notifications.data?.pages[0]?.unread ?? 0;
-
-	const openNotification = (notification: NotificationDto) => {
-		if (!frozen && !notification.readAt) {
-			markRead.mutate(notification.id);
-		}
-		void navigate({
-			to: "/orgs/$orgId/projects/$projectId/$issueNumber",
-			params: {
-				orgId,
-				projectId: notification.issue.projectId,
-				issueNumber: String(notification.issue.number),
-			},
-			hash: notificationHash(notification),
-		});
-	};
 
 	return (
 		<div className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-6">
@@ -128,18 +111,20 @@ export function InboxPage({
 				</TabsList>
 			</Tabs>
 
-			{frozen ? (
-				<Alert className="mt-4">
-					<CircleAlert />
-					<AlertTitle>{t("org.frozenBanner")}</AlertTitle>
-				</Alert>
-			) : null}
-
 			<div className="mt-4 flex flex-col gap-3">
 				{notifications.isPending ? (
-					<ItemGroup aria-busy="true" aria-hidden="true">
+					<ItemGroup
+						role="status"
+						aria-busy="true"
+						aria-label={t("common.loading")}
+					>
 						{SKELETON_ROWS.map((key) => (
-							<Item key={key} variant="outline" className="items-start gap-3">
+							<Item
+								key={key}
+								variant="outline"
+								aria-hidden="true"
+								className="items-start gap-3"
+							>
 								<Skeleton className="size-7 shrink-0 rounded-full" />
 								<div className="flex min-w-0 flex-1 flex-col gap-2">
 									<Skeleton className="h-4 w-2/3" />
@@ -203,51 +188,55 @@ export function InboxPage({
 											className="size-7"
 										/>
 									</ItemMedia>
-									<ItemContent
-										role="link"
-										tabIndex={0}
-										aria-label={t("notifications.openNotification")}
-										className="cursor-pointer gap-1.5"
-										onClick={() => openNotification(notification)}
-										onKeyDown={(event) => {
-											if (event.key === "Enter" || event.key === " ") {
-												event.preventDefault();
-												openNotification(notification);
-											}
-										}}
-									>
-										<div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
-											<span className="font-medium">{actorName}</span>
-											<span className="text-muted-foreground">
-												{t(`notifications.actions.${notification.type}`)}
-											</span>
-											<Badge
-												variant="secondary"
-												className="max-w-full truncate font-mono"
-											>
-												{notification.project.key}-{notification.issue.number}{" "}
-												{notification.issue.title}
-											</Badge>
-										</div>
-										{notification.commentExcerpt ? (
-											<p className="text-muted-foreground line-clamp-2 text-sm break-words">
-												{notification.commentExcerpt}
-											</p>
-										) : null}
-										<div className="text-muted-foreground flex items-center gap-2 text-xs">
-											{notification.readAt ? null : (
-												<span
-													className="bg-primary size-2 shrink-0 rounded-full"
-													aria-hidden="true"
-												/>
-											)}
-											<time
-												dateTime={notification.createdAt}
-												title={formatDateTime(notification.createdAt)}
-											>
-												{formatRelativeTime(notification.createdAt)}
-											</time>
-										</div>
+									<ItemContent>
+										<Link
+											to="/orgs/$orgId/projects/$projectId/$issueNumber"
+											params={{
+												orgId,
+												projectId: notification.issue.projectId,
+												issueNumber: String(notification.issue.number),
+											}}
+											hash={notificationHash(notification)}
+											className="flex flex-col gap-1.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+											onClick={() => {
+												if (!frozen && !notification.readAt) {
+													markRead.mutate(notification.id);
+												}
+											}}
+										>
+											<div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+												<span className="font-medium">{actorName}</span>
+												<span className="text-muted-foreground">
+													{t(`notifications.actions.${notification.type}`)}
+												</span>
+												<Badge
+													variant="secondary"
+													className="max-w-full truncate font-mono"
+												>
+													{notification.project.key}-{notification.issue.number}{" "}
+													{notification.issue.title}
+												</Badge>
+											</div>
+											{notification.commentExcerpt ? (
+												<p className="text-muted-foreground line-clamp-2 text-sm break-words">
+													{notification.commentExcerpt}
+												</p>
+											) : null}
+											<div className="text-muted-foreground flex items-center gap-2 text-xs">
+												{notification.readAt ? null : (
+													<span
+														className="bg-primary size-2 shrink-0 rounded-full"
+														aria-hidden="true"
+													/>
+												)}
+												<time
+													dateTime={notification.createdAt}
+													title={formatDateTime(notification.createdAt)}
+												>
+													{formatRelativeTime(notification.createdAt)}
+												</time>
+											</div>
+										</Link>
 									</ItemContent>
 									<ItemActions className="opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 pointer-coarse:opacity-100 max-sm:opacity-100">
 										<Button

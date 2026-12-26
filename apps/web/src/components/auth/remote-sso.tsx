@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type RemoteAuthSso, useRemoteAuth } from "@/lib/auth/remote-auth";
 import { frontendCallbackURL } from "@/lib/auth/safe-redirect";
+import { safeExternalUrl } from "@/lib/safe-url";
 import { ProviderButtons } from "./provider-buttons";
 
 export function RemoteSsoButton({
@@ -117,7 +118,8 @@ export function RemoteSsoOnlyCard({
 
 export function RemoteAccountCard({ sso }: { sso: RemoteAuthSso }) {
 	const { t } = useTranslation();
-	if (!sso.accountUrl) return null;
+	const accountUrl = safeExternalUrl(sso.accountUrl);
+	if (!accountUrl) return null;
 
 	return (
 		<div>
@@ -137,9 +139,9 @@ export function RemoteAccountCard({ sso }: { sso: RemoteAuthSso }) {
 						</p>
 					</div>
 					<a
-						href={sso.accountUrl}
+						href={accountUrl}
 						target="_blank"
-						rel="noreferrer"
+						rel="noopener noreferrer"
 						className={cn(
 							buttonVariants({ variant: "outline", size: "sm" }),
 							"shrink-0",

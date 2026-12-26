@@ -14,6 +14,7 @@ const attachments: typeof en.attachments = {
 	cancelled: "“{{filename}}” 的上传已取消。",
 	deleteTitle: "删除附件？",
 	deleteDescription: "“{{filename}}” 将被永久删除。",
+	deleteButton: "删除 {{filename}}",
 	storageUnavailable: "无法连接文件存储服务，请检查 S3 配置。",
 	quotaExceeded: "组织已达到存储空间或附件数量上限。",
 };

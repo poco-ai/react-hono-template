@@ -46,6 +46,9 @@ class SessionLookupError extends Error {
 	}
 }
 
+const SESSION_MAX_STALE_MS = 5 * 60_000;
+const SIGNED_OUT_STALE_MS = 30_000;
+
 export const sessionOptions = queryOptions({
 	queryKey: sessionKey(),
 	queryFn: async ({ signal }) => {
@@ -72,12 +75,17 @@ export const sessionOptions = queryOptions({
 		}
 		return data;
 	},
-	// Reuse a successful check, but never use a locally expired session.
+	// Reuse a successful check briefly, capped so revocations surface quickly,
+	// and never reuse a locally expired session.
 	staleTime: ({ state: { data, dataUpdatedAt } }) => {
-		if (!data) return Infinity;
+		if (!data) return SIGNED_OUT_STALE_MS;
 		const expiresAt = new Date(data.session.expiresAt).getTime();
-		return Math.max(0, expiresAt - dataUpdatedAt);
+		return Math.min(
+			SESSION_MAX_STALE_MS,
+			Math.max(0, expiresAt - dataUpdatedAt),
+		);
 	},
+	refetchOnWindowFocus: true,
 	// Match the app's retry bound, but classify Better Auth errors by HTTP
 	// status rather than application API error codes.
 	retry: (failureCount, error) =>
@@ -144,6 +152,7 @@ export function oauthProvidersQuery() {
 	return queryOptions({
 		queryKey: oauthProvidersKey(),
 		queryFn: () => unwrap(client.api.oauth.providers.$get()),
+		staleTime: 2 * 60_000,
 	});
 }
 

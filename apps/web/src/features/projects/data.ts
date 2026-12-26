@@ -24,6 +24,7 @@ export function projectsQuery(orgId: string) {
 		queryKey: projectsRootKey(orgId),
 		queryFn: () =>
 			unwrap(client.api.orgs[":orgId"].projects.$get({ param: { orgId } })),
+		staleTime: 60_000,
 	});
 }
 

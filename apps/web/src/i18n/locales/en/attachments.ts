@@ -11,6 +11,7 @@ const attachments = {
 	cancelled: '"{{filename}}" upload was cancelled.',
 	deleteTitle: "Delete attachment?",
 	deleteDescription: '"{{filename}}" will be permanently deleted.',
+	deleteButton: "Delete {{filename}}",
 	storageUnavailable:
 		"Couldn't reach the file storage service — check the S3 configuration.",
 	quotaExceeded:

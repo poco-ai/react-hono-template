@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
+import { RouteError } from "@/components/route-error";
 import { routeTree } from "./routeTree.gen";
 
 export function createAppRouter(queryClient: QueryClient) {
@@ -8,6 +9,7 @@ export function createAppRouter(queryClient: QueryClient) {
 		context: { queryClient },
 		defaultPreload: "intent",
 		scrollRestoration: true,
+		defaultErrorComponent: RouteError,
 	});
 }
 

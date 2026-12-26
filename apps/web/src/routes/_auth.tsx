@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { RouteError, RoutePending } from "@/components/route-error";
 import { loadAppSession } from "@/features/auth/data";
 
 export const Route = createFileRoute("/_auth")({
@@ -13,4 +14,6 @@ export const Route = createFileRoute("/_auth")({
 		return { session };
 	},
 	component: () => <Outlet />,
+	errorComponent: (props) => <RouteError {...props} fullscreen />,
+	pendingComponent: () => <RoutePending fullscreen />,
 });

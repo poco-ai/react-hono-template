@@ -49,6 +49,7 @@ import {
 import { issueQuery } from "@/features/issues/data";
 import { projectsQuery } from "@/features/projects/data";
 import { APP_HOTKEYS } from "@/lib/hotkeys";
+import { safeLocalStorageGet, safeLocalStorageSet } from "@/lib/safe-storage";
 
 const PANEL_STORAGE_PREFIX = "ai:panel:";
 
@@ -57,7 +58,8 @@ export type AiAvailability =
 	| "ready"
 	| "deployment-disabled"
 	| "disabled"
-	| "unconfigured";
+	| "unconfigured"
+	| "unavailable";
 
 type ChatRuntimeState = {
 	conversationId: string | null;
@@ -124,10 +126,10 @@ export type AiChatContextValue = {
 const AiChatContext = createContext<AiChatContextValue | null>(null);
 
 function readPanelState(orgId: string): boolean {
+	if (safeLocalStorageGet(`${PANEL_STORAGE_PREFIX}${orgId}`) !== "1") {
+		return false;
+	}
 	try {
-		if (localStorage.getItem(`${PANEL_STORAGE_PREFIX}${orgId}`) !== "1") {
-			return false;
-		}
 		// Restoring the panel over the mobile tab bar on load is jarring; keep
 		// the flag persisted so desktop reloads still reopen the panel.
 		return !window.matchMedia("(max-width: 767px)").matches;
@@ -137,11 +139,7 @@ function readPanelState(orgId: string): boolean {
 }
 
 function writePanelState(orgId: string, open: boolean): void {
-	try {
-		localStorage.setItem(`${PANEL_STORAGE_PREFIX}${orgId}`, open ? "1" : "0");
-	} catch {
-		// ignore unavailable storage (private mode)
-	}
+	safeLocalStorageSet(`${PANEL_STORAGE_PREFIX}${orgId}`, open ? "1" : "0");
 }
 
 function pendingApprovalsOf(messages: UIMessage[]): AiPendingApproval[] {
@@ -217,21 +215,26 @@ function ChatRuntime({
 
 	// A prompt typed before the conversation existed is flushed once the
 	// (re)keyed runtime has the empty conversation loaded. The timeout keeps
-	// StrictMode's effect replay from sending twice.
+	// StrictMode's effect replay from sending twice, and refs keep streaming
+	// updates from resetting the pending timer.
 	const consumedRef = useRef(false);
+	const chatRef = useRef(chat);
+	const pendingPromptRef = useRef(pendingPrompt);
+	chatRef.current = chat;
+	pendingPromptRef.current = pendingPrompt;
 	useEffect(() => {
 		if (consumedRef.current) {
 			return;
 		}
 		const timer = window.setTimeout(() => {
 			consumedRef.current = true;
-			const prompt = pendingPrompt(conversationId);
+			const prompt = pendingPromptRef.current(conversationId);
 			if (prompt) {
-				void chat.sendMessage({ text: prompt });
+				void chatRef.current.sendMessage({ text: prompt });
 			}
 		}, 0);
 		return () => window.clearTimeout(timer);
-	}, [chat, pendingPrompt, conversationId]);
+	}, [conversationId]);
 
 	return null;
 }
@@ -256,24 +259,6 @@ export function AiChatProvider({
 	const pendingPromptRef = useRef<{ id: string; text: string } | null>(null);
 	const createRequest = useRef<object | null>(null);
 
-	const aiSettings = useQuery(aiSettingsQuery(orgId));
-	const aiOperational = Boolean(
-		aiSettings.data?.provider.enabled && aiSettings.data?.settings.enabled,
-	);
-	const conversations = useQuery({
-		...aiConversationListQuery(orgId),
-		enabled: aiOperational,
-	});
-	const usage = useQuery({
-		...aiUsageQuery(orgId),
-		enabled: aiOperational,
-	});
-	const detailQuery = useQuery({
-		...aiConversationDetailQuery(orgId, activeConversationId ?? ""),
-		enabled: aiOperational && activeConversationId !== null,
-	});
-	const createConversation = useCreateAiConversation(orgId);
-
 	// ---------------------------------------------------------------------
 	// Ambient context from the current route (panel); the `/ai` page relies on
 	// the conversation's stored context instead.
@@ -292,22 +277,48 @@ export function AiChatProvider({
 	});
 	const onAiRoute = Boolean(aiIndexMatch) || Boolean(aiConversationMatch);
 
-	const issueProjectId = issueMatch ? issueMatch.projectId : undefined;
-	const issueNumber = issueMatch ? Number(issueMatch.issueNumber) : 0;
+	const matchedProjectId =
+		projectMatch !== false ? projectMatch.projectId : undefined;
+	const matchedIssueProjectId =
+		issueMatch !== false ? issueMatch.projectId : undefined;
+	const matchedIssueNumberStr =
+		issueMatch !== false ? issueMatch.issueNumber : undefined;
+	const issueNumber = matchedIssueNumberStr ? Number(matchedIssueNumberStr) : 0;
+
+	const aiSettings = useQuery(aiSettingsQuery(orgId));
+	const aiOperational = Boolean(
+		aiSettings.data?.provider.enabled && aiSettings.data?.settings.enabled,
+	);
+	const aiActive = aiOperational && (panelOpen || onAiRoute);
+	const conversations = useQuery({
+		...aiConversationListQuery(orgId),
+		enabled: aiActive,
+	});
+	const usage = useQuery({
+		...aiUsageQuery(orgId),
+		enabled: aiActive,
+	});
+	const detailQuery = useQuery({
+		...aiConversationDetailQuery(orgId, activeConversationId ?? ""),
+		enabled: aiOperational && activeConversationId !== null,
+	});
+	const createConversation = useCreateAiConversation(orgId);
+
 	const issue = useQuery({
-		...issueQuery(orgId, issueProjectId ?? "", issueNumber),
+		...issueQuery(orgId, matchedIssueProjectId ?? "", issueNumber),
 		enabled:
-			issueProjectId !== undefined &&
+			matchedIssueProjectId !== undefined &&
 			Number.isInteger(issueNumber) &&
 			issueNumber > 0,
 	});
 	const projects = useQuery({
 		...projectsQuery(orgId),
-		enabled: projectMatch !== false || issueProjectId !== undefined,
+		enabled:
+			matchedProjectId !== undefined || matchedIssueProjectId !== undefined,
 	});
 
 	const ambientContext = useMemo<AiAmbientContext | null>(() => {
-		if (issueMatch) {
+		if (matchedIssueProjectId) {
 			if (!issue.data) {
 				return null;
 			}
@@ -317,35 +328,40 @@ export function AiChatProvider({
 				label: `#${issue.data.number} ${issue.data.title}`,
 			};
 		}
-		if (projectMatch !== false && projectMatch.projectId) {
+		if (matchedProjectId) {
 			const project = (projects.data ?? []).find(
-				(entry) => entry.id === projectMatch.projectId,
+				(entry) => entry.id === matchedProjectId,
 			);
 			return {
 				type: "project",
-				id: projectMatch.projectId,
+				id: matchedProjectId,
 				label: project ? `${project.key} ${project.name}` : undefined,
 			};
 		}
 		return null;
-	}, [issueMatch, issue.data, projectMatch, projects.data]);
+	}, [matchedIssueProjectId, matchedProjectId, issue.data, projects.data]);
 
 	// The chip should show something while the route context is still resolving.
 	const ambientContextLabel = useMemo(() => {
-		if (issueMatch) {
+		if (matchedIssueProjectId) {
 			return issue.data
 				? `#${issue.data.number} ${issue.data.title}`
-				: `#${issueMatch.issueNumber}`;
+				: `#${matchedIssueNumberStr ?? ""}`;
 		}
-		if (projectMatch) {
+		if (matchedProjectId) {
 			return (
-				(projects.data ?? []).find(
-					(entry) => entry.id === projectMatch.projectId,
-				)?.name ?? null
+				(projects.data ?? []).find((entry) => entry.id === matchedProjectId)
+					?.name ?? null
 			);
 		}
 		return null;
-	}, [issueMatch, issue.data, projectMatch, projects.data]);
+	}, [
+		matchedIssueProjectId,
+		matchedIssueNumberStr,
+		matchedProjectId,
+		issue.data,
+		projects.data,
+	]);
 
 	// ---------------------------------------------------------------------
 	// Conversation detail / context
@@ -380,15 +396,20 @@ export function AiChatProvider({
 	// ---------------------------------------------------------------------
 	// Transport (rebuilt when the conversation or ambient context changes)
 	// ---------------------------------------------------------------------
+	const ambientType = ambientContext?.type;
+	const ambientId = ambientContext?.id;
 	const transport = useMemo(
 		() =>
 			createAiChatTransport({
 				orgId,
 				conversationId: activeConversationId ?? "",
-				context: ambientContext,
+				context:
+					ambientType && ambientId
+						? { type: ambientType, id: ambientId }
+						: null,
 				timezone: aiTimezone(),
 			}),
-		[orgId, activeConversationId, ambientContext],
+		[orgId, activeConversationId, ambientType, ambientId],
 	);
 
 	const onSettled = useCallback(
@@ -439,21 +460,9 @@ export function AiChatProvider({
 	}, []);
 
 	// ---------------------------------------------------------------------
-	// Panel state (per-org, persisted; Cmd/Ctrl+J toggles)
+	// Panel state (per-org, persisted; Cmd/Ctrl+J toggles). OrgLayout keys
+	// this provider by `orgId`, so org switches remount cleanly.
 	// ---------------------------------------------------------------------
-	const orgRef = useRef(orgId);
-	useEffect(() => {
-		if (orgRef.current === orgId) {
-			return;
-		}
-		orgRef.current = orgId;
-		pendingPromptRef.current = null;
-		createRequest.current = null;
-		setActiveConversationId(null);
-		setRuntimeState(EMPTY_RUNTIME);
-		setPanelOpenState(readPanelState(orgId));
-	}, [orgId]);
-
 	const setPanelOpen = useCallback(
 		(open: boolean) => {
 			setPanelOpenState(open);
@@ -493,23 +502,26 @@ export function AiChatProvider({
 			}
 			return aiSettings.data.provider.configured ? "ready" : "unconfigured";
 		}
-		if (usage.isPending) {
-			return "loading";
+		if (usage.data) {
+			if (!usage.data.provider.enabled) {
+				return "deployment-disabled";
+			}
+			if (!usage.data.enabled) {
+				return "disabled";
+			}
+			return usage.data.provider.configured ? "ready" : "unconfigured";
 		}
-		if (!usage.data) {
-			return aiErrorCode(usage.error) === "AI_DISABLED" ? "disabled" : "ready";
-		}
-		if (!usage.data.provider.enabled) {
-			return "deployment-disabled";
-		}
-		if (!usage.data.enabled) {
+		if (
+			aiErrorCode(aiSettings.error) === "AI_DISABLED" ||
+			aiErrorCode(usage.error) === "AI_DISABLED"
+		) {
 			return "disabled";
 		}
-		return usage.data.provider.configured ? "ready" : "unconfigured";
+		return "unavailable";
 	}, [
 		aiSettings.isPending,
 		aiSettings.data,
-		usage.isPending,
+		aiSettings.error,
 		usage.data,
 		usage.error,
 	]);

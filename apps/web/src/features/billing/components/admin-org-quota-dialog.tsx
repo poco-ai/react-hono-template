@@ -70,7 +70,7 @@ export function OrgQuotaDialog({
 	const creditForm = credits.form;
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
+			<DialogContent closeLabel={t("common.close")}>
 				<DialogHeader>
 					<DialogTitle>
 						{t("adminOrgs.quotaTitle")} · {orgName}

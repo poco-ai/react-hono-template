@@ -12,22 +12,31 @@
     <title>React Hono Template</title>
     <script>
       (() => {
-        var stored = localStorage.getItem("theme");
-        var theme =
-          stored === "light" || stored === "dark" || stored === "system"
-            ? stored
-            : "system";
-        var dark =
-          theme === "dark" ||
-          (theme === "system" &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches);
-        document.documentElement.classList.add(dark ? "dark" : "light");
-        document.documentElement.lang =
-          localStorage.getItem("lang") === "zh" ||
-          (localStorage.getItem("lang") !== "en" &&
-            navigator.language.toLowerCase().indexOf("zh") === 0)
-            ? "zh"
-            : "en";
+        var stored = null;
+        var storedLang = null;
+        var theme = "system";
+        var dark = false;
+        try {
+          stored = localStorage.getItem("theme");
+          storedLang = localStorage.getItem("lang");
+        } catch {}
+        try {
+          theme =
+            stored === "light" || stored === "dark" || stored === "system"
+              ? stored
+              : "system";
+          dark =
+            theme === "dark" ||
+            (theme === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.add(dark ? "dark" : "light");
+          document.documentElement.lang =
+            storedLang === "zh" ||
+            (storedLang !== "en" &&
+              navigator.language.toLowerCase().indexOf("zh") === 0)
+              ? "zh"
+              : "en";
+        } catch {}
       })();
     </script>
   </head>

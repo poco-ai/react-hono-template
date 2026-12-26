@@ -2,14 +2,16 @@ import { z } from "zod";
 import { COMMENT_REACTION_EMOJIS } from "../notifications";
 import { paginationQueryShape } from "./pagination";
 
+export const COMMENT_MAX_LENGTH = 10000;
+
 export const createCommentSchema = z.object({
-	body: z.string().trim().min(1).max(10000),
+	body: z.string().trim().min(1).max(COMMENT_MAX_LENGTH),
 	/** Reply target. Replies may only point at a top-level comment. */
 	parentId: z.string().min(1).nullish(),
 });
 
 export const updateCommentSchema = z.object({
-	body: z.string().trim().min(1).max(10000),
+	body: z.string().trim().min(1).max(COMMENT_MAX_LENGTH),
 });
 
 export const commentListQuerySchema = z.object({

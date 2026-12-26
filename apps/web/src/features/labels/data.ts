@@ -1,7 +1,14 @@
 import type { LabelDto } from "@api/features/labels/dto/label.dto";
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
-import { invalidateIssueQueries } from "@/features/issues/data";
-import { labelsKey } from "@/features/keys";
+import {
+	favoritesRootKey,
+	labelsKey,
+	orgActivitiesRootKey,
+	orgIssuesRootKey,
+	projectsRootKey,
+	roadmapRootKey,
+	triageRootKey,
+} from "@/features/keys";
 import { client, unwrap } from "@/lib/api";
 import { useInvalidatingMutation } from "@/lib/feature-mutation";
 
@@ -12,6 +19,7 @@ export function labelsQuery(orgId: string) {
 		queryKey: labelsKey(orgId),
 		queryFn: async (): Promise<LabelDto[]> =>
 			unwrap(client.api.orgs[":orgId"].labels.$get({ param: { orgId } })),
+		staleTime: 2 * 60_000,
 	});
 }
 
@@ -71,8 +79,14 @@ export function useDeleteLabel(
 	});
 }
 
+// Mirrors invalidateIssueQueries in features/issues/data.ts via keys.ts to avoid an issues <-> labels cycle.
 export const invalidateLabelQueries = (client: QueryClient, orgId: string) =>
 	Promise.all([
 		client.invalidateQueries({ queryKey: labelsKey(orgId) }),
-		invalidateIssueQueries(client, orgId),
+		client.invalidateQueries({ queryKey: projectsRootKey(orgId) }),
+		client.invalidateQueries({ queryKey: orgIssuesRootKey(orgId) }),
+		client.invalidateQueries({ queryKey: orgActivitiesRootKey(orgId) }),
+		client.invalidateQueries({ queryKey: roadmapRootKey(orgId) }),
+		client.invalidateQueries({ queryKey: triageRootKey(orgId) }),
+		client.invalidateQueries({ queryKey: favoritesRootKey(orgId) }),
 	]);

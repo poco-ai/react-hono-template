@@ -30,6 +30,7 @@ export function membersQuery(orgId: string) {
 			}
 			return data?.members ?? [];
 		},
+		staleTime: 60_000,
 	});
 }
 

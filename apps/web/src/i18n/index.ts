@@ -1,5 +1,6 @@
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
+import { safeLocalStorageGet, safeLocalStorageSet } from "@/lib/safe-storage";
 import en from "./locales/en";
 import zh from "./locales/zh";
 
@@ -9,11 +10,19 @@ export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 export const LANGUAGE_STORAGE_KEY = "lang";
 
 function detectLanguage(): Language {
-	const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+	const stored = safeLocalStorageGet(LANGUAGE_STORAGE_KEY);
 	if (stored && (SUPPORTED_LANGUAGES as readonly string[]).includes(stored)) {
 		return stored as Language;
 	}
-	return navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en";
+	return typeof navigator !== "undefined" &&
+		navigator.language.toLowerCase().startsWith("zh")
+		? "zh"
+		: "en";
+}
+
+const initialLanguage = detectLanguage();
+if (typeof document !== "undefined") {
+	document.documentElement.lang = initialLanguage;
 }
 
 export const i18n = i18next.createInstance();
@@ -23,15 +32,17 @@ void i18n.use(initReactI18next).init({
 		en: { translation: en },
 		zh: { translation: zh },
 	},
-	lng: detectLanguage(),
+	lng: initialLanguage,
 	fallbackLng: "en",
 	interpolation: { escapeValue: false },
 });
 
 export function changeLanguage(language: Language) {
 	void i18n.changeLanguage(language);
-	localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
-	document.documentElement.lang = language;
+	safeLocalStorageSet(LANGUAGE_STORAGE_KEY, language);
+	if (typeof document !== "undefined") {
+		document.documentElement.lang = language;
+	}
 }
 
 declare module "i18next" {

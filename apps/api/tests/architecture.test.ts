@@ -334,7 +334,6 @@ const KNOWN_VIOLATIONS: Array<[string, string]> = [
 	// a hard dependency without creating a cycle; both sides are in every
 	// supported preset that includes either feature.
 	["apps/web/src/features/cycles/data.ts", "issues"],
-	["apps/web/src/features/labels/data.ts", "issues"],
 	["apps/web/src/features/statuses/data.ts", "issues"],
 ];
 

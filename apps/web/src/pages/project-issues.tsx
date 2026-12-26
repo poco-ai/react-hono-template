@@ -181,7 +181,10 @@ export function ProjectIssuesPage({
 		includeArchived,
 	};
 	const listFilters = { ...issueFilters, page: search.page };
-	const issues = useQuery(projectIssuesQuery(orgId, projectId, listFilters));
+	const issues = useQuery({
+		...projectIssuesQuery(orgId, projectId, listFilters),
+		enabled: view === "list",
+	});
 
 	const {
 		columns,
@@ -300,13 +303,24 @@ export function ProjectIssuesPage({
 	};
 
 	// The command palette can deep-link here with the `new` flag set.
+	// Wait for statuses to settle before consuming the flag so `defaultStatusId`
+	// is populated on cold deep-links, and guard against reopening on refetches.
+	const handledNewRef = useRef(false);
 	useEffect(() => {
 		if (!search.new) {
+			handledNewRef.current = false;
 			return;
 		}
+		if (
+			handledNewRef.current ||
+			(statuses.data === undefined && !statuses.isError)
+		) {
+			return;
+		}
+		handledNewRef.current = true;
 		setCreateStatusId(defaultStatusOf(statuses.data)?.id);
 		setCreateOpen(true);
-	}, [search.new, statuses.data]);
+	}, [search.new, statuses.data, statuses.isError]);
 
 	// Mobile card-list selection mode; entering or leaving it drops the
 	// selection so stale checks never leak into the bulk bar.

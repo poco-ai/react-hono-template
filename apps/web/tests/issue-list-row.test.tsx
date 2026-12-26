@@ -51,6 +51,7 @@ test("closed issue menus render the current status without reading menu options"
 							memberById={new Map()}
 							labelById={new Map()}
 							onToggle={() => {}}
+							onRequestArchive={() => {}}
 							onRequestDelete={() => {}}
 						/>
 					</tbody>

@@ -99,6 +99,9 @@ const ai = {
 		notConfigured: "The AI provider is not configured.",
 		notConfiguredDescription:
 			"A deployment administrator needs to configure an AI provider before chat can work.",
+		unavailable: "AI assistant is temporarily unavailable.",
+		unavailableDescription:
+			"Could not verify AI availability right now. Please try again shortly.",
 		quota: "You have reached this month's AI token quota.",
 		quotaDescription:
 			"Upgrade your plan or wait for next month's quota to reset.",

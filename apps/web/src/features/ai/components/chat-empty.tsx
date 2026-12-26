@@ -80,7 +80,7 @@ export function AiUnavailable({
 	className,
 }: {
 	orgId: string;
-	reason: "deployment-disabled" | "disabled" | "unconfigured";
+	reason: "deployment-disabled" | "disabled" | "unconfigured" | "unavailable";
 	className?: string;
 }) {
 	const { t } = useTranslation();
@@ -89,13 +89,17 @@ export function AiUnavailable({
 			? "ai.errors.deploymentDisabled"
 			: reason === "disabled"
 				? "ai.errors.disabled"
-				: "ai.errors.notConfigured";
+				: reason === "unavailable"
+					? "ai.errors.unavailable"
+					: "ai.errors.notConfigured";
 	const descriptionKey =
 		reason === "deployment-disabled"
 			? "ai.errors.deploymentDisabledDescription"
 			: reason === "disabled"
 				? "ai.errors.disabledDescription"
-				: "ai.errors.notConfiguredDescription";
+				: reason === "unavailable"
+					? "ai.errors.unavailableDescription"
+					: "ai.errors.notConfiguredDescription";
 
 	return (
 		<Empty className={cn("min-h-0 flex-1 p-6", className)}>

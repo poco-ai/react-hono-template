@@ -1,3 +1,4 @@
+import { COMMENT_MAX_LENGTH } from "@workspace/shared";
 import { Button } from "@workspace/ui/components/button";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { Paperclip, X } from "lucide-react";
@@ -8,11 +9,10 @@ import {
 	type MentionCandidate,
 } from "@/components/markdown-editor";
 import type { CommentAttachmentDraft } from "@/features/web-types";
+import { useUnsavedChangesGuard } from "@/lib/use-unsaved-changes-guard";
 
 export const COMMENT_ATTACHMENT_ACCEPT =
 	".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.md,.markdown,.zip";
-
-const COMMENT_MAX_LENGTH = 10000;
 
 /** Keep keystrokes local so typing does not re-render the comment history. */
 export function CommentComposer({
@@ -43,6 +43,7 @@ export function CommentComposer({
 	const [draftText, setDraftText] = useState({ resetKey, value: "" });
 	const body = draftText.resetKey === resetKey ? draftText.value : "";
 	const canSubmit = body.trim().length > 0 && body.length <= COMMENT_MAX_LENGTH;
+	useUnsavedChangesGuard(body.trim().length > 0);
 
 	return (
 		<MarkdownEditor

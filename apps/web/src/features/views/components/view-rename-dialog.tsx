@@ -33,7 +33,7 @@ export function ViewRenameDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
+			<DialogContent closeLabel={t("common.close")}>
 				<DialogHeader>
 					<DialogTitle>{t("issues.views.renameTitle")}</DialogTitle>
 				</DialogHeader>

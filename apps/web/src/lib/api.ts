@@ -8,6 +8,26 @@ export const client = hc<AppType>(import.meta.env?.VITE_API_URL ?? "", {
 	init: { credentials: "include" },
 });
 
+type UnauthorizedHandler = () => void | Promise<void>;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+let unauthorizedInFlight: Promise<void> | null = null;
+
+/** Registers a deduplicated handler for unexpected 401 API responses. */
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
+	unauthorizedHandler = handler;
+}
+
+function notifyUnauthorized() {
+	if (!unauthorizedHandler || unauthorizedInFlight) return;
+	unauthorizedInFlight = Promise.resolve()
+		.then(() => unauthorizedHandler?.())
+		.catch(() => {})
+		.finally(() => {
+			unauthorizedInFlight = null;
+		});
+}
+
 export async function unwrap<T>(
 	res: ClientResponse<ApiOk<T>> | Promise<ClientResponse<ApiOk<T>>>,
 ): Promise<T> {
@@ -24,6 +44,9 @@ export async function unwrap<T>(
 		if (isAbortError(error)) throw error;
 		if (status === undefined) code = "NETWORK_ERROR";
 		cause = error;
+	}
+	if (status === 401) {
+		notifyUnauthorized();
 	}
 	throw Object.assign(new Error(apiErrorMessage(i18n.t, { code }), { cause }), {
 		code,

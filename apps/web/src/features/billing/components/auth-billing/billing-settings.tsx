@@ -47,16 +47,14 @@ function useBillingLocalization() {
 		billing: t("settings.billing"),
 		currentPlan: t("billing.currentPlan"),
 		choosePlan: t("billing.choosePlan"),
-		perMonth: t("billing.pricePerMember", { price: "" }).trim(),
-		perYear: "",
-		oneTime: "",
+		perMonth: t("billing.perMonth"),
+		perYear: t("billing.perYear"),
+		oneTime: t("billing.oneTime"),
 		popular: t("billing.recommended"),
 		subscription: t("billing.currentPlan"),
 		noSubscription: t("billing.planFree"),
-		renewsOn: t("billing.renewsOn", { date: "{{date}}" }),
 		manageBilling: t("billing.manageBilling"),
 		usage: t("billing.usage"),
-		used: t("billing.used", { used: "{{used}}" }),
 		plans: t("billing.compareTitle"),
 		loadingBilling: t("common.loading"),
 	};
@@ -147,7 +145,7 @@ function PlanCard({
 					<ul className="flex flex-col gap-2 text-sm">
 						{plan.features.map((feature) => (
 							<li key={feature} className="flex items-start gap-2">
-								<Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+								<Check className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
 								<span>{feature}</span>
 							</li>
 						))}
@@ -229,12 +227,11 @@ export function BillingSettings({
 					) : subscription ? (
 						subscription.currentPeriodEnd && (
 							<p className="text-sm text-muted-foreground">
-								{localization.renewsOn.replace(
-									"{{date}}",
-									new Intl.DateTimeFormat(i18n.language, {
+								{t("billing.renewsOn", {
+									date: new Intl.DateTimeFormat(i18n.language, {
 										dateStyle: "medium",
 									}).format(subscription.currentPeriodEnd),
-								)}
+								})}
 							</p>
 						)
 					) : (
@@ -279,10 +276,7 @@ export function BillingSettings({
 									<span className="text-muted-foreground">
 										{usage.limit !== undefined
 											? `${usage.used} / ${usage.limit}${usage.unit ? ` ${usage.unit}` : ""}`
-											: localization.used.replace(
-													"{{used}}",
-													String(usage.used),
-												)}
+											: t("billing.used", { used: usage.used })}
 									</span>
 								</div>
 								{usage.id === "webhooks" && usage.limit === 0 && (

@@ -20,12 +20,13 @@ import {
 } from "@workspace/ui/components/table";
 import { cn } from "@workspace/ui/lib/utils";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/empty-state";
 import { TablePagination } from "@/components/table-pagination";
 import { UserAvatar } from "@/components/user-avatar";
+import { IssueArchiveDialog } from "@/features/issues/components/issue-archive-dialog";
 import { IssueCardList } from "@/features/issues/components/issue-card-list";
 import { IssueDeleteDialog } from "@/features/issues/components/issue-delete-dialog";
 import {
@@ -41,7 +42,7 @@ import { formatDueDate, formatUtcDate, getDueDateStatus } from "@/lib/format";
 import { pageCount } from "@/lib/pagination";
 import { useMediaQuery } from "@/lib/use-media-query";
 import type { IssueFilters } from "../data";
-import { useDeleteIssue } from "../data";
+import { useDeleteIssue, useSetIssueArchived } from "../data";
 import { groupIssues } from "../grouping";
 import type { IssueListColumn, IssueListDensity } from "../list-preferences";
 
@@ -106,10 +107,26 @@ export function IssueList({
 	const { t } = useTranslation();
 	const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 	const [deleteTarget, setDeleteTarget] = useState<IssueDetailDto | null>(null);
+	const [archiveTarget, setArchiveTarget] = useState<IssueDetailDto | null>(
+		null,
+	);
 	const deleteMutation = useDeleteIssue(
 		orgId,
 		projectId,
 		deleteTarget?.number ?? 0,
+	);
+	const archiveMutation = useSetIssueArchived(
+		orgId,
+		projectId,
+		archiveTarget?.number ?? 0,
+	);
+	const memberById = useMemo(
+		() => new Map(members.map((member) => [member.userId, member])),
+		[members],
+	);
+	const labelById = useMemo(
+		() => new Map(labels.map((label) => [label.id, label])),
+		[labels],
 	);
 	// Below the md breakpoint the table is replaced by the mobile card list.
 	// The branch sits after every hook so the hook order stays stable when the
@@ -142,11 +159,9 @@ export function IssueList({
 	const items = result?.items ?? [];
 	const listEmpty = !issues.isPending && result?.items.length === 0;
 	const totalPages = result ? pageCount(result) : 1;
-	const memberById = new Map(members.map((member) => [member.userId, member]));
-	const labelById = new Map(labels.map((label) => [label.id, label]));
 	const allOnPageSelected =
-		(result?.items.length ?? 0) > 0 &&
-		result?.items.every((issue) => selected.has(issue.id));
+		items.length > 0 && items.every((issue) => selected.has(issue.id));
+	const someOnPageSelected = items.some((issue) => selected.has(issue.id));
 	const columnCount = 2 + 1 + columns.length + 1;
 	const groups = groupBy
 		? groupIssues(items, groupBy, {
@@ -218,7 +233,7 @@ export function IssueList({
 									<Checkbox
 										aria-label={t("bulk.selectAll")}
 										checked={allOnPageSelected}
-										indeterminate={selected.size > 0 && !allOnPageSelected}
+										indeterminate={someOnPageSelected && !allOnPageSelected}
 										disabled={frozen}
 										onCheckedChange={(checked) => toggleAllOnPage(checked)}
 									/>
@@ -286,7 +301,14 @@ export function IssueList({
 												memberById={memberById}
 												labelById={labelById}
 												onToggle={toggleOne}
-												onRequestDelete={setDeleteTarget}
+												onRequestArchive={(target) => {
+													archiveMutation.reset();
+													setArchiveTarget(target);
+												}}
+												onRequestDelete={(target) => {
+													deleteMutation.reset();
+													setDeleteTarget(target);
+												}}
 											/>
 										))}
 								</Fragment>
@@ -323,7 +345,16 @@ export function IssueList({
 									colSpan={columnCount}
 									className="text-center text-destructive"
 								>
-									{apiErrorMessage(t, issues.error)}
+									<div className="flex flex-col items-center gap-2 py-4">
+										<span>{apiErrorMessage(t, issues.error)}</span>
+										<Button
+											variant="outline"
+											size="sm"
+											onClick={() => void issues.refetch()}
+										>
+											{t("common.retry")}
+										</Button>
+									</div>
 								</TableCell>
 							</TableRow>
 						)}
@@ -383,10 +414,34 @@ export function IssueList({
 				)}
 			</footer>
 
+			<IssueArchiveDialog
+				open={archiveTarget !== null}
+				onOpenChange={(open) => {
+					if (!open) {
+						archiveMutation.reset();
+						setArchiveTarget(null);
+					}
+				}}
+				issueKey={
+					archiveTarget
+						? `${projectKey}-${archiveTarget.number}`
+						: `${projectKey}-`
+				}
+				pending={archiveMutation.isPending}
+				onConfirm={() => {
+					if (!archiveTarget) return;
+					archiveMutation.mutate(true, {
+						onSuccess: () => toast.success(t("toast.issueArchived")),
+						onError: (error) => toastApiError(t, error),
+						onSettled: () => setArchiveTarget(null),
+					});
+				}}
+			/>
 			<IssueDeleteDialog
 				open={deleteTarget !== null}
 				onOpenChange={(open) => {
 					if (!open) {
+						deleteMutation.reset();
 						setDeleteTarget(null);
 					}
 				}}
@@ -396,11 +451,14 @@ export function IssueList({
 						: `${projectKey}-`
 				}
 				pending={deleteMutation.isPending}
+				error={deleteTarget ? deleteMutation.error : null}
 				onConfirm={() => {
 					deleteMutation.mutate(undefined, {
-						onSuccess: () => toast.success(t("toast.issueDeleted")),
+						onSuccess: () => {
+							toast.success(t("toast.issueDeleted"));
+							setDeleteTarget(null);
+						},
 						onError: (error) => toastApiError(t, error),
-						onSettled: () => setDeleteTarget(null),
 					});
 				}}
 			/>

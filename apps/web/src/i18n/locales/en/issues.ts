@@ -46,6 +46,7 @@ const issues = {
 		},
 	},
 	newIssue: "New issue",
+	newIssueInStatus: "New issue in {{status}}",
 	createTitle: "New issue",
 	createDescription: "Describe the problem or idea as clearly as you can.",
 	number: "Number",
@@ -182,6 +183,7 @@ const issues = {
 	archivedNotice:
 		"This issue is archived: it is hidden from lists, search and progress.",
 	archivedDragDisabled: "Restore this issue before moving it on the board.",
+	dragHandle: "Drag “{{title}}” to move",
 	showArchived: "Show archived",
 	myIssuesTitle: "My Issues",
 	myIssuesEmpty: "Nothing is assigned to you. Enjoy!",

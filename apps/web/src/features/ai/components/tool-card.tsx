@@ -27,6 +27,7 @@ import {
 	aiToolTitleKey,
 } from "@/features/ai/data";
 import type { TranslationKey } from "@/lib/errors";
+import { safeExternalUrl } from "@/lib/safe-url";
 
 export type AiToolPart = ToolUIPart | DynamicToolUIPart;
 
@@ -184,18 +185,30 @@ export function ToolCard({ part }: { part: AiToolPart }) {
 								</span>
 								{output.links.map((link) => {
 									const labelKey = aiLinkLabelKey(link.labelKey);
+									const label = labelKey ? t(labelKey) : t("ai.tools.details");
+									const href = safeExternalUrl(link.url);
+									if (!href) {
+										return (
+											<span
+												key={`${link.labelKey}-${link.url}`}
+												className="text-muted-foreground text-xs"
+											>
+												{label}
+											</span>
+										);
+									}
 									return (
 										<a
 											key={`${link.labelKey}-${link.url}`}
-											href={link.url}
+											href={href}
 											target="_blank"
-											rel="noreferrer"
+											rel="noopener noreferrer"
 											className={buttonVariants({
 												variant: "outline",
 												size: "xs",
 											})}
 										>
-											{labelKey ? t(labelKey) : t("ai.tools.details")}
+											{label}
 										</a>
 									);
 								})}

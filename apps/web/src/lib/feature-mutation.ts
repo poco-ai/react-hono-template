@@ -29,7 +29,10 @@ export function useInvalidatingMutation<TData, TVariables = void>({
 		...callbacks,
 		mutationFn,
 		onSuccess: (...args) => {
-			void invalidate?.(queryClient, args[1], args[0]);
+			const invalidation = invalidate?.(queryClient, args[1], args[0]);
+			if (invalidation instanceof Promise) {
+				return invalidation.then(() => callbacks?.onSuccess?.(...args));
+			}
 			return callbacks?.onSuccess?.(...args);
 		},
 	});

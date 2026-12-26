@@ -44,9 +44,9 @@ function SettingsLayout() {
 				))}
 				{/* The docs page lives outside the settings layout, so a plain anchor opens it in a new tab. */}
 				<a
-					href="/api-docs"
+					href={`${import.meta.env.BASE_URL}api-docs`}
 					target="_blank"
-					rel="noreferrer"
+					rel="noopener noreferrer"
 					className="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm whitespace-nowrap"
 				>
 					{t("apiDocs.title")}

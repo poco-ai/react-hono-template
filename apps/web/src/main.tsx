@@ -8,6 +8,10 @@ import "@workspace/ui/globals.css";
 // Installs the zod error map before any form schema runs; must load with i18n.
 import "@/lib/zod-i18n";
 import { ThemeProvider } from "@/components/theme-provider.tsx";
+import { loadAppSession } from "@/features/auth/data";
+import { sessionKey } from "@/features/keys";
+import { setUnauthorizedHandler } from "@/lib/api";
+import { resolveSafeRedirect } from "@/lib/auth/safe-redirect";
 import { isAbortError, isClientError } from "@/lib/errors";
 import { HOTKEY_DEFAULTS } from "@/lib/hotkeys";
 import { createAppRouter } from "./router.tsx";
@@ -22,6 +26,26 @@ const queryClient = new QueryClient({
 	},
 });
 const router = createAppRouter(queryClient);
+
+setUnauthorizedHandler(async () => {
+	const isProtected = router.state.matches.some(
+		(match) => match.routeId === "/_auth",
+	);
+	if (!isProtected) return;
+	const redirect = resolveSafeRedirect(router.state.location.href);
+	await queryClient.invalidateQueries({
+		queryKey: sessionKey(),
+		exact: true,
+	});
+	const session = await loadAppSession(queryClient).catch(() => null);
+	if (session) return;
+	await router.navigate({
+		to: "/login",
+		search: { redirect },
+		replace: true,
+	});
+});
+
 const rootElement = document.getElementById("root");
 
 if (rootElement) {

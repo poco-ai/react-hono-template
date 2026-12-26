@@ -4,35 +4,18 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@workspace/ui/components/button";
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useTheme } from "@/components/theme-provider";
 import { orgsQuery } from "@/features/organizations/data";
 import { webApiDocsAction } from "@/features/registry";
 import { useDocumentTitle } from "@/lib/use-document-title";
-
-function useDarkMode() {
-	const [dark, setDark] = useState(
-		() =>
-			typeof document !== "undefined" &&
-			document.documentElement.classList.contains("dark"),
-	);
-	useEffect(() => {
-		const root = document.documentElement;
-		const observer = new MutationObserver(() => {
-			setDark(root.classList.contains("dark"));
-		});
-		observer.observe(root, { attributes: true, attributeFilter: ["class"] });
-		setDark(root.classList.contains("dark"));
-		return () => observer.disconnect();
-	}, []);
-	return dark;
-}
 
 export function ApiDocsPage() {
 	const { t } = useTranslation();
 	const ApiDocsAction = webApiDocsAction();
 	useDocumentTitle(t("apiDocs.title"));
-	const dark = useDarkMode();
+	const { resolvedTheme } = useTheme();
+	const dark = resolvedTheme === "dark";
 	const orgs = useQuery(orgsQuery());
 	const firstOrgId = orgs.data?.[0]?.id;
 

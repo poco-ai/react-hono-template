@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { PublicAuthScreen } from "@/components/public-auth-screen";
 import { sessionOptions } from "@/features/auth/data";
 import { submitOAuthConsent } from "@/features/oauth-provider/data";
+import { safeHttpUrl } from "@/lib/safe-url";
 
 export function ConsentPage() {
 	const { t } = useTranslation();
@@ -47,7 +48,13 @@ export function ConsentPage() {
 		setError(null);
 		try {
 			const result = await submitOAuthConsent({ accept, oauthQuery });
-			window.location.assign(result.url);
+			const redirectUrl = safeHttpUrl(result.url);
+			if (!redirectUrl) {
+				setError(t("oauthProvider.consent.failed"));
+				setPending(null);
+				return;
+			}
+			window.location.assign(redirectUrl);
 		} catch (cause) {
 			setError(
 				cause instanceof Error

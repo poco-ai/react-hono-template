@@ -95,6 +95,8 @@ const ai: typeof en.ai = {
 		disabledDescription: "请联系组织所有者或管理员，在组织设置中启用 AI。",
 		notConfigured: "尚未配置 AI 提供方。",
 		notConfiguredDescription: "需要部署管理员先配置 AI 提供方，才能使用对话。",
+		unavailable: "AI 助手暂时不可用。",
+		unavailableDescription: "暂时无法确认 AI 可用状态，请稍后重试。",
 		quota: "本月的 AI Token 配额已用完。",
 		quotaDescription: "升级方案，或等待下月配额重置。",
 		rateLimited: "AI 请求过于频繁，请等待一分钟后重试。",

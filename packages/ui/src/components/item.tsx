@@ -3,20 +3,24 @@ import { useRender } from "@base-ui/react/use-render";
 import { Separator } from "@workspace/ui/components/separator";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import type * as React from "react";
+import * as React from "react";
+
+const ItemGroupContext = React.createContext(false);
 
 function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
 	return (
-		// biome-ignore lint/a11y/useSemanticElements: shadcn generated component
-		<div
-			role="list"
-			data-slot="item-group"
-			className={cn(
-				"group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2",
-				className,
-			)}
-			{...props}
-		/>
+		<ItemGroupContext.Provider value={true}>
+			{/* biome-ignore lint/a11y/useSemanticElements: shadcn generated component */}
+			<div
+				role="list"
+				data-slot="item-group"
+				className={cn(
+					"group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2",
+					className,
+				)}
+				{...props}
+			/>
+		</ItemGroupContext.Provider>
 	);
 }
 
@@ -63,10 +67,12 @@ function Item({
 	render,
 	...props
 }: useRender.ComponentProps<"div"> & VariantProps<typeof itemVariants>) {
+	const inGroup = React.useContext(ItemGroupContext);
 	return useRender({
 		defaultTagName: "div",
 		props: mergeProps<"div">(
 			{
+				role: inGroup ? "listitem" : undefined,
 				className: cn(itemVariants({ variant, size, className })),
 			},
 			props,

@@ -21,6 +21,7 @@ export function orgsQuery() {
 				frozen: Boolean((org as { frozen?: boolean }).frozen),
 			}));
 		},
+		staleTime: 60_000,
 	});
 }
 
@@ -30,5 +31,5 @@ export function orgsQuery() {
  */
 export function useRefreshOrganizations() {
 	const queryClient = useQueryClient();
-	return () => queryClient.fetchQuery(orgsQuery());
+	return () => queryClient.fetchQuery({ ...orgsQuery(), staleTime: 0 });
 }

@@ -238,7 +238,7 @@ export function ImportExportMenu({
 			</DropdownMenu>
 
 			<Dialog open={dialogOpen} onOpenChange={handleOpenChange}>
-				<DialogContent className="sm:max-w-2xl">
+				<DialogContent className="sm:max-w-2xl" closeLabel={t("common.close")}>
 					<DialogHeader>
 						<DialogTitle>{t("issues.csv.importTitle")}</DialogTitle>
 						<DialogDescription>

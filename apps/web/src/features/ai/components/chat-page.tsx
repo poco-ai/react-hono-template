@@ -95,7 +95,8 @@ export function AiChatPage({ conversationId }: { conversationId?: string }) {
 	const unavailable =
 		availability === "deployment-disabled" ||
 		availability === "disabled" ||
-		availability === "unconfigured";
+		availability === "unconfigured" ||
+		availability === "unavailable";
 	const providerLabel =
 		usage.data?.provider.modelId ?? usage.data?.provider.kind ?? null;
 	const contextLabel = conversationContext

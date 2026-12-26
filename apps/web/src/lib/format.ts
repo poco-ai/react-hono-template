@@ -24,7 +24,11 @@ export function formatUtcDate(value: string | null | undefined): string {
 }
 
 export function formatDateTime(value: string | null | undefined): string {
-	return value ? new Date(value).toLocaleString(i18n.language) : "";
+	if (!value) {
+		return "";
+	}
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(i18n.language);
 }
 
 export function formatDueDate(value: string | null | undefined): string {
@@ -94,6 +98,9 @@ export function formatRelativeTime(
 	}
 	const time =
 		value instanceof Date ? value.getTime() : new Date(value).getTime();
+	if (Number.isNaN(time)) {
+		return "";
+	}
 	const diff = time - Date.now();
 	const formatter = relativeTimeFormat(i18n.language);
 	const minutes = Math.round(diff / 60000);

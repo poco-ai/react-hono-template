@@ -134,7 +134,7 @@ function SidebarProvider({
 
 			// This sets the cookie to keep the sidebar state.
 			// biome-ignore lint/suspicious/noDocumentCookie: shadcn generated component
-			document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+			document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; SameSite=Lax`;
 		},
 		[setOpenProp, open],
 	);
@@ -148,12 +148,26 @@ function SidebarProvider({
 	React.useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
 			if (
-				event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-				(event.metaKey || event.ctrlKey)
+				event.key.toLowerCase() !== SIDEBAR_KEYBOARD_SHORTCUT ||
+				(!event.metaKey && !event.ctrlKey)
 			) {
-				event.preventDefault();
-				toggleSidebar();
+				return;
 			}
+			const target = event.target as HTMLElement | null;
+			if (
+				target &&
+				(target.isContentEditable ||
+					target.tagName === "INPUT" ||
+					target.tagName === "TEXTAREA" ||
+					target.tagName === "SELECT")
+			) {
+				return;
+			}
+			if (document.querySelector("[role='dialog'], [role='alertdialog']")) {
+				return;
+			}
+			event.preventDefault();
+			toggleSidebar();
 		};
 
 		window.addEventListener("keydown", handleKeyDown);
@@ -173,6 +187,7 @@ function SidebarProvider({
 	const [width, setWidthState] = React.useState(() =>
 		clampWidth(readStoredSidebarWidth(defaultWidth)),
 	);
+	const initialWidthRef = React.useRef(width);
 	const [resizing, setResizing] = React.useState(false);
 
 	const setWidth = React.useCallback(
@@ -194,8 +209,10 @@ function SidebarProvider({
 		[clampWidth],
 	);
 
-	// Persist after the drag settles instead of writing on every pointer move.
+	// Persist after the drag settles instead of writing on every pointer move,
+	// and skip writing the untouched initial width on mount.
 	React.useEffect(() => {
+		if (width === initialWidthRef.current) return;
 		const timeout = window.setTimeout(() => persistWidth(width), 250);
 		return () => window.clearTimeout(timeout);
 	}, [persistWidth, width]);

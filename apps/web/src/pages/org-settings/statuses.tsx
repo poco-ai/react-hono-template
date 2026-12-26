@@ -4,6 +4,7 @@ import {
 	createStatusSchema,
 	STATUS_CATEGORIES,
 	STATUS_CATEGORY_COLORS,
+	STATUS_NAME_MAX_LENGTH,
 	type StatusCategory,
 } from "@workspace/shared";
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
@@ -191,8 +192,15 @@ export function StatusesSettingsPage({ orgId }: { orgId: string }) {
 			{statuses.isError && (
 				<Alert variant="destructive" className="my-8">
 					<CircleAlert />
-					<AlertDescription>
-						{apiErrorMessage(t, statuses.error)}
+					<AlertDescription className="flex flex-col items-start gap-2">
+						<span>{apiErrorMessage(t, statuses.error)}</span>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => void statuses.refetch()}
+						>
+							{t("common.retry")}
+						</Button>
 					</AlertDescription>
 				</Alert>
 			)}
@@ -435,7 +443,7 @@ function StatusDialog({
 									value={field.state.value}
 									placeholder={t("statuses.namePlaceholder")}
 									onChange={(event) => field.handleChange(event.target.value)}
-									maxLength={30}
+									maxLength={STATUS_NAME_MAX_LENGTH}
 									aria-invalid={fieldErrors.name ? true : undefined}
 									aria-describedby={
 										fieldErrors.name ? "status-name-error" : undefined
@@ -450,7 +458,9 @@ function StatusDialog({
 					<form.Field name="category">
 						{(field) => (
 							<Field>
-								<FieldLabel>{t("statuses.category")}</FieldLabel>
+								<FieldLabel htmlFor="status-category">
+									{t("statuses.category")}
+								</FieldLabel>
 								<Select
 									value={field.state.value}
 									onValueChange={(value) => {
@@ -466,7 +476,7 @@ function StatusDialog({
 										}
 									}}
 								>
-									<SelectTrigger className="w-full">
+									<SelectTrigger id="status-category" className="w-full">
 										<SelectValue>
 											{t(`statuses.categories.${field.state.value}`)}
 										</SelectValue>
@@ -540,12 +550,14 @@ function DeleteStatusDialog({
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<Field>
-					<FieldLabel>{t("statuses.migrateTo")}</FieldLabel>
+					<FieldLabel htmlFor="status-migrate-to">
+						{t("statuses.migrateTo")}
+					</FieldLabel>
 					<Select
 						value={migrateTo || null}
 						onValueChange={(value) => value && setMigrateTo(value)}
 					>
-						<SelectTrigger className="w-full">
+						<SelectTrigger id="status-migrate-to" className="w-full">
 							<SelectValue placeholder={t("statuses.migratePlaceholder")}>
 								{targets.find((target) => target.id === migrateTo)?.name}
 							</SelectValue>

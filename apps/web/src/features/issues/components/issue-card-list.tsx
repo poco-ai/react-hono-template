@@ -13,7 +13,7 @@ import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { cn } from "@workspace/ui/lib/utils";
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/empty-state";
 import { TablePagination } from "@/components/table-pagination";
@@ -77,8 +77,14 @@ export function IssueCardList({
 	const items = result?.items ?? [];
 	const listEmpty = !issues.isPending && result?.items.length === 0;
 	const totalPages = result ? pageCount(result) : 1;
-	const memberById = new Map(members.map((member) => [member.userId, member]));
-	const labelById = new Map(labels.map((label) => [label.id, label]));
+	const memberById = useMemo(
+		() => new Map(members.map((member) => [member.userId, member])),
+		[members],
+	);
+	const labelById = useMemo(
+		() => new Map(labels.map((label) => [label.id, label])),
+		[labels],
+	);
 	const prefixOf = identifierPrefixOf ?? (() => projectKey);
 	// Skip the KEY- separator while the project query is still loading (empty
 	// prefix) so identifiers never flash as "-42".

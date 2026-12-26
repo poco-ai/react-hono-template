@@ -5,6 +5,7 @@ import { Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MarkdownContent } from "@/components/markdown";
+import { useUnsavedChangesGuard } from "@/lib/use-unsaved-changes-guard";
 
 export function IssueDescription({
 	description,
@@ -19,6 +20,8 @@ export function IssueDescription({
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState("");
 	const [pending, setPending] = useState(false);
+	const dirty = editing && draft !== (description ?? "");
+	useUnsavedChangesGuard(dirty);
 
 	useEffect(() => {
 		if (editing) {
@@ -43,6 +46,7 @@ export function IssueDescription({
 			<div className="flex flex-col gap-2">
 				<Textarea
 					value={draft}
+					aria-label={t("common.description")}
 					placeholder={t("issues.descriptionPlaceholder")}
 					onChange={(e) => setDraft(e.target.value)}
 					rows={8}

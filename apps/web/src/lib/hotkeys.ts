@@ -87,6 +87,6 @@ export const HOTKEY_DEFAULTS = {
 export function isHotkeyBlocked(): boolean {
 	return (
 		typeof document !== "undefined" &&
-		document.querySelector("[role='dialog']") !== null
+		document.querySelector("[role='dialog'], [role='alertdialog']") !== null
 	);
 }

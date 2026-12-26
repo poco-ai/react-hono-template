@@ -70,7 +70,9 @@ export function useAuthErrorToasts() {
 			if (getAuthErrorCode(error) === "EMAIL_NOT_VERIFIED") return;
 			const message = getAuthErrorMessage(error, localization);
 			if (message) {
-				console.error("[Better Auth UI]", error);
+				if (import.meta.env.DEV) {
+					console.error("[Better Auth UI]", error);
+				}
 				toast.error(message);
 			}
 		};
@@ -128,7 +130,9 @@ export function useAuthErrorToasts() {
 				mutation.options.mutationKey,
 			);
 			if (message) {
-				console.error("[Better Auth UI]", error);
+				if (import.meta.env.DEV) {
+					console.error("[Better Auth UI]", error);
+				}
 				toast.error(
 					localizedAuthToast(t, error, message, mutation.options.mutationKey),
 				);

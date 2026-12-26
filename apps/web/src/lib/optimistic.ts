@@ -69,9 +69,14 @@ export function rollbackOptimisticPatches(
 ) {
 	for (const { queryKey, previous, applied } of snapshots ?? []) {
 		if (
-			previous !== undefined &&
-			Object.is(client.getQueryData(queryKey), applied)
+			Object.is(previous, applied) ||
+			!Object.is(client.getQueryData(queryKey), applied)
 		) {
+			continue;
+		}
+		if (previous === undefined) {
+			client.removeQueries({ queryKey, exact: true });
+		} else {
 			client.setQueryData(queryKey, previous);
 		}
 	}

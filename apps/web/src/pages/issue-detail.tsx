@@ -24,7 +24,7 @@ import {
 	CornerUpLeft,
 	Pencil,
 } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { MutationError } from "@/components/mutation-error";
@@ -58,7 +58,7 @@ import {
 import { useRecordRecentIssue } from "@/features/search/data";
 import { statusesQuery } from "@/features/statuses/data";
 import type { IssueCycleOption } from "@/features/web-types";
-import { isNotFoundError, toastApiError } from "@/lib/errors";
+import { apiErrorMessage, isNotFoundError, toastApiError } from "@/lib/errors";
 import { formatDateTime, formatRelativeTime } from "@/lib/format";
 import { useDocumentTitle } from "@/lib/use-document-title";
 
@@ -106,12 +106,15 @@ export function IssueDetailPage({
 	);
 
 	const [title, setTitle] = useState("");
+	const titleFocusedRef = useRef(false);
 	const [deleteOpen, setDeleteOpen] = useState(false);
 	const [archiveOpen, setArchiveOpen] = useState(false);
 	const [propertiesOpen, setPropertiesOpen] = useState(false);
 
 	useEffect(() => {
-		setTitle(issue.data?.title ?? "");
+		if (!titleFocusedRef.current) {
+			setTitle(issue.data?.title ?? "");
+		}
 	}, [issue.data?.title]);
 
 	const updateMutation = useUpdateIssue(orgId, projectId, issueNumber);
@@ -197,8 +200,15 @@ export function IssueDetailPage({
 			<div className="px-4 py-8 lg:px-6">
 				<Alert variant="destructive">
 					<CircleAlert />
-					<AlertDescription>
-						{issue.error?.message ?? t("common.failedToLoad")}
+					<AlertDescription className="flex flex-col items-start gap-2">
+						<span>{apiErrorMessage(t, issue.error)}</span>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => void issue.refetch()}
+						>
+							{t("common.retry")}
+						</Button>
 					</AlertDescription>
 				</Alert>
 			</div>
@@ -223,58 +233,60 @@ export function IssueDetailPage({
 	return (
 		<div className="flex flex-col gap-8 px-4 py-8 lg:flex-row lg:px-6">
 			<div className="min-w-0 flex-1">
-				<Breadcrumb className="mb-4">
-					<BreadcrumbList>
-						<BreadcrumbItem className="min-w-0">
-							<BreadcrumbLink
-								render={
-									<Link
-										to="/orgs/$orgId/projects/$projectId"
-										params={{ orgId, projectId }}
-										search={{ page: 1, sort: "updated" }}
-										className="inline-flex min-w-0 items-center gap-1"
-									/>
-								}
-							>
-								<ArrowLeft className="size-4 shrink-0" />
-								<span className="truncate">
-									{project.data?.name ?? projectId}
-								</span>
-							</BreadcrumbLink>
-						</BreadcrumbItem>
-						<BreadcrumbSeparator />
-						<BreadcrumbItem>
-							<BreadcrumbPage className="shrink-0 font-mono text-xs">
-								{project.data?.key}-{data.number}
-							</BreadcrumbPage>
-						</BreadcrumbItem>
-						<BreadcrumbItem className="ml-auto">
-							{webIssueHeaderActions().map(({ id, component: Action }) => (
-								<Action key={id} {...issueDetailContext} />
-							))}
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								className="size-7 max-md:size-9"
-								disabled={data.prevNumber === null}
-								aria-label={t("issues.prevIssue")}
-								onClick={() => navigateToIssue(data.prevNumber)}
-							>
-								<ChevronLeft />
-							</Button>
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								className="size-7 max-md:size-9"
-								disabled={data.nextNumber === null}
-								aria-label={t("issues.nextIssue")}
-								onClick={() => navigateToIssue(data.nextNumber)}
-							>
-								<ChevronRight />
-							</Button>
-						</BreadcrumbItem>
-					</BreadcrumbList>
-				</Breadcrumb>
+				<div className="mb-4 flex items-center justify-between gap-2">
+					<Breadcrumb className="min-w-0">
+						<BreadcrumbList>
+							<BreadcrumbItem className="min-w-0">
+								<BreadcrumbLink
+									render={
+										<Link
+											to="/orgs/$orgId/projects/$projectId"
+											params={{ orgId, projectId }}
+											search={{ page: 1, sort: "updated" }}
+											className="inline-flex min-w-0 items-center gap-1"
+										/>
+									}
+								>
+									<ArrowLeft className="size-4 shrink-0" />
+									<span className="truncate">
+										{project.data?.name ?? projectId}
+									</span>
+								</BreadcrumbLink>
+							</BreadcrumbItem>
+							<BreadcrumbSeparator />
+							<BreadcrumbItem>
+								<BreadcrumbPage className="shrink-0 font-mono text-xs">
+									{project.data?.key}-{data.number}
+								</BreadcrumbPage>
+							</BreadcrumbItem>
+						</BreadcrumbList>
+					</Breadcrumb>
+					<div className="flex shrink-0 items-center gap-1">
+						{webIssueHeaderActions().map(({ id, component: Action }) => (
+							<Action key={id} {...issueDetailContext} />
+						))}
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							className="size-7 max-md:size-9"
+							disabled={data.prevNumber === null}
+							aria-label={t("issues.prevIssue")}
+							onClick={() => navigateToIssue(data.prevNumber)}
+						>
+							<ChevronLeft />
+						</Button>
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							className="size-7 max-md:size-9"
+							disabled={data.nextNumber === null}
+							aria-label={t("issues.nextIssue")}
+							onClick={() => navigateToIssue(data.nextNumber)}
+						>
+							<ChevronRight />
+						</Button>
+					</div>
+				</div>
 				{data.archivedAt ? (
 					<Alert className="mb-4">
 						<Archive />
@@ -317,7 +329,13 @@ export function IssueDetailPage({
 					<Input
 						value={title}
 						onChange={(e) => setTitle(e.target.value)}
-						onBlur={commitTitle}
+						onFocus={() => {
+							titleFocusedRef.current = true;
+						}}
+						onBlur={() => {
+							titleFocusedRef.current = false;
+							commitTitle();
+						}}
 						readOnly={frozen}
 						aria-disabled={frozen}
 						aria-label={t("issues.titleLabel")}
@@ -405,6 +423,12 @@ export function IssueDetailPage({
 							}
 						}}
 					/>
+					{updateMutation.isError && (
+						<MutationError
+							error={updateMutation.error}
+							className="mt-3 lg:hidden"
+						/>
+					)}
 				</div>
 
 				<Separator className="my-8" />
@@ -467,6 +491,7 @@ export function IssueDetailPage({
 					onOpenChange={setDeleteOpen}
 					issueKey={`${project.data?.key ?? ""}-${data.number}`}
 					pending={deleteMutation.isPending}
+					error={deleteOpen ? deleteMutation.error : null}
 					onConfirm={remove}
 				/>
 				{deleteMutation.isError && (

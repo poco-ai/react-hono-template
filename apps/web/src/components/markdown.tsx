@@ -107,7 +107,7 @@ const components: Components = {
 			<a
 				href={href}
 				target="_blank"
-				rel="noreferrer"
+				rel="noopener noreferrer"
 				className="text-primary hover:underline"
 			>
 				{children}

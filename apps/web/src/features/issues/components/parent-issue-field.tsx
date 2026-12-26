@@ -135,7 +135,7 @@ export function ParentIssueField({
 					}
 				}}
 			>
-				<DialogContent className="sm:max-w-lg">
+				<DialogContent className="sm:max-w-lg" closeLabel={t("common.close")}>
 					<DialogHeader>
 						<DialogTitle>{t("issues.parentSetTitle")}</DialogTitle>
 						<DialogDescription>

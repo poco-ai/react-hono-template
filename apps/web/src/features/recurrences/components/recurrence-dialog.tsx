@@ -75,7 +75,7 @@ export function RecurrenceDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
+			<DialogContent closeLabel={t("common.close")}>
 				<DialogHeader>
 					<DialogTitle>{t("recurrences.makeRecurring")}</DialogTitle>
 					<DialogDescription>

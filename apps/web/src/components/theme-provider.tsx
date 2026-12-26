@@ -1,9 +1,14 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import * as React from "react";
 import { APP_HOTKEYS, isHotkeyBlocked } from "@/lib/hotkeys";
+import {
+	isLocalStorageArea,
+	safeLocalStorageGet,
+	safeLocalStorageSet,
+} from "@/lib/safe-storage";
 
 export type Theme = "dark" | "light" | "system";
-type ResolvedTheme = "dark" | "light";
+export type ResolvedTheme = "dark" | "light";
 
 type ThemeProviderProps = {
 	children: React.ReactNode;
@@ -14,6 +19,7 @@ type ThemeProviderProps = {
 
 type ThemeProviderState = {
 	theme: Theme;
+	resolvedTheme: ResolvedTheme;
 	setTheme: (theme: Theme) => void;
 };
 
@@ -67,33 +73,36 @@ export function ThemeProvider({
 	...props
 }: ThemeProviderProps) {
 	const [theme, setThemeState] = React.useState<Theme>(() => {
-		const storedTheme = localStorage.getItem(storageKey);
+		const storedTheme = safeLocalStorageGet(storageKey);
 		if (isTheme(storedTheme)) {
 			return storedTheme;
 		}
 
 		return defaultTheme;
 	});
+	const [systemTheme, setSystemTheme] = React.useState<ResolvedTheme>(() =>
+		getSystemTheme(),
+	);
+
+	const resolvedTheme: ResolvedTheme = theme === "system" ? systemTheme : theme;
 
 	const setTheme = React.useCallback(
 		(nextTheme: Theme) => {
-			localStorage.setItem(storageKey, nextTheme);
+			safeLocalStorageSet(storageKey, nextTheme);
 			setThemeState(nextTheme);
 		},
 		[storageKey],
 	);
 
 	const applyTheme = React.useCallback(
-		(nextTheme: Theme) => {
+		(nextResolvedTheme: ResolvedTheme) => {
 			const root = document.documentElement;
-			const resolvedTheme =
-				nextTheme === "system" ? getSystemTheme() : nextTheme;
 			const restoreTransitions = disableTransitionOnChange
 				? disableTransitionsTemporarily()
 				: null;
 
 			root.classList.remove("light", "dark");
-			root.classList.add(resolvedTheme);
+			root.classList.add(nextResolvedTheme);
 
 			if (restoreTransitions) {
 				restoreTransitions();
@@ -103,23 +112,26 @@ export function ThemeProvider({
 	);
 
 	React.useEffect(() => {
-		applyTheme(theme);
+		applyTheme(resolvedTheme);
+	}, [resolvedTheme, applyTheme]);
 
+	React.useEffect(() => {
 		if (theme !== "system") {
 			return undefined;
 		}
 
 		const mediaQuery = window.matchMedia(COLOR_SCHEME_QUERY);
 		const handleChange = () => {
-			applyTheme("system");
+			setSystemTheme(getSystemTheme());
 		};
 
+		setSystemTheme(getSystemTheme());
 		mediaQuery.addEventListener("change", handleChange);
 
 		return () => {
 			mediaQuery.removeEventListener("change", handleChange);
 		};
-	}, [theme, applyTheme]);
+	}, [theme]);
 
 	const toggleTheme = React.useCallback(() => {
 		setThemeState((currentTheme) => {
@@ -132,7 +144,7 @@ export function ThemeProvider({
 							? "light"
 							: "dark";
 
-			localStorage.setItem(storageKey, nextTheme);
+			safeLocalStorageSet(storageKey, nextTheme);
 			return nextTheme;
 		});
 	}, [storageKey]);
@@ -144,7 +156,7 @@ export function ThemeProvider({
 
 	React.useEffect(() => {
 		const handleStorageChange = (event: StorageEvent) => {
-			if (event.storageArea !== localStorage) {
+			if (!isLocalStorageArea(event.storageArea)) {
 				return;
 			}
 
@@ -170,9 +182,10 @@ export function ThemeProvider({
 	const value = React.useMemo(
 		() => ({
 			theme,
+			resolvedTheme,
 			setTheme,
 		}),
-		[theme, setTheme],
+		[theme, resolvedTheme, setTheme],
 	);
 
 	return (

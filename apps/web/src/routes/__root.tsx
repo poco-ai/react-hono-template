@@ -15,7 +15,12 @@ import {
 } from "@tanstack/react-router";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { Toaster } from "@workspace/ui/components/sonner";
-import { type ComponentPropsWithoutRef, type ReactNode, useMemo } from "react";
+import {
+	type ComponentPropsWithoutRef,
+	type ReactNode,
+	useEffect,
+	useMemo,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { NotFoundState } from "@/components/not-found-state";
@@ -78,7 +83,9 @@ function RootError({ error, reset }: ErrorComponentProps) {
 	const { t } = useTranslation();
 	const router = useRouter();
 
-	console.error(error);
+	useEffect(() => {
+		console.error(error);
+	}, [error]);
 
 	return (
 		<NotFoundState

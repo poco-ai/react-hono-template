@@ -80,10 +80,13 @@ export function AiMessageList({
 												return null;
 											}
 
+											const partKey = part.toolCallId
+												? `${message.id}-${part.toolCallId}`
+												: `${message.id}-${partIndex}`;
 											if (part.state === "approval-requested") {
 												return (
 													<ApprovalCard
-														key={`${message.id}-${partIndex}`}
+														key={partKey}
 														approvalId={part.approval.id}
 														toolName={getToolName(part)}
 														input={"input" in part ? part.input : undefined}
@@ -91,12 +94,7 @@ export function AiMessageList({
 												);
 											}
 
-											return (
-												<ToolCard
-													key={`${message.id}-${partIndex}`}
-													part={part}
-												/>
-											);
+											return <ToolCard key={partKey} part={part} />;
 										})}
 									</MessageContent>
 								</Message>

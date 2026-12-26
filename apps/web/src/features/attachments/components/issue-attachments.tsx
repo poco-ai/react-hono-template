@@ -37,6 +37,7 @@ import { useSession } from "@/features/auth/data";
 import { useOrgRole } from "@/features/organizations/use-org-role";
 import { webStorageLimits } from "@/features/registry";
 import { formatBytes, formatRelativeTime } from "@/lib/format";
+import { safeExternalUrl } from "@/lib/safe-url";
 
 const ALLOWED_CONTENT_TYPES = ATTACHMENT_CONTENT_TYPES;
 const ACCEPT = ".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.md,.markdown,.zip";
@@ -264,15 +265,12 @@ export function IssueAttachments({
 					{items.map((attachment) => {
 						const canDelete =
 							isAdmin || attachment.uploader?.id === session?.user.id;
+						const href = safeExternalUrl(attachment.url);
 						return (
 							<Item key={attachment.id} variant="outline" size="sm">
-								{isImage(attachment.contentType) && attachment.url ? (
+								{isImage(attachment.contentType) && href ? (
 									<ItemMedia variant="image">
-										<img
-											src={attachment.url}
-											alt={attachment.filename}
-											loading="lazy"
-										/>
+										<img src={href} alt={attachment.filename} loading="lazy" />
 									</ItemMedia>
 								) : (
 									<ItemMedia variant="icon">
@@ -281,14 +279,18 @@ export function IssueAttachments({
 								)}
 								<ItemContent>
 									<ItemTitle>
-										<a
-											href={attachment.url ?? undefined}
-											target="_blank"
-											rel="noreferrer"
-											className="truncate hover:underline"
-										>
-											{attachment.filename}
-										</a>
+										{href ? (
+											<a
+												href={href}
+												target="_blank"
+												rel="noopener noreferrer"
+												className="truncate hover:underline"
+											>
+												{attachment.filename}
+											</a>
+										) : (
+											<span className="truncate">{attachment.filename}</span>
+										)}
 									</ItemTitle>
 									<ItemDescription className="flex items-center gap-1 overflow-hidden text-xs">
 										{formatBytes(attachment.size)}
@@ -317,10 +319,15 @@ export function IssueAttachments({
 										<Button
 											variant="ghost"
 											size="icon-sm"
-											aria-label={t("common.delete")}
+											aria-label={t("attachments.deleteButton", {
+												filename: attachment.filename,
+											})}
 											className="text-destructive hover:text-destructive"
 											disabled={frozen}
-											onClick={() => setDeleting(attachment)}
+											onClick={() => {
+												deleteMutation.reset();
+												setDeleting(attachment);
+											}}
 										>
 											<Trash2 />
 										</Button>
@@ -334,22 +341,25 @@ export function IssueAttachments({
 
 			<ConfirmDialog
 				open={deleting !== null}
-				onOpenChange={(open) => !open && setDeleting(null)}
+				onOpenChange={(open) => {
+					if (!open) {
+						deleteMutation.reset();
+						setDeleting(null);
+					}
+				}}
 				title={t("attachments.deleteTitle")}
 				description={t("attachments.deleteDescription", {
 					filename: deleting?.filename ?? "",
 				})}
 				confirmLabel={t("common.delete")}
 				pending={deleteMutation.isPending}
+				error={deleting ? deleteMutation.error : null}
 				onConfirm={() => {
 					if (deleting) {
 						deleteMutation.mutate(deleting.id);
 					}
 				}}
 			/>
-			{deleteMutation.isError && (
-				<MutationError error={deleteMutation.error} className="mt-2" />
-			)}
 		</section>
 	);
 }

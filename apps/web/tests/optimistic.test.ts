@@ -23,7 +23,7 @@ test("a patch snapshots the previous value and rollback restores it", async () =
 	assert.deepEqual(client.getQueryData(key), { count: 1 });
 });
 
-test("rollback leaves a key that was not cached untouched", async () => {
+test("rollback removes a key that was not cached before the patch", async () => {
 	const client = new QueryClient();
 	const key = ["optimistic-empty"];
 
@@ -33,5 +33,5 @@ test("rollback leaves a key that was not cached untouched", async () => {
 	assert.deepEqual(client.getQueryData(key), [1]);
 
 	rollbackOptimisticPatches(client, snapshots);
-	assert.deepEqual(client.getQueryData(key), [1]);
+	assert.equal(client.getQueryData(key), undefined);
 });

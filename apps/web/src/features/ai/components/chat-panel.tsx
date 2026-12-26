@@ -64,7 +64,8 @@ export function AiChatPanel() {
 	const unavailable =
 		availability === "deployment-disabled" ||
 		availability === "disabled" ||
-		availability === "unconfigured";
+		availability === "unconfigured" ||
+		availability === "unavailable";
 
 	return (
 		<Sheet
@@ -135,12 +136,14 @@ export function AiChatPanel() {
 						<AiMessageList messages={messages} streaming={streaming} />
 					)}
 
-					<AiComposer
-						onPrompt={sendPrompt}
-						compact
-						contextLabel={ambientContextLabel}
-						disabled={conversationLoading}
-					/>
+					{!unavailable ? (
+						<AiComposer
+							onPrompt={sendPrompt}
+							compact
+							contextLabel={ambientContextLabel}
+							disabled={conversationLoading}
+						/>
+					) : null}
 				</div>
 			</SheetContent>
 		</Sheet>

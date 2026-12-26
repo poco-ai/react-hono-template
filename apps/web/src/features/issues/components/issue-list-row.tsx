@@ -28,7 +28,7 @@ import {
 	MoreHorizontal,
 	Trash2,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/user-avatar";
@@ -42,6 +42,7 @@ import {
 	fromDateInputValue,
 	toDateInputValue,
 } from "@/lib/format";
+import { useCopyToClipboard } from "@/lib/use-copy-to-clipboard";
 import type { IssueFilters } from "../data";
 import {
 	issueArchiveAction,
@@ -53,7 +54,6 @@ import {
 	type IssueListDensity,
 	LIST_DENSITY_ROW_CLASS,
 } from "../list-preferences";
-import { IssueArchiveDialog } from "./issue-archive-dialog";
 import { IssueDueDateField } from "./issue-due-date-field";
 import { PriorityBadge } from "./priority-badge";
 import { StatusBadge } from "./status-badge";
@@ -96,6 +96,7 @@ export function IssueListRow({
 	memberById,
 	labelById,
 	onToggle,
+	onRequestArchive,
 	onRequestDelete,
 }: {
 	orgId: string;
@@ -112,13 +113,16 @@ export function IssueListRow({
 	memberById: Map<string, OrgMember>;
 	labelById: Map<string, LabelDto>;
 	onToggle: (id: string, checked: boolean) => void;
+	onRequestArchive: (issue: IssueDetailDto) => void;
 	onRequestDelete: (issue: IssueDetailDto) => void;
 }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const update = useIssueFieldUpdate(orgId, projectId, filters);
 	const archiveMutation = useSetIssueArchived(orgId, projectId, issue.number);
-	const [archiveOpen, setArchiveOpen] = useState(false);
+	const { copy } = useCopyToClipboard({
+		onError: () => toast.error(t("common.copyFailed")),
+	});
 	const archiveAction = issueArchiveAction(issue);
 	// Skip the KEY- separator while the project query is still loading (empty
 	// prefix) so identifiers never flash as "-42".
@@ -146,27 +150,18 @@ export function IssueListRow({
 
 	const copyLink = () => {
 		const url = `${window.location.origin}/orgs/${orgId}/projects/${projectId}/${issue.number}`;
-		navigator.clipboard
-			?.writeText(url)
-			.then(() => toast.success(t("common.copied")))
-			.catch(() => toast.error(t("common.copyFailed")));
+		void copy(url).then((ok) => {
+			if (ok) toast.success(t("common.copied"));
+		});
 	};
 
-	const setArchived = (archived: boolean) => {
+	const restore = () => {
 		if (frozen) {
 			return;
 		}
-		archiveMutation.mutate(archived, {
-			onSuccess: () => {
-				toast.success(
-					t(archived ? "toast.issueArchived" : "toast.issueRestored"),
-				);
-				setArchiveOpen(false);
-			},
-			onError: (error) => {
-				toastApiError(t, error);
-				setArchiveOpen(false);
-			},
+		archiveMutation.mutate(false, {
+			onSuccess: () => toast.success(t("toast.issueRestored")),
+			onError: (error) => toastApiError(t, error),
 		});
 	};
 
@@ -345,159 +340,150 @@ export function IssueListRow({
 	};
 
 	return (
-		<>
-			<TableRow
-				className={cn(
-					"group cursor-pointer hover:bg-accent/40",
-					selected && "bg-accent/40",
-					LIST_DENSITY_ROW_CLASS[density],
-				)}
-				onClick={() =>
-					navigate({
-						to: "/orgs/$orgId/projects/$projectId/$issueNumber",
-						params,
-					})
-				}
+		<TableRow
+			className={cn(
+				"group cursor-pointer hover:bg-accent/40",
+				selected && "bg-accent/40",
+				LIST_DENSITY_ROW_CLASS[density],
+			)}
+			onClick={() =>
+				navigate({
+					to: "/orgs/$orgId/projects/$projectId/$issueNumber",
+					params,
+				})
+			}
+		>
+			<TableCell
+				className="hidden md:table-cell"
+				onClick={(event) => event.stopPropagation()}
 			>
-				<TableCell
-					className="hidden md:table-cell"
-					onClick={(event) => event.stopPropagation()}
-				>
-					<Checkbox
-						aria-label={issue.title}
-						checked={selected}
-						disabled={frozen}
-						onCheckedChange={(checked) => onToggle(issue.id, checked)}
-					/>
-				</TableCell>
-				<TableCell className="text-muted-foreground font-mono text-xs">
-					{issueKey}
-				</TableCell>
-				<TableCell>
-					<span className="inline-flex min-w-0 items-center gap-2">
-						<Link
-							to="/orgs/$orgId/projects/$projectId/$issueNumber"
-							params={params}
-							className="truncate hover:underline"
-						>
-							{issue.title}
-						</Link>
-						{issue.archivedAt ? (
-							<Badge variant="secondary" className="shrink-0 rounded-md">
-								{t("issues.archivedBadge")}
-							</Badge>
-						) : null}
-					</span>
-				</TableCell>
-				{columns.map((column) => (
-					<TableCell
-						key={column}
-						className={ISSUE_COLUMN_CLASS[column]}
-						// Inline editors live inside the row link: keep row-clicks from
-						// navigating while a cell control handles the interaction.
-						onClick={(event) => event.stopPropagation()}
-						title={
-							column === "updatedAt"
-								? formatDateTime(issue.updatedAt)
-								: column === "createdAt"
-									? formatDateTime(issue.createdAt)
-									: undefined
-						}
+				<Checkbox
+					aria-label={issue.title}
+					checked={selected}
+					disabled={frozen}
+					onCheckedChange={(checked) => onToggle(issue.id, checked)}
+				/>
+			</TableCell>
+			<TableCell className="text-muted-foreground font-mono text-xs">
+				{issueKey}
+			</TableCell>
+			<TableCell>
+				<span className="inline-flex min-w-0 items-center gap-2">
+					<Link
+						to="/orgs/$orgId/projects/$projectId/$issueNumber"
+						params={params}
+						className="truncate hover:underline"
 					>
-						{renderCell(column)}
-					</TableCell>
-				))}
+						{issue.title}
+					</Link>
+					{issue.archivedAt ? (
+						<Badge variant="secondary" className="shrink-0 rounded-md">
+							{t("issues.archivedBadge")}
+						</Badge>
+					) : null}
+				</span>
+			</TableCell>
+			{columns.map((column) => (
 				<TableCell
-					className="w-10 text-right"
+					key={column}
+					className={ISSUE_COLUMN_CLASS[column]}
+					// Inline editors live inside the row link: keep row-clicks from
+					// navigating while a cell control handles the interaction.
 					onClick={(event) => event.stopPropagation()}
+					title={
+						column === "updatedAt"
+							? formatDateTime(issue.updatedAt)
+							: column === "createdAt"
+								? formatDateTime(issue.createdAt)
+								: undefined
+					}
 				>
-					<DropdownMenu>
-						<DropdownMenuTrigger
-							render={
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label={t("issues.rowActions")}
-									className={cn(
-										"opacity-100 transition-opacity",
-										"[@media(hover:hover)]:opacity-0",
-										"[@media(hover:hover)]:group-hover:opacity-100",
-										"group-focus-within:opacity-100 focus-visible:opacity-100",
-									)}
-								>
-									<MoreHorizontal />
-								</Button>
-							}
-						/>
-						<DropdownMenuContent align="end" className="min-w-44">
-							<DropdownMenuGroup>
-								<DropdownMenuLabel>{issueKey}</DropdownMenuLabel>
-							</DropdownMenuGroup>
-							<DropdownMenuSub>
-								<DropdownMenuSubTrigger disabled={frozen}>
-									{t("bulk.changeStatus")}
-								</DropdownMenuSubTrigger>
-								<DropdownMenuSubContent>{statusOptions}</DropdownMenuSubContent>
-							</DropdownMenuSub>
-							<DropdownMenuSub>
-								<DropdownMenuSubTrigger disabled={frozen}>
-									{t("bulk.changeAssignee")}
-								</DropdownMenuSubTrigger>
-								<DropdownMenuSubContent>
-									{unassigned}
-									{memberOptions}
-								</DropdownMenuSubContent>
-							</DropdownMenuSub>
-							<DropdownMenuSeparator />
-							<DropdownMenuItem onClick={copyLink}>
-								<Copy />
-								{t("issues.copyLink")}
-							</DropdownMenuItem>
-							<DropdownMenuItem
-								onClick={() =>
-									navigate({
-										to: "/orgs/$orgId/projects/$projectId/$issueNumber",
-										params,
-									})
-								}
-							>
-								<ExternalLink />
-								{t("issues.openDetail")}
-							</DropdownMenuItem>
-							<DropdownMenuSeparator />
-							<DropdownMenuItem
-								disabled={frozen}
-								onClick={() =>
-									archiveAction === "restore"
-										? setArchived(false)
-										: setArchiveOpen(true)
-								}
-							>
-								{archiveAction === "archive" ? <Archive /> : <ArchiveRestore />}
-								{archiveAction === "archive"
-									? t("issues.archiveAction")
-									: t("issues.restoreAction")}
-							</DropdownMenuItem>
-							<DropdownMenuSeparator />
-							<DropdownMenuItem
-								variant="destructive"
-								disabled={frozen}
-								onClick={() => onRequestDelete(issue)}
-							>
-								<Trash2 />
-								{t("issues.deleteAction")}
-							</DropdownMenuItem>
-						</DropdownMenuContent>
-					</DropdownMenu>
+					{renderCell(column)}
 				</TableCell>
-			</TableRow>
-			<IssueArchiveDialog
-				open={archiveOpen}
-				onOpenChange={setArchiveOpen}
-				issueKey={issueKey}
-				pending={archiveMutation.isPending}
-				onConfirm={() => setArchived(true)}
-			/>
-		</>
+			))}
+			<TableCell
+				className="w-10 text-right"
+				onClick={(event) => event.stopPropagation()}
+			>
+				<DropdownMenu>
+					<DropdownMenuTrigger
+						render={
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label={t("issues.rowActions")}
+								className={cn(
+									"opacity-100 transition-opacity",
+									"[@media(hover:hover)]:opacity-0",
+									"[@media(hover:hover)]:group-hover:opacity-100",
+									"group-focus-within:opacity-100 focus-visible:opacity-100",
+								)}
+							>
+								<MoreHorizontal />
+							</Button>
+						}
+					/>
+					<DropdownMenuContent align="end" className="min-w-44">
+						<DropdownMenuGroup>
+							<DropdownMenuLabel>{issueKey}</DropdownMenuLabel>
+						</DropdownMenuGroup>
+						<DropdownMenuSub>
+							<DropdownMenuSubTrigger disabled={frozen}>
+								{t("bulk.changeStatus")}
+							</DropdownMenuSubTrigger>
+							<DropdownMenuSubContent>{statusOptions}</DropdownMenuSubContent>
+						</DropdownMenuSub>
+						<DropdownMenuSub>
+							<DropdownMenuSubTrigger disabled={frozen}>
+								{t("bulk.changeAssignee")}
+							</DropdownMenuSubTrigger>
+							<DropdownMenuSubContent>
+								{unassigned}
+								{memberOptions}
+							</DropdownMenuSubContent>
+						</DropdownMenuSub>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem onClick={copyLink}>
+							<Copy />
+							{t("issues.copyLink")}
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							onClick={() =>
+								navigate({
+									to: "/orgs/$orgId/projects/$projectId/$issueNumber",
+									params,
+								})
+							}
+						>
+							<ExternalLink />
+							{t("issues.openDetail")}
+						</DropdownMenuItem>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem
+							disabled={frozen}
+							onClick={() =>
+								archiveAction === "restore"
+									? restore()
+									: onRequestArchive(issue)
+							}
+						>
+							{archiveAction === "archive" ? <Archive /> : <ArchiveRestore />}
+							{archiveAction === "archive"
+								? t("issues.archiveAction")
+								: t("issues.restoreAction")}
+						</DropdownMenuItem>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem
+							variant="destructive"
+							disabled={frozen}
+							onClick={() => onRequestDelete(issue)}
+						>
+							<Trash2 />
+							{t("issues.deleteAction")}
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+			</TableCell>
+		</TableRow>
 	);
 }

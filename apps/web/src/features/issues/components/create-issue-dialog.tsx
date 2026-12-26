@@ -36,7 +36,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@workspace/ui/components/select";
-import { useEffect, useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -154,21 +154,80 @@ export function CreateIssueDialog({
 	cycles?: IssueCycleOption[];
 }) {
 	const { t } = useTranslation();
+
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent
+				closeLabel={t("common.close")}
+				// md (not sm) for the width cap: sm:max-w-lg would beat the
+				// max-md fullscreen overrides in CSS order at 640–768px.
+				className={
+					"md:max-w-lg max-md:top-0 max-md:left-0 max-md:h-svh max-md:max-h-svh max-md:max-w-full max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:border-0 max-md:p-0 max-md:ring-0 max-md:grid-rows-[auto_minmax(0,1fr)_auto]"
+				}
+			>
+				{open ? (
+					<CreateIssueDialogBody
+						key={`${defaultStatusId ?? ""}:${defaultCycleId ?? ""}:${parentId ?? ""}`}
+						orgId={orgId}
+						projectId={projectId}
+						onOpenChange={onOpenChange}
+						defaultStatusId={defaultStatusId}
+						defaultCycleId={defaultCycleId}
+						parentId={parentId}
+						members={members}
+						labels={labels}
+						statuses={statuses}
+						cycles={cycles}
+					/>
+				) : null}
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+function CreateIssueDialogBody({
+	orgId,
+	projectId,
+	onOpenChange,
+	defaultStatusId,
+	defaultCycleId,
+	parentId,
+	members,
+	labels,
+	statuses,
+	cycles,
+}: {
+	orgId: string;
+	projectId: string;
+	onOpenChange: (open: boolean) => void;
+	defaultStatusId?: string;
+	defaultCycleId?: string;
+	parentId?: string;
+	members: { userId: string; user: { name: string } }[];
+	labels: { id: string; name: string }[];
+	statuses: StatusDto[];
+	cycles?: IssueCycleOption[];
+}) {
+	const { t } = useTranslation();
 	// The mobile layout pins the footer outside the scrollable form; the id
 	// lets the submit button target the form across that boundary.
 	const formId = useId();
+	const estimateId = `${formId}-estimate`;
+	const templateSelectId = `${formId}-template`;
+	const cycleSelectId = `${formId}-cycle`;
 	const [templateId, setTemplateId] = useState(NO_TEMPLATE);
 	const [appliedTemplateName, setAppliedTemplateName] = useState<string | null>(
 		null,
 	);
 
 	const useTemplates = webIssueExtras().useTemplates ?? useNoIssueTemplates;
-	const templates = useTemplates(orgId, projectId, open);
+	const templates = useTemplates(orgId, projectId, true);
 	const projectTemplates = templates.options;
 
 	const createMutation = useCreateIssue(orgId, projectId);
+	const submittingRef = useRef(false);
 
-	const { form, fieldErrors, handleSubmit, reset } = useZodForm<
+	const { form, fieldErrors, handleSubmit } = useZodForm<
 		CreateIssueFormValues,
 		CreateIssueInput
 	>({
@@ -185,10 +244,17 @@ export function CreateIssueDialog({
 			);
 		}, createIssueSchema),
 		onSubmit: (values) => {
+			if (submittingRef.current || createMutation.isPending) {
+				return;
+			}
+			submittingRef.current = true;
 			createMutation.mutate(values, {
 				onSuccess: () => {
 					toast.success(t("toast.issueCreated"));
 					onOpenChange(false);
+				},
+				onSettled: () => {
+					submittingRef.current = false;
 				},
 			});
 		},
@@ -240,254 +306,239 @@ export function CreateIssueDialog({
 		setAppliedTemplateName(template.name);
 	};
 
-	const estimateNumber = estimate === "" ? undefined : Number(estimate);
+	const trimmedEstimate = estimate.trim();
+	const estimateNumber =
+		trimmedEstimate === "" ? undefined : Number(trimmedEstimate);
 	const estimateValid =
 		estimateNumber === undefined ||
 		(Number.isInteger(estimateNumber) &&
 			estimateNumber >= 0 &&
 			estimateNumber <= 100);
 
-	useEffect(() => {
-		if (open) {
-			reset(formDefaults(defaultStatusId, defaultCycleId));
-			setTemplateId(NO_TEMPLATE);
-			setAppliedTemplateName(null);
-		}
-	}, [open, defaultStatusId, defaultCycleId, reset]);
-
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent
-				// md (not sm) for the width cap: sm:max-w-lg would beat the
-				// max-md fullscreen overrides in CSS order at 640–768px.
-				className={
-					"md:max-w-lg max-md:top-0 max-md:left-0 max-md:h-svh max-md:max-h-svh max-md:max-w-full max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none max-md:border-0 max-md:p-0 max-md:ring-0 max-md:grid-rows-[auto_minmax(0,1fr)_auto]"
-				}
+		<>
+			<DialogHeader className="max-md:px-4 max-md:pt-4">
+				<DialogTitle>
+					{parentId
+						? t("issues.subIssues.createTitle")
+						: t("issues.createTitle")}
+				</DialogTitle>
+				<DialogDescription>
+					{parentId
+						? t("issues.subIssues.createDescription")
+						: t("issues.createDescription")}
+				</DialogDescription>
+			</DialogHeader>
+			<form
+				id={formId}
+				noValidate
+				className="flex flex-col gap-4 max-md:min-h-0 max-md:overflow-y-auto max-md:px-4 max-md:pb-4"
+				onSubmit={handleSubmit}
 			>
-				<DialogHeader className="max-md:px-4 max-md:pt-4">
-					<DialogTitle>
-						{parentId
-							? t("issues.subIssues.createTitle")
-							: t("issues.createTitle")}
-					</DialogTitle>
-					<DialogDescription>
-						{parentId
-							? t("issues.subIssues.createDescription")
-							: t("issues.createDescription")}
-					</DialogDescription>
-				</DialogHeader>
-				<form
-					id={formId}
-					noValidate
-					className="flex flex-col gap-4 max-md:min-h-0 max-md:overflow-y-auto max-md:px-4 max-md:pb-4"
-					onSubmit={handleSubmit}
-				>
-					{projectTemplates.length > 0 && (
-						<Field>
-							<FieldLabel>{t("issues.templates.label")}</FieldLabel>
-							<Select
-								value={templateId}
-								onValueChange={(value) => value && onTemplateChange(value)}
-							>
-								<SelectTrigger className="w-full">
-									<SelectValue>
-										{templateId === NO_TEMPLATE
-											? t("issues.templates.none")
-											: (projectTemplates.find(
-													(template) => template.id === templateId,
-												)?.name ?? t("issues.templates.none"))}
-									</SelectValue>
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value={NO_TEMPLATE}>
-										{t("issues.templates.none")}
-									</SelectItem>
-									{projectTemplates.map((template) => (
-										<SelectItem key={template.id} value={template.id}>
-											{template.label}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-							{appliedTemplateName && (
-								<FieldDescription>
-									{t("issues.templates.applied", {
-										name: appliedTemplateName,
-									})}
-								</FieldDescription>
-							)}
-						</Field>
-					)}
-					<form.Field name="title">
-						{(field) => (
-							<Field data-invalid={fieldErrors.title ? true : undefined}>
-								<FieldLabel htmlFor="issue-title">
-									{t("issues.titleField")}
-								</FieldLabel>
-								<Input
-									id="issue-title"
-									value={field.state.value}
-									placeholder={t("issues.titlePlaceholder")}
-									onChange={(e) => field.handleChange(e.target.value)}
-									aria-invalid={fieldErrors.title ? true : undefined}
-									aria-describedby={
-										fieldErrors.title ? "issue-title-error" : undefined
-									}
-								/>
-								<FieldError id="issue-title-error">
-									{fieldErrors.title}
-								</FieldError>
-							</Field>
-						)}
-					</form.Field>
-					<form.Field name="description">
-						{(field) => (
-							<Field data-invalid={fieldErrors.description ? true : undefined}>
-								<FieldLabel htmlFor="issue-description">
-									{t("common.description")}
-									<span className="text-muted-foreground">
-										{" "}
-										({t("common.optional")})
-									</span>
-								</FieldLabel>
-								<MarkdownEditor
-									id="issue-description"
-									value={field.state.value}
-									onChange={field.handleChange}
-									placeholder={t("issues.descriptionPlaceholder")}
-									ariaInvalid={Boolean(fieldErrors.description)}
-									ariaDescribedBy={
-										fieldErrors.description
-											? "issue-description-error"
-											: undefined
-									}
-								/>
-								<FieldError id="issue-description-error">
-									{fieldErrors.description}
-								</FieldError>
-							</Field>
-						)}
-					</form.Field>
-					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-						<Field>
-							<FieldLabel>{t("issues.status")}</FieldLabel>
-							<IssueStatusSelect
-								statuses={statuses}
-								value={statusId ?? null}
-								showBadge={false}
-								triggerClassName="w-full"
-								onChange={(value) => form.setFieldValue("statusId", value)}
-							/>
-						</Field>
-						<Field>
-							<FieldLabel>{t("issues.priority")}</FieldLabel>
-							<IssuePrioritySelect
-								value={priorityValue(priority)}
-								showBadge={false}
-								triggerClassName="w-full"
-								onChange={(value) =>
-									form.setFieldValue("priority", priorityName(value))
-								}
-							/>
-						</Field>
-						<Field>
-							<FieldLabel>{t("issues.assignee")}</FieldLabel>
-							<IssueAssigneeSelect
-								members={members}
-								value={assigneeId}
-								showAvatar={false}
-								triggerClassName="w-full"
-								onChange={(value) => form.setFieldValue("assigneeId", value)}
-							/>
-						</Field>
-						<Field>
-							<FieldLabel>{t("issues.dueDate")}</FieldLabel>
-							<IssueDueDateField
-								value={dueDate}
-								onChange={(value) => form.setFieldValue("dueDate", value)}
-							/>
-						</Field>
-						<Field data-invalid={!estimateValid ? true : undefined}>
-							<FieldLabel>{t("issues.estimate")}</FieldLabel>
-							<InputGroup>
-								<InputGroupInput
-									type="number"
-									min={0}
-									max={100}
-									step={1}
-									value={estimate}
-									onChange={(e) =>
-										form.setFieldValue("estimate", e.target.value)
-									}
-								/>
-								<InputGroupAddon align="inline-end">
-									<InputGroupText>{t("issues.estimateUnit")}</InputGroupText>
-								</InputGroupAddon>
-							</InputGroup>
-							<FieldDescription>{t("issues.estimateHint")}</FieldDescription>
-							{!estimateValid && (
-								<FieldError>{t("issues.estimateInvalid")}</FieldError>
-							)}
-						</Field>
-					</div>
-					{cycles && cycles.length > 0 && (
-						<Field>
-							<FieldLabel>{t("issues.cycle")}</FieldLabel>
-							<Select
-								value={cycleId}
-								onValueChange={(value) =>
-									value && form.setFieldValue("cycleId", value)
-								}
-							>
-								<SelectTrigger className="w-full">
-									<SelectValue>
-										{cycleId === NO_CYCLE
-											? t("issues.noCycle")
-											: (cycles.find((cycle) => cycle.id === cycleId)?.name ??
-												t("issues.noCycle"))}
-									</SelectValue>
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value={NO_CYCLE}>
-										{t("issues.noCycle")}
-									</SelectItem>
-									{cycles.map((cycle) => (
-										<SelectItem key={cycle.id} value={cycle.id}>
-											{cycle.name}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</Field>
-					)}
+				{projectTemplates.length > 0 && (
 					<Field>
-						<FieldLabel>{t("issues.labels")}</FieldLabel>
-						<MultiSelect
-							placeholder={t("issues.noLabels")}
-							value={labelIds}
-							options={labels.map((label) => ({
-								value: label.id,
-								label: label.name,
-							}))}
-							onChange={(next) => form.setFieldValue("labelIds", next)}
+						<FieldLabel htmlFor={templateSelectId}>
+							{t("issues.templates.label")}
+						</FieldLabel>
+						<Select
+							value={templateId}
+							onValueChange={(value) => value && onTemplateChange(value)}
+						>
+							<SelectTrigger id={templateSelectId} className="w-full">
+								<SelectValue>
+									{templateId === NO_TEMPLATE
+										? t("issues.templates.none")
+										: (projectTemplates.find(
+												(template) => template.id === templateId,
+											)?.name ?? t("issues.templates.none"))}
+								</SelectValue>
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value={NO_TEMPLATE}>
+									{t("issues.templates.none")}
+								</SelectItem>
+								{projectTemplates.map((template) => (
+									<SelectItem key={template.id} value={template.id}>
+										{template.label}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+						{appliedTemplateName && (
+							<FieldDescription>
+								{t("issues.templates.applied", {
+									name: appliedTemplateName,
+								})}
+							</FieldDescription>
+						)}
+					</Field>
+				)}
+				<form.Field name="title">
+					{(field) => (
+						<Field data-invalid={fieldErrors.title ? true : undefined}>
+							<FieldLabel htmlFor="issue-title">
+								{t("issues.titleField")}
+							</FieldLabel>
+							<Input
+								id="issue-title"
+								value={field.state.value}
+								placeholder={t("issues.titlePlaceholder")}
+								onChange={(e) => field.handleChange(e.target.value)}
+								aria-invalid={fieldErrors.title ? true : undefined}
+								aria-describedby={
+									fieldErrors.title ? "issue-title-error" : undefined
+								}
+							/>
+							<FieldError id="issue-title-error">
+								{fieldErrors.title}
+							</FieldError>
+						</Field>
+					)}
+				</form.Field>
+				<form.Field name="description">
+					{(field) => (
+						<Field data-invalid={fieldErrors.description ? true : undefined}>
+							<FieldLabel htmlFor="issue-description">
+								{t("common.description")}
+								<span className="text-muted-foreground">
+									{" "}
+									({t("common.optional")})
+								</span>
+							</FieldLabel>
+							<MarkdownEditor
+								id="issue-description"
+								value={field.state.value}
+								onChange={field.handleChange}
+								placeholder={t("issues.descriptionPlaceholder")}
+								ariaInvalid={Boolean(fieldErrors.description)}
+								ariaDescribedBy={
+									fieldErrors.description
+										? "issue-description-error"
+										: undefined
+								}
+							/>
+							<FieldError id="issue-description-error">
+								{fieldErrors.description}
+							</FieldError>
+						</Field>
+					)}
+				</form.Field>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field>
+						<FieldLabel>{t("issues.status")}</FieldLabel>
+						<IssueStatusSelect
+							statuses={statuses}
+							value={statusId ?? null}
+							showBadge={false}
+							triggerClassName="w-full"
+							onChange={(value) => form.setFieldValue("statusId", value)}
 						/>
 					</Field>
-					{createMutation.isError && (
-						<MutationError error={createMutation.error} />
-					)}
-				</form>
-				{/* Pinned outside the scrollable form below md so the primary action
+					<Field>
+						<FieldLabel>{t("issues.priority")}</FieldLabel>
+						<IssuePrioritySelect
+							value={priorityValue(priority)}
+							showBadge={false}
+							triggerClassName="w-full"
+							onChange={(value) =>
+								form.setFieldValue("priority", priorityName(value))
+							}
+						/>
+					</Field>
+					<Field>
+						<FieldLabel>{t("issues.assignee")}</FieldLabel>
+						<IssueAssigneeSelect
+							members={members}
+							value={assigneeId}
+							showAvatar={false}
+							triggerClassName="w-full"
+							onChange={(value) => form.setFieldValue("assigneeId", value)}
+						/>
+					</Field>
+					<Field>
+						<FieldLabel>{t("issues.dueDate")}</FieldLabel>
+						<IssueDueDateField
+							value={dueDate}
+							onChange={(value) => form.setFieldValue("dueDate", value)}
+						/>
+					</Field>
+					<Field data-invalid={!estimateValid ? true : undefined}>
+						<FieldLabel htmlFor={estimateId}>{t("issues.estimate")}</FieldLabel>
+						<InputGroup>
+							<InputGroupInput
+								id={estimateId}
+								type="number"
+								min={0}
+								max={100}
+								step={1}
+								value={estimate}
+								onChange={(e) => form.setFieldValue("estimate", e.target.value)}
+							/>
+							<InputGroupAddon align="inline-end">
+								<InputGroupText>{t("issues.estimateUnit")}</InputGroupText>
+							</InputGroupAddon>
+						</InputGroup>
+						<FieldDescription>{t("issues.estimateHint")}</FieldDescription>
+						{!estimateValid && (
+							<FieldError>{t("issues.estimateInvalid")}</FieldError>
+						)}
+					</Field>
+				</div>
+				{cycles && cycles.length > 0 && (
+					<Field>
+						<FieldLabel htmlFor={cycleSelectId}>{t("issues.cycle")}</FieldLabel>
+						<Select
+							value={cycleId}
+							onValueChange={(value) =>
+								value && form.setFieldValue("cycleId", value)
+							}
+						>
+							<SelectTrigger id={cycleSelectId} className="w-full">
+								<SelectValue>
+									{cycleId === NO_CYCLE
+										? t("issues.noCycle")
+										: (cycles.find((cycle) => cycle.id === cycleId)?.name ??
+											t("issues.noCycle"))}
+								</SelectValue>
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value={NO_CYCLE}>{t("issues.noCycle")}</SelectItem>
+								{cycles.map((cycle) => (
+									<SelectItem key={cycle.id} value={cycle.id}>
+										{cycle.name}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</Field>
+				)}
+				<Field>
+					<FieldLabel>{t("issues.labels")}</FieldLabel>
+					<MultiSelect
+						placeholder={t("issues.noLabels")}
+						value={labelIds}
+						options={labels.map((label) => ({
+							value: label.id,
+							label: label.name,
+						}))}
+						onChange={(next) => form.setFieldValue("labelIds", next)}
+					/>
+				</Field>
+				{createMutation.isError && (
+					<MutationError error={createMutation.error} />
+				)}
+			</form>
+			{/* Pinned outside the scrollable form below md so the primary action
 				    stays reachable; `form={formId}` keeps it submitting the form. */}
-				<DialogFooter className="max-md:mx-0 max-md:mb-0 max-md:rounded-none max-md:px-4 max-md:pt-4 max-md:pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-					<Button
-						type="submit"
-						form={formId}
-						disabled={createMutation.isPending || !estimateValid}
-					>
-						{t("common.create")}
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+			<DialogFooter className="max-md:mx-0 max-md:mb-0 max-md:rounded-none max-md:px-4 max-md:pt-4 max-md:pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+				<Button
+					type="submit"
+					form={formId}
+					disabled={createMutation.isPending || !estimateValid}
+				>
+					{t("common.create")}
+				</Button>
+			</DialogFooter>
+		</>
 	);
 }
