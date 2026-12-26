@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.5-slim AS deps
+FROM oven/bun:1.5.0-slim AS deps
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ COPY presets/package.json presets/package.json
 # Skip root `prepare` (husky is a devDependency excluded by --production).
 RUN bun install --frozen-lockfile --production --ignore-scripts
 
-FROM oven/bun:1.4.5-slim AS runner
+FROM oven/bun:1.5.0-slim AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production
