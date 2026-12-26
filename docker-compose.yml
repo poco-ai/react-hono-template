@@ -1,6 +1,46 @@
+# Local full-stack Docker Compose setup (PostgreSQL + Redis + RustFS + API + Caddy).
+# Before running `docker compose up`, export a strong random BETTER_AUTH_SECRET
+# (32+ chars) or put it in a root `.env` file. The placeholder default below
+# lets `docker compose config --quiet` succeed, and the API startup guard will
+# refuse to boot until it is replaced with a real secret.
+
+x-api-env: &api-env
+  SQL_DIALECT: postgres
+  DATABASE_URL: postgres://app:app@postgres:5432/app
+  REDIS_URL: redis://redis:6379
+  HOST: 0.0.0.0
+  PORT: "8787"
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-change-me-to-a-long-random-string}
+  BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8080}
+  PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
+  APP_WEB_URL: ${APP_WEB_URL:-http://localhost:8080}
+  TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-http://localhost:8080,http://localhost:5173}
+  S3_ENDPOINT: ${S3_ENDPOINT:-http://rustfs:9000}
+  S3_SIGNING_ENDPOINT: ${S3_SIGNING_ENDPOINT:-http://localhost:9000}
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-rustfsadmin}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-rustfsadmin}
+  S3_BUCKET: ${S3_BUCKET:-app}
+  BILLING_MOCK_MODE: ${BILLING_MOCK_MODE:-true}
+  AI_ENABLED: ${AI_ENABLED:-false}
+  AI_PROVIDER: ${AI_PROVIDER:-mock}
+  MCP_ENABLED: ${MCP_ENABLED:-false}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
 services:
   postgres:
     image: postgres:16
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     environment:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
@@ -17,6 +57,15 @@ services:
 
   redis:
     image: redis:7
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
     ports:
       - "127.0.0.1:6379:6379"
     healthcheck:
@@ -27,6 +76,11 @@ services:
 
   rustfs:
     image: rustfs/rustfs:1.0.4
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       RUSTFS_ACCESS_KEY: rustfsadmin
       RUSTFS_SECRET_KEY: rustfsadmin
@@ -35,11 +89,22 @@ services:
       - "127.0.0.1:9000:9000"
     volumes:
       - rustfsdata:/data
+    healthcheck:
+      test: ["CMD", "curl", "--silent", "--output", "/dev/null", "--max-time", "3", "http://127.0.0.1:9000/"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   rustfs-init:
     image: rustfs/rustfs:1.0.4
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
-      - rustfs
+      rustfs:
+        condition: service_healthy
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -56,41 +121,56 @@ services:
         done
         exit 1
 
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment: *api-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["bun", "run", "db:migrate:pg"]
+    healthcheck:
+      disable: true
+
   api:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    env_file:
-      - apps/api/env.server.example
-    environment:
-      DATABASE_URL: postgres://app:app@postgres:5432/app
-      REDIS_URL: redis://redis:6379
-      S3_ENDPOINT: http://rustfs:9000
-      S3_SIGNING_ENDPOINT: http://localhost:9000
-      S3_REGION: us-east-1
-      S3_ACCESS_KEY_ID: rustfsadmin
-      S3_SECRET_ACCESS_KEY: rustfsadmin
-      S3_BUCKET: app
-      APP_WEB_URL: http://localhost:8080
-      BETTER_AUTH_URL: http://localhost:8080
-      TRUSTED_ORIGINS: http://localhost:8080,http://localhost:5173
-      PORT: "8787"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment: *api-env
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       rustfs-init:
         condition: service_completed_successfully
-    command: ["sh", "-c", "bun run db:migrate:pg && bun src/server.ts"]
+    command: ["bun", "src/server.ts"]
     healthcheck:
-      test: ["CMD", "bun", "-e", "if (!(await fetch('http://127.0.0.1:8787/')).ok) process.exit(1)"]
+      test: ["CMD", "bun", "-e", "if (!(await fetch('http://127.0.0.1:8787/healthz')).ok) process.exit(1)"]
       interval: 5s
       timeout: 3s
       retries: 12
 
   caddy:
     image: caddy:2
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
     ports:
       - "127.0.0.1:8080:80"
     volumes:

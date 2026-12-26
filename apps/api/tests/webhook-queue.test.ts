@@ -82,7 +82,7 @@ const installFetch = (status: number) => {
 };
 
 test("max attempts stays aligned with the queue retry budget", () => {
-	// 1 initial delivery + max_retries (2); see wrangler.jsonc.
+	// 1 initial delivery + maxRetries (2); see cloudflare.config.ts.
 	assert.equal(WEBHOOK_MAX_ATTEMPTS, 3);
 });
 

@@ -77,7 +77,7 @@ If requested in Stage 1:
 
 ### Step 6: Tests & Template Preset Claims
 - Add API tests in `apps/api/tests/<feature>.test.ts` using `createTestDb()` (runs real migrations on in-memory `bun:sqlite`).
-- **If inside the template repo itself** (`presets/` directory exists): create `presets/features/<feature>.json` claiming all new files, add it to applicable `presets/presets/*.json`, and update pinned lists in `compose-order.test.ts`, `route-contributions.test.ts`, and `web-registry.test.ts`.
+- **If inside the template repo itself** (`presets/` directory exists): create `presets/features/<feature>.json` claiming all new files, add it to applicable `presets/presets/*.json`, and update pinned lists in `architecture.test.ts`, `compose-order.test.ts`, `route-contributions.test.ts`, and `web-registry.test.ts`.
 
 ## Stage 4 — Verification Before Completion (Mandatory)
 

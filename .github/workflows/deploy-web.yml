@@ -1,56 +1,72 @@
 name: Deploy Web
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: [main]
-    paths:
-      - "apps/web/**"
-      - "packages/ui/**"
-      - "packages/shared/**"
-      # web's build (tsc -b) type-checks apps/api sources via the @api/* alias,
-      # so api type changes must rebuild/redeploy web as well.
-      - "apps/api/**"
-      - "bun.lock"
-      - "package.json"
-      - "tsconfig.base.json"
-      - ".github/workflows/**"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: deploy-web-${{ github.ref }}
+  group: deploy-web-production
   cancel-in-progress: false
 
 jobs:
-  quality:
-    uses: ./.github/workflows/ci.yml
-
   deploy:
-    needs: quality
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.conclusion == 'success')
     name: Deploy Web Worker
     runs-on: ubuntu-latest
+    environment: production
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "22.x"
+          node-version: "22.23.0"
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
 
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Validate VITE_API_URL
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+        run: |
+          if [ -z "$VITE_API_URL" ]; then
+            echo "::error::Set the VITE_API_URL repository/environment variable before deploying Web."
+            exit 1
+          fi
 
       - name: Build
         working-directory: apps/web
         run: bun run build
         env:
-          VITE_API_URL: https://react-hono-api.poco-ai.workers.dev
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
 
       - name: Deploy
         working-directory: apps/web
-        run: bunx wrangler deploy
+        run: bun x cf deploy ./dist
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

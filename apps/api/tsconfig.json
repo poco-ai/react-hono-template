@@ -8,5 +8,6 @@
 			"@workspace/shared/*": ["../../packages/shared/src/*"]
 		}
 	},
-	"include": ["**/*", "../../presets/**/*.ts"]
+	"include": ["**/*", ".cloudflare/types", "../../presets/**/*.ts"],
+	"exclude": ["node_modules", "dist"]
 }

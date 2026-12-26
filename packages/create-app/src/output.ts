@@ -16,10 +16,9 @@ import { REPO_ROOT } from "./manifest";
 function resolveDestination(target: string): string {
 	const entry = lstatSync(target, { throwIfNoEntry: false });
 	if (entry) return realpathSync(target);
-	return path.join(
-		resolveDestination(path.dirname(target)),
-		path.basename(target),
-	);
+	const parent = path.dirname(target);
+	if (parent === target) return target;
+	return path.join(resolveDestination(parent), path.basename(target));
 }
 
 export function assertSafeOutDir(target: string, template = REPO_ROOT): string {

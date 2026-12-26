@@ -19,9 +19,16 @@ dist-ssr
 # turbo
 .turbo
 
-# wrangler
+# cloudflare local state
+.cloudflare
 .wrangler
-.dev.vars
+.dev.vars*
+!.dev.vars.example
+
+# local SQLite databases
+*.db
+*.db-wal
+*.db-shm
 
 # Editor directories and files
 .vscode/*

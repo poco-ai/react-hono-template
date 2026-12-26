@@ -37,77 +37,114 @@ export type SelectionInput = { preset: string } | { features: string[] };
 const CUSTOM_BASE_PRESET = "minimal";
 
 /**
- * Docs every custom-generated project keeps, regardless of the selection.
- * Deliberately a superset of the minimal preset's declared `docs`: env vars
- * describe the platform foundation every selection shares,
- * so they stay useful even when features are trimmed.
+ * Docs every custom-generated project keeps, aligned with
+ * `presets/presets/minimal.json`.
  */
-const BASE_DOCS = [
-	"README.md",
-	"docs/本地开发.md",
-	"docs/部署.md",
-	"docs/环境变量.md",
-];
+const BASE_DOCS = ["README.md", "docs/本地开发.md", "docs/部署.md"];
 
-function loadJsonDir(relativeDir: string): Map<string, unknown> {
-	const dir = path.join(PRESETS_ROOT, relativeDir);
-	const loaded = new Map<string, unknown>();
-	for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-		a.name.localeCompare(b.name),
-	)) {
-		if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
-		const stem = entry.name.slice(0, -".json".length);
-		loaded.set(
-			stem,
-			JSON.parse(readFileSync(path.join(dir, entry.name), "utf8")),
-		);
+type LoadedManifest = {
+	featureDecls: Map<string, FeatureDecl>;
+	presetDecls: Map<string, PresetDecl>;
+};
+
+let cachedManifest: LoadedManifest | null = null;
+
+function assertAcyclicHardDeps(featureDecls: Map<string, FeatureDecl>): void {
+	const visited = new Set<string>();
+	const stack = new Set<string>();
+	const visit = (id: string) => {
+		if (stack.has(id)) {
+			throw new Error(`hard dependency cycle: ${[...stack, id].join(" -> ")}`);
+		}
+		if (visited.has(id)) return;
+		stack.add(id);
+		const decl = featureDecls.get(id);
+		if (!decl) {
+			throw new Error(`unknown feature "${id}" in dependency graph`);
+		}
+		for (const dep of decl.dependsOn) {
+			if (!featureDecls.has(dep)) {
+				throw new Error(`feature "${id}" depends on unknown feature "${dep}"`);
+			}
+			visit(dep);
+		}
+		stack.delete(id);
+		visited.add(id);
+	};
+	for (const id of featureDecls.keys()) {
+		visit(id);
 	}
-	return loaded;
 }
 
-const featureDecls = new Map<string, FeatureDecl>();
-for (const [stem, data] of loadJsonDir("features")) {
-	const decl = featureDeclSchema.parse(data);
-	if (decl.id !== stem) {
-		throw new Error(`presets/features/${stem}.json declares id "${decl.id}"`);
-	}
-	featureDecls.set(decl.id, decl);
-}
+export function loadManifest(presetsRoot = PRESETS_ROOT): LoadedManifest {
+	if (presetsRoot === PRESETS_ROOT && cachedManifest) return cachedManifest;
+	const loadFrom = (relativeDir: string): Map<string, unknown> => {
+		const dir = path.join(presetsRoot, relativeDir);
+		const loaded = new Map<string, unknown>();
+		for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+			a.name.localeCompare(b.name),
+		)) {
+			if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+			const stem = entry.name.slice(0, -".json".length);
+			loaded.set(
+				stem,
+				JSON.parse(readFileSync(path.join(dir, entry.name), "utf8")),
+			);
+		}
+		return loaded;
+	};
 
-const presetDecls = new Map<string, PresetDecl>();
-for (const [stem, data] of loadJsonDir("presets")) {
-	const decl = presetDeclSchema.parse(data);
-	if (decl.name !== stem) {
-		throw new Error(
-			`presets/presets/${stem}.json declares name "${decl.name}"`,
-		);
+	const featureDecls = new Map<string, FeatureDecl>();
+	for (const [stem, data] of loadFrom("features")) {
+		const decl = featureDeclSchema.parse(data);
+		if (decl.id !== stem) {
+			throw new Error(`presets/features/${stem}.json declares id "${decl.id}"`);
+		}
+		featureDecls.set(decl.id, decl);
 	}
-	presetDecls.set(decl.name, decl);
+	assertAcyclicHardDeps(featureDecls);
+
+	const presetDecls = new Map<string, PresetDecl>();
+	for (const [stem, data] of loadFrom("presets")) {
+		const decl = presetDeclSchema.parse(data);
+		if (decl.name !== stem) {
+			throw new Error(
+				`presets/presets/${stem}.json declares name "${decl.name}"`,
+			);
+		}
+		presetDecls.set(decl.name, decl);
+	}
+
+	const manifest = { featureDecls, presetDecls };
+	if (presetsRoot === PRESETS_ROOT) cachedManifest = manifest;
+	return manifest;
 }
 
 export function listPresets(): string[] {
-	return [...presetDecls.keys()].sort();
+	return [...loadManifest().presetDecls.keys()].sort();
 }
 
 export function listFeatures(): FeatureDecl[] {
-	return [...featureDecls.values()].sort((a, b) => a.id.localeCompare(b.id));
+	return [...loadManifest().featureDecls.values()].sort((a, b) =>
+		a.id.localeCompare(b.id),
+	);
 }
 
 export function getFeature(id: string): FeatureDecl {
-	const decl = featureDecls.get(id);
+	const decl = loadManifest().featureDecls.get(id);
 	if (!decl) throw new Error(`unknown feature "${id}"`);
 	return decl;
 }
 
 /** Preset declaration by name (display metadata, extends, docs). */
 export function getPreset(name: string): PresetDecl {
-	const decl = presetDecls.get(name);
+	const decl = loadManifest().presetDecls.get(name);
 	if (!decl) throw new Error(`unknown preset "${name}"`);
 	return decl;
 }
 
 function expandPreset(name: string, lineage: string[] = []): string[] {
-	const preset = presetDecls.get(name);
+	const preset = loadManifest().presetDecls.get(name);
 	if (!preset) throw new Error(`unknown preset "${name}"`);
 	if (lineage.includes(name)) {
 		throw new Error(`preset extends cycle: ${[...lineage, name].join(" -> ")}`);
@@ -133,7 +170,7 @@ function expandPreset(name: string, lineage: string[] = []): string[] {
 
 /** Docs lists inherit through `extends` (a child's list replaces the parent's). */
 function effectiveDocs(name: string, lineage: string[] = []): string[] {
-	const preset = presetDecls.get(name);
+	const preset = loadManifest().presetDecls.get(name);
 	if (!preset) return [];
 	if (lineage.includes(name)) return [];
 	const inherited = preset.extends
@@ -143,6 +180,7 @@ function effectiveDocs(name: string, lineage: string[] = []): string[] {
 }
 
 function resolvePresetSelection(name: string): ResolvedSelection {
+	const { featureDecls, presetDecls } = loadManifest();
 	const decl = presetDecls.get(name);
 	if (!decl) {
 		throw new Error(
@@ -219,6 +257,7 @@ export function deriveDocs(enabled: Set<string>): string[] {
 }
 
 function resolveCustomSelection(requested: string[]): ResolvedSelection {
+	const { featureDecls } = loadManifest();
 	const available = listFeatures().map((feature) => feature.id);
 	const seen = new Set<string>();
 	for (const id of requested) {

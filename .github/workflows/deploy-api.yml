@@ -1,46 +1,74 @@
 name: Deploy API
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: [main]
-    paths:
-      - "apps/api/**"
-      - "packages/shared/**"
-      - "bun.lock"
-      - "package.json"
-      - "tsconfig.base.json"
-      - ".github/workflows/**"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: deploy-api-production
   cancel-in-progress: false
 
 jobs:
-  quality:
-    uses: ./.github/workflows/ci.yml
-
   deploy:
-    needs: quality
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.conclusion == 'success')
     name: Deploy API Worker
     runs-on: ubuntu-latest
+    environment: production
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "22.x"
+          node-version: "22.23.0"
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
       - name: Deploy
         working-directory: apps/api
-        run: bunx wrangler deploy
+        run: bun x cf deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Smoke check /healthz
+        if: ${{ (vars.API_URL || vars.VITE_API_URL) != '' }}
+        env:
+          API_URL: ${{ vars.API_URL || vars.VITE_API_URL }}
+        run: |
+          url="${API_URL%/}/healthz"
+          for attempt in 1 2 3 4 5; do
+            if curl --fail --silent --show-error --max-time 10 "$url"; then
+              echo ""
+              exit 0
+            fi
+            echo "Attempt ${attempt} failed for ${url}; retrying in 3s..."
+            sleep 3
+          done
+          echo "::error::Smoke check failed for ${url}"
+          exit 1

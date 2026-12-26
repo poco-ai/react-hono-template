@@ -499,6 +499,23 @@ test("every business source file is claimed by exactly one feature", () => {
 		[],
 		`claim globs that match no existing file:\n${staleClaims.join("\n")}`,
 	);
+
+	// Feature-specific i18n namespaces outside SCAN_ROOTS must stay claimed so
+	// preset trimming removes them together with their feature module.
+	for (const relPath of [
+		"apps/web/src/i18n/locales/en/activityFeed.ts",
+		"apps/web/src/i18n/locales/zh/activityFeed.ts",
+	]) {
+		const owners = [...claimMatchers.values()]
+			.flat()
+			.filter(({ pattern }) => pattern.test(relPath))
+			.map(({ feature }) => feature);
+		assert.deepEqual(
+			owners,
+			["activities"],
+			`${relPath} must be claimed by "activities"`,
+		);
+	}
 });
 
 test("imports stay within the declared feature boundaries", () => {

@@ -12,18 +12,20 @@ import { REPO_ROOT } from "./manifest";
 
 // An unpacked source release has no Git index. Only its declared project inputs ship.
 const RELEASE_FILES = [
-	"{.dockerignore,.gitignore,README.md,AGENTS.md,biome.json,bun.lock,docker-compose.yml,package.json,tsconfig.base.json,turbo.json}",
+	"{.dockerignore,.gitignore,.nvmrc,README.md,AGENTS.md,SECURITY.md,biome.json,bun.lock,docker-compose.yml,package.json,tsconfig.base.json,turbo.json}",
 	".agents/skills/**/*.md",
+	".github/dependabot.yml",
 	".github/workflows/*.yml",
 	".husky/pre-commit",
 	"deploy/Caddyfile",
 	"docs/*.md",
-	"apps/api/{.dev.vars.example,env.server.example,env.sqlite.example,.gitignore,Dockerfile,README.md,drizzle.config.ts,drizzle.config.pg.ts,worker-configuration.d.ts,package.json,r2-cors.json,tsconfig.json,wrangler.jsonc}",
-	"apps/web/{.env.example,index.html,README.md,package.json,components.json,turbo.json,tsconfig*.json,vite.config.ts,wrangler.jsonc}",
-	"packages/{ui,shared}/{package,tsconfig,components}.json",
+	"apps/api/{.dev.vars.example,env.server.example,env.sqlite.example,.gitignore,Dockerfile,README.md,cloudflare.config.ts,drizzle.config.ts,drizzle.config.pg.ts,package.json,r2-cors.json,tsconfig.json,vite.config.ts}",
+	"apps/web/{.env.example,index.html,README.md,cloudflare.config.ts,package.json,components.json,turbo.json,tsconfig*.json,vite.config.ts}",
+	"packages/{ui,shared}/{package,tsconfig*,components}.json",
 	"apps/{api,web}/{src,tests,scripts}/**/*.{ts,tsx,css,svg,json}",
-	"packages/{ui,shared}/src/**/*.{ts,tsx,css,svg,json}",
+	"packages/{ui,shared}/{src,tests}/**/*.{ts,tsx,css,svg,json}",
 	"apps/web/public/**/*.{svg,png,ico,webp,woff,woff2}",
+	"apps/web/public/_headers",
 	"apps/api/{drizzle,drizzle-pg}/*/{migration.sql,snapshot.json}",
 	"apps/api/{drizzle,drizzle-pg}/fts/*.sql",
 ];
@@ -39,7 +41,8 @@ export function copyTemplate(outDir: string, root = REPO_ROOT): number {
 		: globSync(RELEASE_FILES, { cwd: root });
 	const realRoot = realpathSync.native(root);
 	let count = 0;
-	for (const relative of files) {
+	for (const rawRelative of files) {
+		const relative = rawRelative.replaceAll("\\", "/");
 		if (/^(?:packages\/create-app|presets|audits)(?:\/|$)/.test(relative))
 			continue;
 		// A developer's local registry configuration can hold credentials.

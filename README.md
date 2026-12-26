@@ -6,7 +6,6 @@
 
 [![stars](https://img.shields.io/github/stars/poco-ai/react-hono-template?style=flat&logo=github&label=stars&color=1f6feb)](https://github.com/poco-ai/react-hono-template/stargazers)
 [![version](https://img.shields.io/badge/version-0.0.1-f97316?style=flat)](https://github.com/poco-ai/react-hono-template)
-[![demo](https://img.shields.io/badge/%E6%BC%94%E7%A4%BA-%E5%9C%A8%E7%BA%BF%E6%9F%A5%E7%9C%8B-7c3aed?style=flat)](https://react-hono-web.poco-ai.workers.dev)
 [![docs](https://img.shields.io/badge/%E6%96%87%E6%A1%A3-%E6%9F%A5%E7%9C%8B%E6%96%87%E6%A1%A3-7c3aed?style=flat)](./docs/README.md)
 
 <br/>
@@ -26,27 +25,44 @@
 
 ## 功能
 
-- **组织与账号**：多租户工作区，owner / admin / member，邮件邀请；邮箱密码、邮箱验证码，可选 Google、GitHub 登录
-- **任务协作**：项目内编号（`PROJ-123`）、状态、优先级、标签、负责人、截止日期；列表筛选、拖拽看板、批量编辑、CSV 导入导出
-- **内容与附件**：Markdown 描述和评论，活动时间线，走 S3 协议的预签名直传
-- **开放能力**：`sk_` API Key、按套餐限流、OpenAPI 文档、带签名的出站 Webhook
-- **订阅**：Stripe 的 Free / Pro 配额；本地可以不开 Stripe，用模拟账单走完升级
-- **AI 与 MCP**：组织数据上的流式对话，写操作需要确认；同一套能力暴露给 Claude、Cursor 等客户端
+- **组织与账号**：多租户工作区，owner / admin / member，邮件邀请；邮箱密码、邮箱验证码，可选 Google、GitHub 登录与 Cloudflare Turnstile 防刷
+- **任务协作**：项目内编号（`PROJ-123`）、状态、优先级、标签、负责人、截止日期；列表筛选、拖拽看板、批量编辑、CSV 导入导出，Markdown 描述与评论，活动时间线
+<!-- @feature:attachments:start -->
+- **附件与对象存储**：走 S3 协议（R2 / RustFS / MinIO）的预签名直传
+<!-- @feature:attachments:end -->
+<!-- @feature:api-keys:start -->
+- **API Key 与限流**：`sk_` API Key、按套餐限流、OpenAPI 文档
+<!-- @feature:api-keys:end -->
+<!-- @feature:webhooks:start -->
+- **出站 Webhook**：带标准签名的异步投递与重试（Cloudflare Queues 或 Redis / 进程内回退）
+<!-- @feature:webhooks:end -->
+<!-- @feature:billing:start -->
+- **订阅计费**：Stripe 的 Free / Pro 配额；本地可以不开 Stripe，用模拟账单走完升级
+<!-- @feature:billing:end -->
+<!-- @feature:oauth-provider:start -->
+- **OAuth 2.1 / OIDC**：独立身份提供者（IdP）模式与客户端管理
+<!-- @feature:oauth-provider:end -->
+<!-- @feature:ai:start -->
+- **AI 助手**：组织数据上的流式对话，写操作需要确认
+<!-- @feature:ai:end -->
+<!-- @feature:mcp:start -->
+- **远程 MCP**：同一套能力暴露给 Claude、Cursor 等客户端
+<!-- @feature:mcp:end -->
 
 ## 技术栈
 
 | | |
 | --- | --- |
 | 前端 | React 19、Vite、TanStack Router / Query、Tailwind CSS v4、shadcn/ui |
-| 后端 | Hono，运行在 Cloudflare Workers |
-| 数据 | Cloudflare D1、Drizzle ORM |
+| 后端 | Hono，运行在 Cloudflare Workers（或自建 Bun 进程） |
+| 数据 | Cloudflare D1 / SQLite / PostgreSQL、Drizzle ORM |
 | 认证 | better-auth |
 | 校验 | Zod，API 和表单共用 `packages/shared` |
-| 工程 | Bun、Turborepo、Biome |
+| 工程 | Bun、Turborepo、Biome、Cloudflare CLI (`cf`) |
 
 ## 快速开始
 
-本仓库使用 [Bun](https://bun.sh) 1.4.5；本地工具链需要 Node.js 22.22.1 或更高版本。
+本仓库使用 [Bun](https://bun.sh) 1.4.5；本地工具链与 Cloudflare CLI (`cf`) 需要 Node.js 22.23.0 或更高版本（见 `.nvmrc`）。
 
 ```sh
 bun install
@@ -59,7 +75,7 @@ bun run dev
 
 到这一步就可以在本地用起来：账单走模拟模式，附件在配好存储之前会返回 503，验证码和重置链接打在 Worker 控制台。接对象存储、邮件、Stripe 或真实模型见[本地开发](docs/本地开发.md)。
 
-如需按预设裁剪生成独立新项目（如 `minimal` / `saas` / `ai`），可执行：
+如需按预设裁剪生成独立新项目（如 `minimal` / `auth-hub` / `saas` / `ai`），可执行：
 
 ```sh
 bun run create-app ../my-app --preset saas --verify
@@ -72,7 +88,7 @@ bun run create-app ../my-app --preset saas --verify
 | Skill | 适用场景 |
 | --- | --- |
 | [`bootstrap-env`](.agents/skills/bootstrap-env/SKILL.md) | 零基础本地起步：自动体检并引导安装 Node/fnm/nvm、Bun、国内网络镜像、`.dev.vars` 与本地 D1 |
-| [`setup-cloud`](.agents/skills/setup-cloud/SKILL.md) | 交互式配置 Cloudflare Workers（D1/KV/R2/Queues/Secrets/CI）或 Docker 自建与三方服务 |
+| [`setup-cloud`](.agents/skills/setup-cloud/SKILL.md) | 交互式配置 Cloudflare Workers（`cf` CLI：D1/KV/R2/Queues/Secrets/CI）或 Docker 自建与三方服务 |
 | [`customize-starter`](.agents/skills/customize-starter/SKILL.md) | 预设裁剪、品牌换皮与去 [tweakcn.com](https://tweakcn.com/) 一键替换 `theme.css` 主题 |
 | [`add-feature`](.agents/skills/add-feature/SKILL.md) | 1→N 轻量功能迭代：3–5 个问题定契约，按 6 步垂直切片规范同步落地前后端、双库迁移、i18n 与 AI/MCP 工具 |
 | [`preflight-ship`](.agents/skills/preflight-ship/SKILL.md) | 发布前 CI 全量体检、生产安全红线扫描与远程迁移审批门禁 |
@@ -80,9 +96,9 @@ bun run create-app ../my-app --preset saas --verify
 ## 目录
 
 ```text
-apps/api           Hono API，部署到 Cloudflare Workers
+apps/api           Hono API，部署到 Cloudflare Workers（或自建 Bun 服务）
 apps/web           React 单页应用，部署为 Workers 静态资源
-packages/shared    前后端共用的 Zod schema、套餐限额、错误码
+packages/shared    前后端共用的 Zod schema、套餐限额、错误码与单测（packages/shared/tests）
 packages/ui        shadcn/ui 组件
 docs               部署、环境变量和生产说明
 ```
@@ -92,8 +108,8 @@ docs               部署、环境变量和生产说明
 | 命令 | 作用 |
 | --- | --- |
 | `bun run dev` | 同时启动 API（:8787）和 Web（:5173） |
-| `bun run test` | API 与 Web 回归测试 |
-| `bun run check` | Biome CI（格式 + lint + assist，只读） |
+| `bun run test` | `packages/shared/tests`、`packages/create-app/tests`、API 与 Web 回归测试 |
+| `bun run check` | Biome CI（格式 + lint + assist，警告视为错误） |
 | `bun run lint` | Biome 检查 |
 | `bun run typecheck` | 全仓类型检查 |
 | `bun run build` | 构建 Web |
@@ -105,11 +121,9 @@ docs               部署、环境变量和生产说明
 | [本地开发](docs/本地开发.md) | 附件、邮件、社交登录、AI |
 | [环境变量](docs/环境变量.md) | 全部配置项，本地和生产怎么放 |
 | [部署](docs/部署.md) | 首次上线、CI、发布前检查 |
-| [自建部署](docs/自建部署.md) | Bun、PostgreSQL、Redis、Docker Compose |
+| [自建部署](docs/自建部署.md) | Bun、SQLite / PostgreSQL、Redis、Docker Compose |
 | [AI 与 MCP](docs/AI与MCP.md) | 对话、工具调用、远程 MCP |
 | [生产说明](docs/生产说明.md) | 模板里故意留下的简化，以及对应的升级方向 |
-
-线上示例：<https://react-hono-web.poco-ai.workers.dev> · API <https://react-hono-api.poco-ai.workers.dev>
 
 ## 致谢
 

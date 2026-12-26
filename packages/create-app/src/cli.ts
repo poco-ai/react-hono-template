@@ -82,10 +82,29 @@ function stringValue(value: unknown, flag: string): string | undefined {
 	);
 }
 
-function featuresValue(value: unknown): string[] | undefined {
+function featuresValue(
+	value: unknown,
+	processArgv: readonly string[],
+): string[] | undefined {
 	if (value === undefined) return undefined;
+	if (value === 0) {
+		const idx = processArgv.indexOf("--features");
+		if (
+			(idx !== -1 && processArgv[idx + 1] === "") ||
+			processArgv.includes("--features=")
+		) {
+			throw new Error("--features requires at least one feature id");
+		}
+	}
 	if (typeof value === "string") {
-		return value.split(",").map((entry) => entry.trim());
+		const entries = value
+			.split(",")
+			.map((entry) => entry.trim())
+			.filter(Boolean);
+		if (entries.length === 0) {
+			throw new Error("--features requires at least one feature id");
+		}
+		return entries;
 	}
 	throw new Error(
 		`--features expects a comma-separated list, got ${JSON.stringify(value)}`,
@@ -116,7 +135,7 @@ export function parseCli(processArgv: string[]): CliOptions | null {
 		dir: positionalDir(parsed.args),
 		out: stringValue(options.out, "--out"),
 		preset: stringValue(options.preset, "--preset"),
-		features: featuresValue(options.features),
+		features: featuresValue(options.features, processArgv),
 		runtime:
 			options.runtime !== undefined
 				? parseRuntime(stringValue(options.runtime, "--runtime") ?? "")

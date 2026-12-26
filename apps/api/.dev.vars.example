@@ -68,6 +68,7 @@ BILLING_MOCK_MODE=true
 # Local API origin. The Vite dev server proxies /api, but <img> requests should
 # hit the Worker directly so they do not depend on BETTER_AUTH_URL.
 PUBLIC_API_URL=http://localhost:8787
+# LOG_LEVEL=info
 
 # @feature:attachments:start
 # S3-compatible storage for issue attachments (R2 in production).
@@ -79,6 +80,8 @@ PUBLIC_API_URL=http://localhost:8787
 # S3_ACCESS_KEY_ID=rustfsadmin
 # S3_SECRET_ACCESS_KEY=rustfsadmin
 # S3_BUCKET=app
+# Optional public CDN/custom domain for object URLs.
+# S3_PUBLIC_BASE_URL=
 # R2 instead: S3_REGION=auto, S3_ENDPOINT=https://<accountId>.r2.cloudflarestorage.com
 # @feature:attachments:end
 

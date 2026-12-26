@@ -28,6 +28,14 @@
 
 `MCP_DCR_ENABLED` 会打开免认证的动态客户端注册，只适合本地。生产用 CIMD，或事先登记客户端。
 
+## 独立 OAuth 2.1 / OIDC 提供者（`oauth-provider`）
+
+除 MCP 外，模板还内置独立的 `oauth-provider` 模块，可将当前实例作为中央账号中心（IdP）对外提供 OAuth 2.1 / OIDC 授权：
+
+- 设 `OAUTH_PROVIDER_ENABLED=true`，并按需配置 `OAUTH_LOGIN_PAGE`、`OAUTH_CONSENT_PAGE`、`OAUTH_SCOPES`（默认 `openid profile email offline_access`）。
+- 当 `OAUTH_PROVIDER_ENABLED=true` 与 `MCP_ENABLED=true` 同时开启时，后端会注册统一的 better-auth OAuth/MCP 插件并合并 scopes。
+- `OAUTH_DCR_ENABLED` 仅限本地开发；非回环源站启动校验会拒绝启用。
+
 ## 配额
 
 Free / Pro 的 `aiMonthlyTokens`、`aiRequestsPerMinute`、`aiMaxSteps` 在 `packages/shared/src/plans.ts`。对话用量按组织、用户、自然日写进 D1，调用模型前检查。MCP 不扣 AI token，走套餐的 API 限流。

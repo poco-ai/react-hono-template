@@ -1,3 +1,4 @@
+import path from "node:path";
 import { runOrThrow } from "./db-baseline";
 import { log } from "./log";
 
@@ -8,14 +9,26 @@ type VerifyStep = {
 	args: string[];
 };
 
-export function verifyOutput(outDir: string): void {
+export type VerifyOptions = {
+	skipInstall?: boolean;
+	skipViteBuild?: boolean;
+};
+
+export function verifyOutput(
+	outDir: string,
+	options: VerifyOptions = {},
+): void {
 	const steps: VerifyStep[] = [
-		{
-			label: "bun install",
-			cwd: outDir,
-			command: "bun",
-			args: ["install"],
-		},
+		...(options.skipInstall
+			? []
+			: [
+					{
+						label: "bun install",
+						cwd: outDir,
+						command: "bun",
+						args: ["install"],
+					},
+				]),
 		{
 			label: "bun run check",
 			cwd: outDir,
@@ -28,12 +41,23 @@ export function verifyOutput(outDir: string): void {
 			command: "bun",
 			args: ["run", "typecheck"],
 		},
-		{
-			label: "bun run build",
-			cwd: outDir,
-			command: "bun",
-			args: ["run", "build"],
-		},
+		...(options.skipViteBuild
+			? [
+					{
+						label: "check built web CSS",
+						cwd: path.join(outDir, "apps/web"),
+						command: "bun",
+						args: ["scripts/check-built-css.ts"],
+					},
+				]
+			: [
+					{
+						label: "bun run build",
+						cwd: outDir,
+						command: "bun",
+						args: ["run", "build"],
+					},
+				]),
 		{
 			label: "bun run test",
 			cwd: outDir,

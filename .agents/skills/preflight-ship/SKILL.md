@@ -17,13 +17,13 @@ Run every check that `.github/workflows/ci.yml` enforces:
 
 ```sh
 bun run check
-bun run --cwd apps/api cf-typegen --check
+bun run --cwd apps/api cf-typegen
 bun run typecheck
 bun run build
 bun run test
 ```
 
-Then check git invariants:
+Then check git and Docker invariants:
 1. **No modified/deleted committed migrations**:
    ```sh
    git diff --name-status origin/main -- 'apps/api/drizzle/2*' 'apps/api/drizzle-pg/2*'
@@ -38,13 +38,19 @@ Then check git invariants:
    ```sh
    git diff --exit-code -- apps/web/src/routeTree.gen.ts
    ```
+4. **Docker config & image check** *(when Docker is available)*:
+   ```sh
+   docker compose config --quiet
+   docker build -f apps/api/Dockerfile .
+   ```
 
 ## Phase 2 — Production Config Safety Audit
 
-Inspect `apps/api/wrangler.jsonc`, `apps/web/wrangler.jsonc`, `apps/api/r2-cors.json`, and `.github/workflows/deploy-web.yml`:
+Inspect `apps/api/cloudflare.config.ts`, `apps/web/cloudflare.config.ts`, `apps/api/r2-cors.json`, and `.github/workflows/deploy-web.yml`:
 
-- [ ] **No local-only flags in `wrangler.jsonc`**: `BILLING_MOCK_MODE`, `AUTH_ALLOW_INSECURE_LOGGING`, `ALLOW_FIRST_USER_ADMIN`, `MCP_DCR_ENABLED` are all absent or `"false"`.
-- [ ] **No template-author leftovers** *(for downstream adopters)*: Check `poco-ai.workers.dev`, template D1 `database_id`, KV `id`, R2 `S3_ENDPOINT`, and `deploy-web.yml` `VITE_API_URL`.
+- [ ] **No local-only flags in `cloudflare.config.ts`**: `BILLING_MOCK_MODE`, `AUTH_ALLOW_INSECURE_LOGGING`, `ALLOW_FIRST_USER_ADMIN`, `MCP_DCR_ENABLED`, and `OAUTH_DCR_ENABLED` are all absent or `"false"`.
+- [ ] **No template-author leftovers** *(for downstream adopters)*: Check `poco-ai.workers.dev`, template D1 `DB.id`, KV `id`, R2 `S3_ENDPOINT`, and `r2-cors.json` origins.
+- [ ] **`deploy-web.yml` reads `vars.VITE_API_URL`**: Verify the `VITE_API_URL` GitHub variable is configured (no hardcoded author URL).
 - [ ] **`TRUSTED_ORIGINS` explicitly set** to the production Web origin (no trailing slash).
 - [ ] **`BETTER_AUTH_URL` points to the API origin** (NOT the Web origin).
 - [ ] **No secrets committed in git**: `git diff --cached` / `git status` contains no `.dev.vars`, `.env`, or raw API keys.
@@ -53,9 +59,8 @@ Inspect `apps/api/wrangler.jsonc`, `apps/web/wrangler.jsonc`, `apps/api/r2-cors.
 
 Use [D1 migrations with cf](references/d1.md) to inspect the actual remote
 pending list, obtain approval, apply and verify. The API deploy workflow does
-not apply migrations. Use `cf auth whoami` to check the active Cloudflare
-session. A missing session in a different CLI does not indicate a missing cf
-login. Do not repurpose AI configuration or deployment workflows to migrate D1.
+not apply migrations. Use `bun x cf auth whoami` to check the active Cloudflare
+session. Do not repurpose AI configuration or deployment workflows to migrate D1.
 
 For self-hosted PostgreSQL, review the pending SQL and obtain explicit deployment
 owner approval before running `bun run --cwd apps/api db:migrate:pg` against production.

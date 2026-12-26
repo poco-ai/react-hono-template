@@ -39,6 +39,7 @@
 		]
 	},
 	"claims": [
+		"apps/api/scripts/d1-migrate.ts",
 		"apps/api/src/core/**",
 		"apps/web/src/features/admin/**",
 		"apps/web/src/lib/auth/password.ts",

@@ -23,12 +23,7 @@ import {
 
 const MINIMAL = customBaseFeatures();
 
-const BASE_DOCS = [
-	"README.md",
-	"docs/本地开发.md",
-	"docs/部署.md",
-	"docs/环境变量.md",
-];
+const BASE_DOCS = ["README.md", "docs/本地开发.md", "docs/部署.md"];
 
 test("preset mode: minimal expands to the nine baseline features", () => {
 	const selection = resolveSelection({ preset: "minimal" });

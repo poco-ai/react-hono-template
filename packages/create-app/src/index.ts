@@ -72,7 +72,7 @@ function outroMessage(outDir: string, runtime: RuntimeProfile): string {
 		"Next steps:",
 		...steps,
 		"",
-		"Selection saved to .create-app.json — see docs/本地开发.md",
+		"Selection saved to .create-app.json — see the docs/ directory.",
 	].join("\n");
 }
 

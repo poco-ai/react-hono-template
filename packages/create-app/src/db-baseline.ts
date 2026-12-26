@@ -64,8 +64,27 @@ function migrationTimestamps(directory: string): number[] {
 		.filter((value) => Number.isFinite(value));
 }
 
-function formatTimestamp(value: number): string {
-	return String(value).padStart(14, "0");
+/** Advances a `YYYYMMDDHHmmss` UTC migration timestamp by one real second. */
+export function nextMigrationTimestamp(value: number): string {
+	const raw = String(value).padStart(14, "0");
+	const year = Number(raw.slice(0, 4));
+	const month = Number(raw.slice(4, 6));
+	const day = Number(raw.slice(6, 8));
+	const hour = Number(raw.slice(8, 10));
+	const minute = Number(raw.slice(10, 12));
+	const second = Number(raw.slice(12, 14));
+	const next = new Date(
+		Date.UTC(year, month - 1, day, hour, minute, second) + 1000,
+	);
+	const pad = (n: number, len = 2) => String(n).padStart(len, "0");
+	return (
+		pad(next.getUTCFullYear(), 4) +
+		pad(next.getUTCMonth() + 1) +
+		pad(next.getUTCDate()) +
+		pad(next.getUTCHours()) +
+		pad(next.getUTCMinutes()) +
+		pad(next.getUTCSeconds())
+	);
 }
 
 function noSchemaChanges(label: string, result: CommandResult): void {
@@ -75,10 +94,20 @@ function noSchemaChanges(label: string, result: CommandResult): void {
 	}
 }
 
-const FTS_SOURCE = path.join(
-	REPO_ROOT,
-	"apps/api/drizzle/20261124084722_search_fts/migration.sql",
-);
+function findFtsMigrationSource(): string {
+	const drizzleDir = path.join(REPO_ROOT, "apps/api/drizzle");
+	if (existsSync(drizzleDir)) {
+		const found = readdirSync(drizzleDir, { withFileTypes: true })
+			.filter((entry) => entry.isDirectory() && /_search_fts$/.test(entry.name))
+			.map((entry) => path.join(drizzleDir, entry.name, "migration.sql"))
+			.filter((candidate) => existsSync(candidate))
+			.sort();
+		if (found.length > 0) return found[found.length - 1];
+	}
+	const fallback = path.join(drizzleDir, "fts/search_fts.sql");
+	if (existsSync(fallback)) return fallback;
+	throw new Error("Could not locate search FTS migration SQL");
+}
 
 /** Regenerates both dialect baselines and appends the hand-written FTS DDL. */
 export function generateBaselines(
@@ -100,10 +129,10 @@ export function generateBaselines(
 	}
 
 	if (searchEnabled) {
-		const ftsTimestamp = formatTimestamp(Math.max(...sqliteTimestamps) + 1);
+		const ftsTimestamp = nextMigrationTimestamp(Math.max(...sqliteTimestamps));
 		const ftsDir = path.join(sqliteDir, `${ftsTimestamp}_search_fts`);
 		mkdirSync(ftsDir, { recursive: true });
-		copyFileSync(FTS_SOURCE, path.join(ftsDir, "migration.sql"));
+		copyFileSync(findFtsMigrationSource(), path.join(ftsDir, "migration.sql"));
 	}
 
 	const secondSqlite = run("bun", ["run", "db:generate"], apiDir);

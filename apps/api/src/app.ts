@@ -378,7 +378,9 @@ export const createApp = (platform: AppPlatform) => {
 			social: platform.social,
 			authMode,
 			turnstile: platform.turnstile,
+			// @feature:mcp:start
 			mcp: "oauthScopes" in mcpConfig ? (mcpConfig as McpConfig) : undefined,
+			// @feature:mcp:end
 			freezeWriteExempt: composed.freezeWriteExempt,
 			analytics,
 		}),

@@ -2,11 +2,8 @@
 	"rules": [
 		{
 			"allowed": {
-				"origins": [
-					"http://localhost:5173",
-					"https://react-hono-web.poco-ai.workers.dev"
-				],
-				"methods": ["GET", "PUT", "DELETE", "HEAD"],
+				"origins": ["https://app.example.com"],
+				"methods": ["GET", "PUT", "HEAD"],
 				"headers": ["content-type"]
 			},
 			"exposeHeaders": ["etag"],

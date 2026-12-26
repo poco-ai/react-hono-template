@@ -1,4 +1,29 @@
+# Replace `:80` with your domain (e.g., `app.example.com`) for automatic TLS
+# and uncomment Strict-Transport-Security below before exposing to the internet.
 :80 {
+	encode zstd gzip
+
+	request_body {
+		max_size 2MB
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		# Includes http://localhost:9000 for local Docker Compose RustFS; replace or remove it in production.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-AcWunovSgMemQtMViMjPs9NsXQGaWX0IrBTaHCHUBac=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http://localhost:9000; font-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		-Server
+	}
+
+	handle /healthz {
+		reverse_proxy api:8787
+	}
+	handle /readyz {
+		reverse_proxy api:8787
+	}
 	handle /.well-known/* {
 		reverse_proxy api:8787
 	}
@@ -10,6 +35,10 @@
 	}
 	handle {
 		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@html path / /index.html
+		header @html Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
 	}

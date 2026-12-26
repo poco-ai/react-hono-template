@@ -17,6 +17,10 @@ export const platformFromBindings = (
 ): AppPlatform => {
 	const platformEnv = env as unknown as PlatformEnv;
 	validatePlatformSecurity(platformEnv, env.BETTER_AUTH_SECRET);
+	const authSecret = env.BETTER_AUTH_SECRET;
+	if (!authSecret) {
+		throw new Error("BETTER_AUTH_SECRET is required");
+	}
 	const db = drizzle(env.DB, { relations: authRelations });
 
 	return {
@@ -36,7 +40,7 @@ export const platformFromBindings = (
 				return { db: false };
 			}
 		},
-		authSecret: env.BETTER_AUTH_SECRET,
+		authSecret,
 		...featurePlatform(platformEnv, modules),
 		...sharedPlatformConfig(platformEnv),
 	};

@@ -24,7 +24,6 @@ Run a single read-only probe command first:
 
 ```sh
 echo "OS: $(uname -s) $(uname -m) | SHELL: $SHELL"
-command -v cf && cf --version || echo "cf: MISSING"
 command -v git && git --version || echo "git: MISSING"
 command -v fnm && fnm --version || echo "fnm: MISSING"
 command -v nvm || [ -s "$HOME/.nvm/nvm.sh" ] && echo "nvm: FOUND" || echo "nvm: MISSING"
@@ -34,26 +33,32 @@ test -f apps/api/.dev.vars && echo ".dev.vars: EXISTS" || echo ".dev.vars: MISSI
 test -d node_modules && echo "node_modules: EXISTS" || echo "node_modules: MISSING"
 ```
 
-Compare against repository requirements (from `package.json`):
+Compare against repository requirements (from `package.json` and `.nvmrc`):
 - **Git**: required
-- **Cloudflare CLI**: verify `cf --version` and `cf cli search "list D1 migrations"`. If missing, install with `npm install --global cf` after Node setup. Local development does not require `cf auth login`.
-- **Node.js**: `>= 22.22.1` (required by Worker and Vite tooling even though Bun runs workspace scripts)
+- **Node.js**: `>= 22.23.0` (pinned to `22.23.0` in `.nvmrc`; required by Worker, Vite, and `cf` tooling even though Bun runs workspace scripts)
 - **Bun**: `1.4.5` (pinned in `packageManager`)
+- **Cloudflare CLI (`cf`)**: pinned as a workspace devDependency in `apps/api` and `apps/web` — invoke via `bun x cf` (no global install required). After `bun install`, verify with `bun x cf --version`. Local development does not require `bun x cf auth login`.
 
 ## Phase 1 — Guided Tool Installation (Only for Missing/Outdated Items)
 
 Walk through missing items **one at a time**, waiting for confirmation or running commands with the user's permission:
 
-1. **Node.js missing or `< 22.22.1`**:
-   - Ask which version manager they prefer:
-     - **`fnm` (推荐)** — single fast binary, minimal shell setup (`curl -fsSL https://fnm.vercel.app/install | bash` on macOS/Linux, `winget install Schniz.fnm` on Windows), then `fnm install 22 && fnm default 22`.
-     - **`nvm`** — classic choice (`curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash`), then `nvm install 22 && nvm alias default 22`.
-     - **Official installer** — download Node 22 LTS from `https://nodejs.org`.
+1. **Node.js missing or `< 22.23.0`**:
+   - Prefer OS package managers or official verified installers instead of piping unpinned shell scripts:
+     - **`fnm` (推荐)**:
+       - macOS: `brew install fnm`
+       - Windows: `winget install Schniz.fnm`
+       - Linux: install via your distro package manager or download a verified release binary from `https://github.com/Schniz/fnm/releases`
+       - Then run `fnm use` (reads `.nvmrc`) or `fnm install 22.23.0 && fnm default 22.23.0`.
+     - **`nvm`**: install via your package manager or the official verified instructions at `https://github.com/nvm-sh/nvm`, then run `nvm install` (reads `.nvmrc`).
+     - **Official installer**: download Node 22 LTS from `https://nodejs.org` (verify checksums for direct downloads).
    - Remind them to reload their shell (`source ~/.zshrc` or open a new terminal) and re-verify `node -v`.
 
 2. **Bun missing or not `1.4.5`**:
-   - macOS/Linux: `curl -fsSL https://bun.sh/install | bash -s "bun-v1.4.5"` (or `npm install -g bun@1.4.5` as an easy China-friendly fallback if `bun.sh` times out!).
-   - Windows PowerShell: `powershell -c "irm bun.sh/install.ps1 | iex"` or `npm install -g bun@1.4.5`.
+   - Prefer OS package managers or npm:
+     - macOS: `brew install oven-sh/bun/bun` (or `npm install -g bun@1.4.5` to match the pinned version)
+     - Windows: `winget install Oven-sh.Bun` (or `npm install -g bun@1.4.5`)
+     - Linux / China-friendly fallback: `npm install -g bun@1.4.5`, or download a verified `1.4.5` release from `https://github.com/oven-sh/bun/releases`.
    - Re-verify `bun -v`.
 
 3. **China Network / Registry Check**:
@@ -71,11 +76,11 @@ Run (or guide the user to run) step-by-step:
    ```
 2. **Create `apps/api/.dev.vars`** (if missing):
    - Copy `apps/api/.dev.vars.example` → `apps/api/.dev.vars`.
-   - Offer to generate a strong 32-byte random `BETTER_AUTH_SECRET` (`openssl rand -base64 32`) right away so they don't keep the placeholder.
+   - Offer to generate a strong 32-byte random `BETTER_AUTH_SECRET` (`openssl rand -base64 32`) right away so they don't keep the placeholder (startup validation rejects secrets shorter than 32 chars or known placeholders).
    - Ask one optional quick question: *"本地想顺便把 AI 助手（Mock 模拟模式，不用 API Key）也打开体验吗？"*
      - **开启 Mock AI (推荐)** → set `AI_ENABLED=true` and `AI_PROVIDER=mock` in `apps/api/.dev.vars`.
      - **先不开** → leave defaults as-is.
-3. In `apps/api`, follow only the **Local development** section and UUID lookup in [D1 migrations with cf](../preflight-ship/references/d1.md). Never use `db:push`, which skips FTS5 triggers.
+3. In `apps/api`, run `bun run db:migrate:local` (or follow the **Local development** section and UUID lookup in [D1 migrations with cf](../preflight-ship/references/d1.md)). Never use `db:push`, which skips FTS5 triggers.
 4. **Start the dev servers**:
    ```sh
    bun run dev
@@ -95,5 +100,5 @@ Verify before finishing:
 
 ## Common Troubleshooting
 
-- **Stale local D1 schema errors**: Check the DB UUID, local state path and pending list in the local D1 guide. Preserve existing state unless the user explicitly requests a reset.
+- **Stale local D1 schema errors**: Check the DB UUID, local state path (`.cloudflare/state`), and pending list in the local D1 guide. Preserve existing state unless the user explicitly requests a reset.
 - **Port `8787` already in use**: Identify the port owner before stopping a stale local Worker server or `bun src/server.ts` process before running `bun run dev`.

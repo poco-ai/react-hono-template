@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { PLANS } from "@workspace/shared";
+import cloudflareConfig from "../cloudflare.config";
 import {
 	WEBHOOK_MAX_ATTEMPTS,
 	WEBHOOK_RETRY_DELAY_MS,
@@ -10,32 +9,23 @@ import {
 import { RATE_LIMIT_WINDOW_MS } from "../src/core/lib/rate-limit";
 import { SCHEDULED_INTERVAL_MS } from "../src/core/lib/redis/scheduler";
 
-const wranglerRaw = readFileSync(
-	fileURLToPath(new URL("../wrangler.jsonc", import.meta.url).href),
-	"utf8",
-);
-type WranglerConfig = {
-	vars?: Record<string, unknown>;
-	ratelimits?: Array<{
-		name: string;
-		simple?: { limit?: number; period?: number };
-	}>;
-	queues?: {
-		consumers?: Array<{ max_retries?: number; retry_delay?: number }>;
-	};
-	triggers?: { crons?: string[] };
+type EnvEntry = {
+	type?: string;
+	value?: unknown;
+	simple?: { limit?: number; period?: number };
 };
-const parseJsonc = (
-	globalThis as unknown as {
-		Bun: { JSONC: { parse: (text: string) => unknown } };
-	}
-).Bun.JSONC.parse;
-const wranglerConfig = parseJsonc(wranglerRaw) as WranglerConfig;
+const workerEnv: Record<string, EnvEntry | undefined> =
+	cloudflareConfig.worker?.env ?? {};
+
+const textBindingValue = (name: string): unknown => {
+	const entry = workerEnv[name];
+	if (entry?.type === "text" || entry?.type === "json") return entry.value;
+	return undefined;
+};
 
 const isEnabledValue = (value: unknown) => value === true || value === "true";
 
 test("production worker config never enables local-only shortcuts", () => {
-	const vars = wranglerConfig.vars ?? {};
 	for (const name of [
 		"BILLING_MOCK_MODE",
 		"AUTH_ALLOW_INSECURE_LOGGING",
@@ -44,7 +34,7 @@ test("production worker config never enables local-only shortcuts", () => {
 		"OAUTH_DCR_ENABLED",
 	]) {
 		assert.equal(
-			isEnabledValue(vars[name]),
+			isEnabledValue(textBindingValue(name)),
 			false,
 			`${name} must stay disabled in the deployed worker config`,
 		);
@@ -58,16 +48,24 @@ test("the local-only guard catches string and boolean true", () => {
 	assert.equal(isEnabledValue("false"), false);
 });
 
-const optionalRateLimitFor = (name: string) =>
-	wranglerConfig.ratelimits?.find((entry) => entry.name === name)?.simple;
+const optionalRateLimitFor = (name: string) => {
+	const entry = workerEnv[name];
+	if (entry?.type !== "rate-limit") {
+		return undefined;
+	}
+	return entry.simple;
+};
 
 const rateLimitFor = (name: string) => {
 	const value = optionalRateLimitFor(name);
-	assert.ok(value?.limit !== undefined, `missing ${name} in wrangler.jsonc`);
+	assert.ok(
+		value?.limit !== undefined,
+		`missing ${name} in cloudflare.config.ts`,
+	);
 	return value;
 };
 
-test("wrangler rate limits stay aligned with PLANS", () => {
+test("cloudflare rate limits stay aligned with PLANS", () => {
 	assert.equal(
 		rateLimitFor("RATE_LIMITER_FREE").limit,
 		PLANS.free.apiRateLimit,
@@ -96,14 +94,31 @@ test("wrangler rate limits stay aligned with PLANS", () => {
 });
 
 test("webhook retry and cron interval match the worker config", () => {
-	// A trimmed preset may not deploy the queue consumer at all.
-	const consumer = wranglerConfig.queues?.consumers?.[0];
-	if (consumer) {
-		assert.equal(consumer.max_retries, 2);
-		assert.ok(consumer.retry_delay !== undefined);
-		assert.equal(consumer.retry_delay * 1000, WEBHOOK_RETRY_DELAY_MS);
+	const triggers: ReadonlyArray<{
+		type?: string;
+		maxRetries?: number;
+		retryDelay?: number;
+		schedule?: string;
+	}> = cloudflareConfig.worker?.triggers ?? [];
+	// A trimmed preset may not deploy the queue consumer or binding at all.
+	const consumer = triggers.find((entry) => entry.type === "queue");
+	if (consumer || workerEnv.WEBHOOK_QUEUE) {
+		assert.ok(
+			consumer,
+			"WEBHOOK_QUEUE binding requires a queue trigger in cloudflare.config.ts",
+		);
+		assert.ok(
+			workerEnv.WEBHOOK_QUEUE,
+			"queue trigger requires a WEBHOOK_QUEUE binding in cloudflare.config.ts",
+		);
+		assert.equal(consumer.maxRetries, 2);
+		assert.ok(consumer.retryDelay !== undefined);
+		assert.equal(consumer.retryDelay * 1000, WEBHOOK_RETRY_DELAY_MS);
 	}
 	assert.equal(WEBHOOK_MAX_ATTEMPTS, 3);
-	assert.ok(wranglerConfig.triggers?.crons?.includes("*/15 * * * *"));
+	const hasCron = triggers.some(
+		(entry) => entry.type === "scheduled" && entry.schedule === "*/15 * * * *",
+	);
+	assert.ok(hasCron);
 	assert.equal(SCHEDULED_INTERVAL_MS, 15 * 60 * 1000);
 });

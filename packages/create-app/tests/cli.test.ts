@@ -39,6 +39,17 @@ test("parseCli: --features splits on commas and trims spaces", () => {
 	assert.deepEqual(options.features, ["billing", "webhooks"]);
 });
 
+test("parseCli: empty --features fails with explicit error", () => {
+	assert.throws(
+		() => parseCli(["bun", "create-app", "--features", ""]),
+		/--features requires at least one feature id/,
+	);
+	assert.throws(
+		() => parseCli(["bun", "create-app", "--features", " ,  "]),
+		/--features requires at least one feature id/,
+	);
+});
+
 test("parseCli: --out and --force without a positional", () => {
 	const options = parseCli([
 		"bun",

@@ -1,7 +1,8 @@
-// Bindings, secrets and wrangler.jsonc vars come from the generated
-// worker-configuration.d.ts; this file only adds optional runtime vars it
-// does not know about (secrets set per environment, feature toggles).
+// Bindings and declared vars in cloudflare.config.ts come from the generated
+// .cloudflare/types/index.d.ts; this file adds optional runtime vars and
+// secrets set per environment that are not declared directly in the config.
 interface AppEnv {
+	BETTER_AUTH_SECRET?: string;
 	BETTER_AUTH_URL?: string;
 	GITHUB_CLIENT_ID?: string;
 	GITHUB_CLIENT_SECRET?: string;
@@ -9,6 +10,8 @@ interface AppEnv {
 	GOOGLE_CLIENT_SECRET?: string;
 	RESEND_API_KEY?: string;
 	EMAIL_FROM?: string;
+	TURNSTILE_SITE_KEY?: string;
+	TURNSTILE_SECRET_KEY?: string;
 	/** Local-only: log reset links and OTP codes instead of sending email. */
 	AUTH_ALLOW_INSECURE_LOGGING?: string;
 	/** Auth mode: `"local"` (default) or `"remote"` SSO client mode. */
@@ -33,6 +36,8 @@ interface AppEnv {
 	BILLING_REMOTE_URL?: string;
 	BILLING_REMOTE_TOKEN?: string;
 	BILLING_REMOTE_TIMEOUT_MS?: string;
+	S3_ACCESS_KEY_ID?: string;
+	S3_SECRET_ACCESS_KEY?: string;
 	S3_PUBLIC_BASE_URL?: string;
 	S3_SIGNING_ENDPOINT?: string;
 	PUBLIC_API_URL?: string;
@@ -54,6 +59,11 @@ interface AppEnv {
 	MCP_LOGIN_PAGE?: string;
 	MCP_CONSENT_PAGE?: string;
 	MCP_DCR_ENABLED?: string;
+	OAUTH_PROVIDER_ENABLED?: string;
+	OAUTH_LOGIN_PAGE?: string;
+	OAUTH_CONSENT_PAGE?: string;
+	OAUTH_DCR_ENABLED?: string;
+	OAUTH_SCOPES?: string;
 	POSTHOG_ENABLED?: string;
 	POSTHOG_API_KEY?: string;
 	POSTHOG_HOST?: string;

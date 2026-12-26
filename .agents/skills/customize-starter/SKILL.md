@@ -24,8 +24,8 @@ Ask **one question at a time** with recommended defaults:
    - **`saas`（推荐商业 SaaS）**: 组织、任务协作、附件、Webhook、订阅计费、API Key、OpenAPI。
    - **`ai`（推荐 AI / Agent 应用）**: `saas` + 应用内流式 AI 助手（带写入审批）+ 远程 MCP。
    - **`minimal`**: 仅保留核心组织与基础任务协作（9 个模块）。
-   - **`full`**: 与当前模板完全一致（25 个模块）。
-   - **`starter`** *(if available in `presets/presets/`)*: 极简 SaaS + AI 底座，不含任务表。
+   - **`auth-hub`**: 独立 OAuth 2.1 / OIDC 账号中心与计费中心（在 `minimal` 基础上增加 `oauth-provider` 与 `billing`）。
+   - **`full`**: 与当前模板完全一致（27 个模块）。
    - Run: `bun run create-app ../<project-slug> --preset <preset> --verify`
 3. **Q3 — Brand Identity & Theme**:
    Ask for:
@@ -46,8 +46,8 @@ Update all brand touchpoints consistently (never leave `"React Hono Template"` o
 3. **Landing Page & Locales**:
    - `apps/web/src/pages/landing.tsx` + `apps/web/src/i18n/locales/en/landing.ts` & `zh/landing.ts` (keep EN/ZH keys 100% aligned!).
 4. **Package & Worker Names**:
-   - Renaming configuration does not rename remote resources. For authorized provisioning, follow [setup-cloud](../setup-cloud/SKILL.md) with the `cf` CLI. Regenerate API bindings with `bun run --cwd apps/api cf-typegen` after editing the API configuration.
-   - Root `package.json` `"name"`, `apps/api/wrangler.jsonc` `"name"`, `apps/web/wrangler.jsonc` `"name"`, `apps/api/src/features/mcp/server.ts` server name (if MCP enabled).
+   - Renaming configuration does not rename remote resources. For authorized provisioning, follow [setup-cloud](../setup-cloud/SKILL.md) with `bun x cf`. Regenerate API bindings with `bun run --cwd apps/api cf-typegen` after editing the API configuration.
+   - Root `package.json` `"name"`, `apps/api/cloudflare.config.ts` `worker.name`, `apps/web/cloudflare.config.ts` `worker.name`, `apps/api/src/features/mcp/server.ts` server name (if MCP enabled).
 5. **Theme Swap *(if user provided tweakcn CSS)***:
    - Replace `packages/ui/src/styles/theme.css` with the user's `tweakcn.com` export (keep `@import "tailwindcss"` and `@layer base` inside `globals.css` rather than duplicating them if needed; verify fonts load cleanly).
 

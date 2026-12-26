@@ -6,8 +6,8 @@
 		"build": "turbo build",
 		"dev": "turbo dev",
 		"lint": "biome lint .",
-		"check": "biome ci .",
-		"test": "bun test packages/create-app/tests && bun test apps/api/tests && bun run --cwd apps/web test",
+		"check": "biome ci --error-on-warnings .",
+		"test": "bun test packages/shared/tests && bun test packages/create-app/tests && bun test apps/api/tests && bun run --cwd apps/web test",
 		"format": "biome format --write .",
 		"typecheck": "turbo typecheck",
 		"create-app": "bun packages/create-app/src/index.ts",
@@ -22,12 +22,12 @@
 	},
 	"packageManager": "bun@1.4.5",
 	"lint-staged": {
-		"*": [
+		"*.{ts,tsx,js,jsx,mjs,cjs,json,jsonc,css}": [
 			"biome check --write --no-errors-on-unmatched"
 		]
 	},
 	"engines": {
-		"node": ">=22.22.1"
+		"node": ">=22.23.0"
 	},
 	"workspaces": [
 		"apps/*",

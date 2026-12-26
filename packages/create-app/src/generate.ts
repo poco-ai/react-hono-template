@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { packageVersion } from "./cli";
@@ -31,7 +31,7 @@ export type GenerateArgs = {
 /** Short commit of the template repository, for `.create-app.json`. */
 function templateCommit(): string | null {
 	try {
-		return execSync("git rev-parse --short HEAD", {
+		return execFileSync("git", ["rev-parse", "--short", "HEAD"], {
 			cwd: REPO_ROOT,
 			encoding: "utf8",
 			stdio: ["ignore", "pipe", "ignore"],
@@ -111,9 +111,9 @@ export async function generate(args: GenerateArgs): Promise<void> {
 		log.info(`${templateOnly} files removed`);
 
 		log.step("rewrite aggregation files");
-		rewriteAggregators(staging, selection);
+		rewriteAggregators(staging, selection, path.basename(outDir));
 		log.info(
-			"manifest.ts, routes.ts, registry.ts, i18n, shared index, schema exports, web-types, wrangler, .dev.vars.example, README, tests",
+			"manifest.ts, routes.ts, registry.ts, i18n, shared index, schema exports, web-types, cloudflare.config.ts, .dev.vars.example, README, tests",
 		);
 
 		log.step("record selection manifest");
@@ -122,19 +122,22 @@ export async function generate(args: GenerateArgs): Promise<void> {
 		log.step("install workspace dependencies");
 		runOrThrow("bun", ["install"], staging, "bun install");
 
-		runOrThrow(
-			"bun",
-			["run", "cf-typegen"],
-			path.join(staging, "apps/api"),
-			"worker bindings",
-		);
+		if (!args.verify) {
+			// `--verify` runs `bun run typecheck`, which already invokes `cf-typegen`.
+			runOrThrow(
+				"bun",
+				["run", "cf-typegen"],
+				path.join(staging, "apps/api"),
+				"worker bindings",
+			);
+		}
 
 		// The generated project commits `routeTree.gen.ts`; always regenerate it
 		// (not only under --verify) so the output typechecks out of the box.
 		log.step("regenerate route tree");
 		runOrThrow(
-			"bunx",
-			["vite", "build"],
+			"bun",
+			["x", "vite", "build"],
 			path.join(staging, "apps/web"),
 			"web vite build (route tree)",
 		);
@@ -149,8 +152,8 @@ export async function generate(args: GenerateArgs): Promise<void> {
 
 		log.step("format generated files");
 		runOrThrow(
-			"bunx",
-			["biome", "check", "--write", "."],
+			"bun",
+			["x", "biome", "check", "--write", "."],
 			staging,
 			"biome check --write",
 		);
@@ -161,7 +164,7 @@ export async function generate(args: GenerateArgs): Promise<void> {
 
 		if (args.verify) {
 			log.step("self-check the generated project");
-			verifyOutput(staging);
+			verifyOutput(staging, { skipInstall: true, skipViteBuild: true });
 			log.step("all verification steps passed");
 		}
 	});

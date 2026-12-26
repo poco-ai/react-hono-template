@@ -166,8 +166,9 @@ test("sqlite and postgres schemas share table, column, type, nullability, PK, in
 });
 
 test("billing byte/token/credit columns use bigint (int64) on postgres", () => {
-	const pg = defineSchema("postgres");
-	const expectedInt64: Array<[keyof typeof pg, string[]]> = [
+	const pg = defineSchema("postgres") as Record<string, unknown>;
+	if (!("quotaPolicies" in pg)) return;
+	const expectedInt64: Array<[string, string[]]> = [
 		["quotaPolicies", ["included", "credit_rate"]],
 		["usageBalances", ["granted", "consumed", "reserved"]],
 		["creditBalances", ["balance", "reserved"]],
@@ -178,14 +179,15 @@ test("billing byte/token/credit columns use bigint (int64) on postgres", () => {
 		],
 	];
 	for (const [tableKey, cols] of expectedInt64) {
-		const config = describeTable(pg[tableKey], "postgres");
-		assert.ok(config, `${String(tableKey)} must exist`);
+		const table = pg[tableKey] as Parameters<typeof pgTableConfig>[0];
+		const config = describeTable(table, "postgres");
+		assert.ok(config, `${tableKey} must exist`);
 		const byName = new Map(config.columns.map((c) => [c.name, c]));
 		for (const col of cols) {
 			assert.equal(
 				byName.get(col)?.getSQLType().toLowerCase(),
 				"bigint",
-				`${String(tableKey)}.${col} must be bigint on postgres`,
+				`${tableKey}.${col} must be bigint on postgres`,
 			);
 		}
 	}

@@ -1,6 +1,6 @@
 # API
 
-Hono，部署在 Cloudflare Workers。从仓库根目录 `bun run dev` 会和 Web 一起启动；只跑 API 时：
+Hono，部署在 Cloudflare Workers（通过 `cf` CLI，也支持自建 Bun 进程）。从仓库根目录 `bun run dev` 会和 Web 一起启动；只跑 API 时：
 
 ```sh
 bun install
@@ -13,9 +13,7 @@ bun run dev
 bun run deploy
 ```
 
-线上示例：<https://react-hono-api.poco-ai.workers.dev>
-
-改了 `wrangler.jsonc` 的 binding 之后：
+改了 `cloudflare.config.ts` 的 binding 之后：
 
 ```sh
 bun run cf-typegen

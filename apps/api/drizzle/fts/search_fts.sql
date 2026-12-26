@@ -1,6 +1,6 @@
 -- Full-text search indexes (FTS5) for issues and comments — re-runnable.
 --
--- This file is NOT a migration (wrangler only applies
+-- This file is NOT a migration (`cf d1 migrations apply` only applies
 -- `drizzle/*/migration.sql`). It mirrors
 -- `drizzle/20261124084722_search_fts/migration.sql` (the second migration,
 -- applied right after the baseline) and can be executed any number of times:
@@ -11,10 +11,11 @@
 -- Drizzle-kit/D1 implement "alter table" as create/copy/drop/rename, which
 -- silently drops the triggers that keep the FTS index in sync (the virtual
 -- tables themselves survive). Any migration that rebuilds `issues` or
--- `comments` must be followed by:
+-- `comments` must be followed by (replacing <DB_UUID> with `worker.env.DB.id`
+-- from `apps/api/cloudflare.config.ts`):
 --
---   bunx wrangler d1 execute DB --local  --file=drizzle/fts/search_fts.sql
---   bunx wrangler d1 execute DB --remote --file=drizzle/fts/search_fts.sql
+--   bun x cf d1 query <DB_UUID> --local  --sql "$(cat drizzle/fts/search_fts.sql)"
+--   bun x cf d1 query <DB_UUID>          --sql "$(cat drizzle/fts/search_fts.sql)"
 --
 -- Do not use `drizzle-kit push` to bypass migrations: it can also rebuild
 -- tables without restoring the triggers. The search tests assert the six

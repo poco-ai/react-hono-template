@@ -4,13 +4,15 @@
 	"type": "module",
 	"private": true,
 	"scripts": {
-		"typecheck": "tsc --noEmit"
+		"test": "bun test",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tests.json"
 	},
 	"exports": {
 		".": "./src/index.ts",
 		"./*": "./src/*.ts"
 	},
 	"devDependencies": {
+		"@types/node": "^26.6.11",
 		"typescript": "~7.0.2"
 	},
 	"dependencies": {

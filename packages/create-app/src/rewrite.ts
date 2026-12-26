@@ -9,8 +9,38 @@ import path from "node:path";
 import { globToRegExp } from "./glob";
 import type { ResolvedSelection } from "./manifest";
 import { featureTableKeys, i18nNamespaces, registryOrder } from "./meta";
+import {
+	extractConstArrayLiterals,
+	extractFieldArrayLiterals,
+	inspectCloudflareConfig,
+	parseImports,
+	parseModuleSpecifiers,
+	pruneObjectProperties,
+	pruneRegistry,
+	pruneSchema,
+	pruneStarExports,
+	removeParameterProps,
+	replaceStringUnionType,
+	sanitizeCloudflareConfigAst,
+	stripRouteCallsAst,
+} from "./typescript-source";
 
-import { parseImports, pruneRegistry, pruneSchema } from "./typescript-source";
+const BANNED_AUTHOR_VALUES = [
+	"d9972c1e-73c5-4d0b-8a37-649f06b46fee",
+	"104dbf8a6fae459682493aee112b46ed",
+	"e3299b6523b3e90e23ce76f0004eda78",
+	"poco-ai.workers.dev",
+] as const;
+
+/** Normalizes an output directory basename into a Cloudflare-safe worker slug. */
+export function deriveProjectSlug(rawName: string): string {
+	const slug = rawName
+		.toLowerCase()
+		.replace(/[^a-z0-9-]+/g, "-")
+		.replace(/-{2,}/g, "-")
+		.replace(/^-+|-+$/g, "");
+	return slug || "my-app";
+}
 
 /** Removes `import` statements whose module matches `shouldRemove`. */
 export function removeImports(
@@ -28,101 +58,12 @@ export function removeImports(
 	return { source: result, removedNames };
 }
 
-function isSkipped(
-	source: string,
-	index: number,
-	state: { quote?: string },
-): boolean | number {
-	const char = source[index];
-	if (state.quote) {
-		if (char === "\\") return true;
-		if (char === state.quote) state.quote = undefined;
-		return true;
-	}
-	if (char === '"' || char === "'" || char === "`") {
-		state.quote = char;
-		return true;
-	}
-	if (char === "/" && source[index + 1] === "/") {
-		const newline = source.indexOf("\n", index);
-		return newline === -1 ? true : newline + 1;
-	}
-	if (char === "/" && source[index + 1] === "*") {
-		const close = source.indexOf("*/", index + 2);
-		return close === -1 ? true : close + 2;
-	}
-	return false;
-}
-
-/** Balanced character matcher that skips strings and comments. */
-export function findMatching(
-	source: string,
-	openIndex: number,
-	open: string,
-	close: string,
-): number {
-	let depth = 0;
-	const state: { quote?: string } = {};
-	for (let i = openIndex; i < source.length; i++) {
-		const skip = isSkipped(source, i, state);
-		if (skip === true) continue;
-		if (typeof skip === "number") {
-			i = skip - 1;
-			continue;
-		}
-		if (state.quote) continue;
-		const char = source[i];
-		if (char === open) depth++;
-		else if (char === close) {
-			depth--;
-			if (depth === 0) return i;
-		}
-	}
-	throw new Error(`unbalanced "${open}" at offset ${openIndex}`);
-}
-
-/** Removes `.route(...)` chain calls that reference a removed import. */
+/** Removes `.route(...)` chain calls that reference a removed import (AST-based). */
 export function stripRouteCalls(
 	source: string,
 	removedNames: readonly string[],
 ): string {
-	if (removedNames.length === 0) return source;
-	const matchers = removedNames.map(
-		(name) => new RegExp(`\\b${name.replace(/[$]/g, "\\$")}\\b`),
-	);
-	const ranges: Array<{ start: number; end: number }> = [];
-	let index = 0;
-	while (true) {
-		const found = source.indexOf(".route(", index);
-		if (found === -1) break;
-		const open = source.indexOf("(", found + ".route".length);
-		const close = findMatching(source, open, "(", ")");
-		const block = source.slice(found, close + 1);
-		index = close + 1;
-		if (!matchers.some((matcher) => matcher.test(block))) continue;
-		let start = found;
-		while (
-			start > 0 &&
-			(source[start - 1] === "\t" || source[start - 1] === " ")
-		) {
-			start--;
-		}
-		let end = close + 1;
-		while (
-			source[end] === "\t" ||
-			source[end] === " " ||
-			source[end] === "\r"
-		) {
-			end++;
-		}
-		if (source[end] === "\n") end++;
-		ranges.push({ start, end });
-	}
-	let result = source;
-	for (const range of ranges.reverse()) {
-		result = result.slice(0, range.start) + result.slice(range.end);
-	}
-	return result;
+	return stripRouteCallsAst(source, removedNames);
 }
 
 const readOut = (outDir: string, relativePath: string): string =>
@@ -142,17 +83,6 @@ function disabledFeatureIds(preset: ResolvedSelection): string[] {
 		.map((feature) => feature.id);
 }
 
-function removeArrayEntries(
-	source: string,
-	entries: readonly string[],
-): string {
-	const targets = new Set(entries.map((entry) => entry.trim()));
-	return source
-		.split("\n")
-		.filter((line) => !targets.has(line.trim()))
-		.join("\n");
-}
-
 function rewriteApiManifest(outDir: string, preset: ResolvedSelection): void {
 	const relativePath = "apps/api/src/manifest.ts";
 	const disabled = new Set(disabledFeatureIds(preset));
@@ -168,6 +98,18 @@ function rewriteApiManifest(outDir: string, preset: ResolvedSelection): void {
 	writeOut(outDir, relativePath, source);
 }
 
+function rewriteApiApp(outDir: string, preset: ResolvedSelection): void {
+	const relativePath = "apps/api/src/app.ts";
+	let source = stripFeatureMarkers(readOut(outDir, relativePath), "//", preset);
+	if (!preset.enabled.has("mcp")) {
+		source = removeImports(
+			source,
+			(module) => module === "./features/mcp/config",
+		).source;
+	}
+	writeOut(outDir, relativePath, source);
+}
+
 function rewriteApiRoutes(outDir: string, preset: ResolvedSelection): void {
 	const relativePath = "apps/api/src/routes.ts";
 	let source = readOut(outDir, relativePath);
@@ -178,12 +120,10 @@ function rewriteApiRoutes(outDir: string, preset: ResolvedSelection): void {
 		const id = featureModules(module);
 		return Boolean(id && disabled.includes(id));
 	});
-	source = stripRouteCalls(removed.source, removed.removedNames);
+	source = stripRouteCallsAst(removed.source, removed.removedNames);
 
 	if (disabled.includes("mcp")) {
-		source = source
-			.replace(/\n\tmcp = resolveMcpConfig\(\),\n/, "\n")
-			.replace(/\n\tmcp\?: McpConfig;\n/, "\n");
+		source = removeParameterProps(source, new Set(["mcp"]));
 	}
 	writeOut(outDir, relativePath, source);
 }
@@ -225,35 +165,27 @@ function rewriteI18nAggregators(
 	}
 	for (const language of ["en", "zh"]) {
 		const relativePath = `apps/web/src/i18n/locales/${language}.ts`;
-		let source = readOut(outDir, relativePath);
-		const removed = removeImports(source, (module) =>
+		const removed = removeImports(readOut(outDir, relativePath), (module) =>
 			[...namespaces].some(
 				(namespace) => module === `./${language}/${namespace}`,
 			),
 		);
-		source = removed.source;
 		writeOut(
 			outDir,
 			relativePath,
-			removeArrayEntries(
-				source,
-				removed.removedNames.map((name) => `${name},`),
-			),
+			pruneObjectProperties(removed.source, new Set(removed.removedNames)),
 		);
 	}
 }
 
 function rewriteSharedIndex(outDir: string, preset: ResolvedSelection): void {
 	const relativePath = "packages/shared/src/index.ts";
-	let source = readOut(outDir, relativePath);
 	const patterns = disabledClaimPatternsFor(preset);
-	const lines = source.split("\n").filter((line) => {
-		const match = line.trim().match(/^export \* from "\.\/([^"]+)";$/);
-		if (!match) return true;
-		const target = `packages/shared/src/${match[1]}.ts`;
-		return !patterns.some((pattern) => pattern.test(target));
+	const source = pruneStarExports(readOut(outDir, relativePath), (module) => {
+		if (!module.startsWith("./")) return false;
+		const target = `packages/shared/src/${module.slice(2)}.ts`;
+		return patterns.some((pattern) => pattern.test(target));
 	});
-	source = lines.join("\n");
 	writeOut(outDir, relativePath, source);
 }
 
@@ -291,65 +223,6 @@ function rewriteApiSchema(outDir: string, preset: ResolvedSelection): void {
 	}
 }
 
-function extractFieldArray(source: string, field: string): string {
-	const match = source.match(new RegExp(`\\b${field}:\\s*\\(\\)\\s*=>\\s*\\[`));
-	if (!match) return "";
-	const open = (match.index ?? 0) + match[0].length - 1;
-	const close = findMatching(source, open, "[", "]");
-	return source.slice(open, close + 1);
-}
-
-function extractConstArray(source: string, name: string): string {
-	const match = source.match(new RegExp(`export const ${name}[^=]*=\\s*\\[`));
-	if (!match) return "";
-	const open = (match.index ?? 0) + match[0].length - 1;
-	const close = findMatching(source, open, "[", "]");
-	return source.slice(open, close + 1);
-}
-
-function literals(segment: string, key: string): string[] {
-	return [...segment.matchAll(new RegExp(`\\b${key}:\\s*"([^"]+)"`, "g"))].map(
-		(match) => match[1],
-	);
-}
-
-function unique(values: readonly string[]): string[] {
-	return [...new Set(values)];
-}
-
-function existingUnionEntries(source: string, typeName: string): string[] {
-	const match = source.match(
-		new RegExp(`export type ${typeName} =([\\s\\S]*?);`),
-	);
-	if (!match) return [];
-	return [...match[1].matchAll(/"([^"]+)"/g)].map((entry) => entry[1]);
-}
-
-function renderUnion(typeName: string, entries: readonly string[]): string {
-	const values = unique(entries);
-	if (values.length === 0) return `export type ${typeName} = never;`;
-	return `export type ${typeName} =\n${values
-		.map((value) => `\t| "${value}"`)
-		.join("\n")};`;
-}
-
-function replaceUnion(
-	source: string,
-	typeName: string,
-	entries: readonly string[],
-): string {
-	const ordered = [
-		...existingUnionEntries(source, typeName).filter((entry) =>
-			entries.includes(entry),
-		),
-		...entries,
-	];
-	return source.replace(
-		new RegExp(`export type ${typeName} =[\\s\\S]*?;`),
-		renderUnion(typeName, ordered),
-	);
-}
-
 function rewriteWebTypes(outDir: string, preset: ResolvedSelection): void {
 	const relativePath = "apps/web/src/features/web-types.ts";
 	let source = readOut(outDir, relativePath);
@@ -379,16 +252,14 @@ function rewriteWebTypes(outDir: string, preset: ResolvedSelection): void {
 	);
 
 	sidebarTo.push(
-		...literals(extractConstArray(coreSidebar, "CORE_SIDEBAR_NAV"), "to"),
+		...extractConstArrayLiterals(coreSidebar, "CORE_SIDEBAR_NAV", "to"),
 	);
 	settingsTo.push(
-		...literals(extractConstArray(coreSettings, "CORE_SETTINGS_NAV"), "to"),
+		...extractConstArrayLiterals(coreSettings, "CORE_SETTINGS_NAV", "to"),
 	);
-	adminTo.push(
-		...literals(extractConstArray(coreAdmin, "CORE_ADMIN_NAV"), "to"),
-	);
+	adminTo.push(...extractConstArrayLiterals(coreAdmin, "CORE_ADMIN_NAV", "to"));
 	mobileTo.push(
-		...literals(extractConstArray(coreMobile, "CORE_MOBILE_TABS"), "to"),
+		...extractConstArrayLiterals(coreMobile, "CORE_MOBILE_TABS", "to"),
 	);
 
 	for (const id of registryOrder()) {
@@ -402,24 +273,43 @@ function rewriteWebTypes(outDir: string, preset: ResolvedSelection): void {
 		);
 		if (!relative) continue;
 		const webSource = readOut(outDir, relative);
-		const nav = extractFieldArray(webSource, "nav");
-		sidebarTo.push(...literals(nav, "to"));
-		sidebarLabels.push(...literals(nav, "labelKey"));
+		sidebarTo.push(...extractFieldArrayLiterals(webSource, "nav", "to"));
+		sidebarLabels.push(
+			...extractFieldArrayLiterals(webSource, "nav", "labelKey"),
+		);
 		settingsTo.push(
-			...literals(extractFieldArray(webSource, "settingsNav"), "to"),
+			...extractFieldArrayLiterals(webSource, "settingsNav", "to"),
 		);
-		adminTo.push(...literals(extractFieldArray(webSource, "adminNav"), "to"));
-		mobileTo.push(
-			...literals(extractFieldArray(webSource, "mobileTabs"), "to"),
-		);
+		adminTo.push(...extractFieldArrayLiterals(webSource, "adminNav", "to"));
+		mobileTo.push(...extractFieldArrayLiterals(webSource, "mobileTabs", "to"));
 	}
 
-	source = replaceUnion(source, "OrgSidebarNavTo", sidebarTo);
-	source = replaceUnion(source, "OrgSidebarNavLabelKey", sidebarLabels);
-	source = replaceUnion(source, "SettingsNavTo", settingsTo);
-	source = replaceUnion(source, "AdminNavTo", adminTo);
-	source = replaceUnion(source, "MobileTabTo", mobileTo);
+	source = replaceStringUnionType(source, "OrgSidebarNavTo", sidebarTo);
+	source = replaceStringUnionType(
+		source,
+		"OrgSidebarNavLabelKey",
+		sidebarLabels,
+	);
+	source = replaceStringUnionType(source, "SettingsNavTo", settingsTo);
+	source = replaceStringUnionType(source, "AdminNavTo", adminTo);
+	source = replaceStringUnionType(source, "MobileTabTo", mobileTo);
 	writeOut(outDir, relativePath, source);
+}
+
+function markerRegexes(commentPrefix: string): {
+	startRe: RegExp;
+	endRe: RegExp;
+} {
+	const suffix = commentPrefix === "<!--" ? "\\s*-->" : "";
+	const escaped = commentPrefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	return {
+		startRe: new RegExp(
+			`^\\s*${escaped} @feature:([a-z0-9-]+):start${suffix}\\s*$`,
+		),
+		endRe: new RegExp(
+			`^\\s*${escaped} @feature:([a-z0-9-]+):end${suffix}\\s*$`,
+		),
+	};
 }
 
 /**
@@ -427,12 +317,7 @@ function rewriteWebTypes(outDir: string, preset: ResolvedSelection): void {
  * would silently delete the rest of the file.
  */
 function assertMarkerPairs(source: string, commentPrefix: string): void {
-	const startRe = new RegExp(
-		`^\\s*${commentPrefix} @feature:([a-z0-9-]+):start\\s*$`,
-	);
-	const endRe = new RegExp(
-		`^\\s*${commentPrefix} @feature:([a-z0-9-]+):end\\s*$`,
-	);
+	const { startRe, endRe } = markerRegexes(commentPrefix);
 	const open: string[] = [];
 	for (const line of source.split("\n")) {
 		const start = line.match(startRe);
@@ -460,22 +345,16 @@ function assertMarkerPairs(source: string, commentPrefix: string): void {
 	}
 }
 
-function stripFeatureMarkers(
+export function stripFeatureMarkers(
 	source: string,
 	commentPrefix: string,
 	preset: ResolvedSelection,
 ): string {
 	assertMarkerPairs(source, commentPrefix);
-	const lines = source.split("\n");
+	const { startRe, endRe } = markerRegexes(commentPrefix);
 	const output: string[] = [];
 	let skip = false;
-	const startRe = new RegExp(
-		`^\\s*${commentPrefix} @feature:([a-z0-9-]+):start\\s*$`,
-	);
-	const endRe = new RegExp(
-		`^\\s*${commentPrefix} @feature:([a-z0-9-]+):end\\s*$`,
-	);
-	for (const line of lines) {
+	for (const line of source.split("\n")) {
 		const start = line.match(startRe);
 		if (start) {
 			skip = !preset.enabled.has(start[1]);
@@ -491,139 +370,86 @@ function stripFeatureMarkers(
 	return output.join("\n");
 }
 
-/** Removes JSONC trailing commas outside strings/comments. */
-export function removeTrailingCommas(source: string): string {
-	let result = "";
-	const state: { quote?: string } = {};
-	for (let i = 0; i < source.length; i++) {
-		if (state.quote) {
-			result += source[i];
-			if (source[i] === "\\") {
-				result += source[i + 1] ?? "";
-				i++;
-			} else if (source[i] === state.quote) {
-				state.quote = undefined;
-			}
-			continue;
+function assertNoAuthorValues(filePath: string, source: string): void {
+	for (const needle of BANNED_AUTHOR_VALUES) {
+		if (source.includes(needle)) {
+			throw new Error(
+				`${filePath} still contains template-author value "${needle}"`,
+			);
 		}
-		const char = source[i];
-		if (char === '"' || char === "'" || char === "`") {
-			state.quote = char;
-			result += char;
-			continue;
-		}
-		if (char === "/" && source[i + 1] === "/") {
-			const newline = source.indexOf("\n", i);
-			if (newline === -1) {
-				result += source.slice(i);
-				break;
-			}
-			result += source.slice(i, newline);
-			i = newline - 1;
-			continue;
-		}
-		if (char === "/" && source[i + 1] === "*") {
-			const close = source.indexOf("*/", i + 2);
-			if (close === -1) {
-				result += source.slice(i);
-				break;
-			}
-			result += source.slice(i, close + 2);
-			i = close + 1;
-			continue;
-		}
-		if (char === ",") {
-			let lookahead = i + 1;
-			while (lookahead < source.length && /\s/.test(source[lookahead] ?? "")) {
-				lookahead++;
-			}
-			if (source[lookahead] === "}" || source[lookahead] === "]") {
-				continue;
-			}
-		}
-		result += char;
 	}
-	return result;
 }
 
-/** Strips comments so `JSON.parse` can validate a JSONC document. */
-export function stripJsonComments(source: string): string {
-	let result = "";
-	const state: { quote?: string } = {};
-	for (let i = 0; i < source.length; i++) {
-		if (state.quote) {
-			result += source[i];
-			if (source[i] === "\\") {
-				result += source[i + 1] ?? "";
-				i++;
-			} else if (source[i] === state.quote) {
-				state.quote = undefined;
-			}
-			continue;
-		}
-		const char = source[i];
-		if (char === '"' || char === "'" || char === "`") {
-			state.quote = char;
-			result += char;
-			continue;
-		}
-		if (char === "/" && source[i + 1] === "/") {
-			const newline = source.indexOf("\n", i);
-			if (newline === -1) break;
-			i = newline - 1;
-			result += "\n";
-			continue;
-		}
-		if (char === "/" && source[i + 1] === "*") {
-			const close = source.indexOf("*/", i + 2);
-			if (close === -1) break;
-			i = close + 1;
-			continue;
-		}
-		result += char;
-	}
-	return result;
-}
+export function rewriteCloudflareConfig(
+	outDir: string,
+	preset: ResolvedSelection,
+	projectName?: string,
+): void {
+	const slug = deriveProjectSlug(projectName ?? path.basename(outDir));
 
-function rewriteWrangler(outDir: string, preset: ResolvedSelection): void {
-	const relativePath = "apps/api/wrangler.jsonc";
-	let source = readOut(outDir, relativePath);
-	source = stripFeatureMarkers(source, "//", preset);
-	source = removeTrailingCommas(source);
-	const parsed = JSON.parse(stripJsonComments(source)) as {
-		name?: string;
-		queues?: unknown;
-		ratelimits?: Array<{ name: string }>;
-		vars?: Record<string, string>;
-	};
-	const rateLimitNames = (parsed.ratelimits ?? []).map((entry) => entry.name);
-	if (!preset.enabled.has("webhooks") && parsed.queues) {
-		throw new Error("wrangler.jsonc still declares queues without webhooks");
+	const apiRelative = "apps/api/cloudflare.config.ts";
+	let apiSource = stripFeatureMarkers(
+		readOut(outDir, apiRelative),
+		"//",
+		preset,
+	);
+	apiSource = sanitizeCloudflareConfigAst(apiSource, {
+		workerName: `${slug}-api`,
+		d1Name: `${slug}-db`,
+		queueName: `${slug}-webhooks`,
+		dlqName: `${slug}-webhooks-dlq`,
+		s3Bucket: `${slug}-attachments`,
+	});
+	const inspected = inspectCloudflareConfig(apiSource);
+	if (
+		!preset.enabled.has("webhooks") &&
+		(inspected.hasQueueTrigger || inspected.envKeys.includes("WEBHOOK_QUEUE"))
+	) {
+		throw new Error(
+			"apps/api/cloudflare.config.ts still declares queue config without webhooks",
+		);
 	}
 	if (!preset.enabled.has("mcp")) {
-		for (const name of Object.keys(parsed.vars ?? {})) {
+		for (const name of inspected.envKeys) {
 			if (name.startsWith("MCP_")) {
-				throw new Error(`wrangler.jsonc still declares ${name} without mcp`);
+				throw new Error(
+					`apps/api/cloudflare.config.ts still declares ${name} without mcp`,
+				);
 			}
 		}
 	}
 	if (!preset.enabled.has("attachments")) {
-		for (const name of Object.keys(parsed.vars ?? {})) {
+		for (const name of inspected.envKeys) {
 			if (name.startsWith("S3_")) {
 				throw new Error(
-					`wrangler.jsonc still declares ${name} without attachments`,
+					`apps/api/cloudflare.config.ts still declares ${name} without attachments`,
 				);
 			}
 		}
 	}
 	if (!preset.enabled.has("ai")) {
-		for (const name of rateLimitNames) {
-			if (name.startsWith("RATE_LIMITER_AI_")) {
-				throw new Error(`wrangler.jsonc still declares ${name} without ai`);
+		for (const name of inspected.envKeys) {
+			if (name.startsWith("RATE_LIMITER_AI_") || name.startsWith("AI_")) {
+				throw new Error(
+					`apps/api/cloudflare.config.ts still declares ${name} without ai`,
+				);
 			}
 		}
 	}
-	writeOut(outDir, relativePath, source);
+	assertNoAuthorValues(apiRelative, apiSource);
+	writeOut(outDir, apiRelative, apiSource);
+
+	const webRelative = "apps/web/cloudflare.config.ts";
+	let webSource = stripFeatureMarkers(
+		readOut(outDir, webRelative),
+		"//",
+		preset,
+	);
+	webSource = sanitizeCloudflareConfigAst(webSource, {
+		workerName: `${slug}-web`,
+	});
+	assertNoAuthorValues(webRelative, webSource);
+	writeOut(outDir, webRelative, webSource);
 }
 
 function rewriteDevVars(outDir: string, preset: ResolvedSelection): void {
@@ -637,47 +463,24 @@ function rewriteDevVars(outDir: string, preset: ResolvedSelection): void {
 
 function rewriteReadme(outDir: string, preset: ResolvedSelection): void {
 	const relativePath = "README.md";
-	const source = readOut(outDir, relativePath);
+	const source = stripFeatureMarkers(
+		readOut(outDir, relativePath),
+		"<!--",
+		preset,
+	);
 	const header =
 		preset.mode === "custom"
-			? `> 本项目由 [react-hono-template](https://github.com/poco-ai/react-hono-template) 自定义选择生成（${preset.features.length} 个特性，minimal 基座）。模板仓库后续的改动不会自动同步，需要按上游 diff 自行合并。\n\n`
-			: `> 本项目由 [react-hono-template](https://github.com/poco-ai/react-hono-template) 的 \`${preset.name}\` preset 生成。模板仓库后续的改动不会自动同步，需要按上游 diff 自行合并。\n\n`;
+			? `> Generated from [react-hono-template](https://github.com/poco-ai/react-hono-template) with a custom selection (${preset.features.length} features on the minimal base).\n\n`
+			: `> Generated from [react-hono-template](https://github.com/poco-ai/react-hono-template) preset \`${preset.name}\`.\n\n`;
 	const allowedDocs = new Set(preset.decl.docs ?? []);
 	const lines = source.split("\n").filter((line) => {
-		if (line.includes("线上示例：")) return false;
+		if (line.includes("poco-ai.workers.dev")) return false;
 		if (line.startsWith("[![") && line.includes("img.shields.io")) return false;
 		const row = line.match(/^\| \[[^\]]+\]\((docs\/[^)]+)\)/);
 		if (row && !allowedDocs.has(row[1])) return false;
-		if (!preset.enabled.has("api-keys") && line.includes("- **开放能力**")) {
-			return false;
-		}
-		if (!preset.enabled.has("billing") && line.includes("- **订阅**")) {
-			return false;
-		}
-		if (!preset.enabled.has("ai") && line.includes("- **AI 与 MCP**")) {
-			return false;
-		}
-		if (
-			!preset.enabled.has("attachments") &&
-			line.includes("- **内容与附件**")
-		) {
-			return false;
-		}
-		if (!preset.enabled.has("ai") && line.includes("| [AI 与 MCP]")) {
-			return false;
-		}
 		return true;
 	});
-	const joined = lines
-		.map((line) => {
-			if (!line.startsWith("面向 Cloudflare")) return line;
-			let intro = line;
-			if (!preset.enabled.has("billing")) intro = intro.replace("、订阅", "");
-			if (!preset.enabled.has("ai")) intro = intro.replace("和 AI", "");
-			return intro.replace(/ {2,}/g, " ").replace(/\s+这条/, "这条");
-		})
-		.join("\n");
-	writeOut(outDir, relativePath, `${header}${joined}`);
+	writeOut(outDir, relativePath, `${header}${lines.join("\n")}`);
 }
 
 function rewriteRootPackage(outDir: string): void {
@@ -723,6 +526,9 @@ function rewriteApiTsconfig(outDir: string): void {
 }
 
 const TEST_REQUIREMENTS: Record<string, string[]> = {
+	"packages/shared/tests/api-key-scopes.test.ts": ["api-keys"],
+	"packages/shared/tests/oauth-client.test.ts": ["oauth-provider"],
+	"packages/shared/tests/webhook-url.test.ts": ["webhooks"],
 	"apps/api/tests/search-capabilities.test.ts": ["capabilities"],
 	"apps/api/tests/routes.test.ts": ["attachments"],
 	"apps/api/tests/cleanup.test.ts": ["attachments", "webhooks", "recurrences"],
@@ -747,34 +553,67 @@ const TEST_REQUIREMENTS: Record<string, string[]> = {
 		"public-api",
 	],
 	"apps/web/tests/issue-route-state.test.ts": ["cycles"],
+	"apps/web/tests/phase4-frontend.test.ts": ["billing"],
 };
 
-function rewriteTests(outDir: string, preset: ResolvedSelection): number {
-	const smokePath = "apps/api/tests/postgres-smoke.impl.ts";
-	writeOut(
-		outDir,
-		smokePath,
-		stripFeatureMarkers(readOut(outDir, smokePath), "//", preset),
-	);
-	const disabled = disabledFeatureIds(preset);
-	const needles: string[] = [];
-	for (const id of disabled) {
-		needles.push(`features/${id}/`, `@/features/${id}`, `@api/features/${id}`);
+function walkTestFiles(rootDir: string, relativeBase: string): string[] {
+	if (!existsSync(rootDir)) return [];
+	const files: string[] = [];
+	for (const entry of readdirSync(rootDir, { withFileTypes: true })) {
+		const relative = `${relativeBase}/${entry.name}`;
+		const absolute = path.join(rootDir, entry.name);
+		if (entry.isDirectory()) {
+			files.push(...walkTestFiles(absolute, relative));
+		} else if (entry.isFile() && /\.(?:ts|tsx)$/.test(entry.name)) {
+			files.push(relative);
+		}
 	}
+	return files;
+}
+
+function importsDisabledFeature(
+	source: string,
+	relativePath: string,
+	disabled: ReadonlySet<string>,
+): boolean {
+	for (const specifier of parseModuleSpecifiers(source, relativePath)) {
+		if (/(?:^|\/)presets(?:\/|$)/.test(specifier)) return true;
+		const match = specifier.match(/(?:^|\/)features\/([a-z0-9-]+)(?:\/|$)/);
+		if (match && disabled.has(match[1])) return true;
+	}
+	return false;
+}
+
+export function rewriteTests(
+	outDir: string,
+	preset: ResolvedSelection,
+): number {
+	const smokePath = "apps/api/tests/postgres-smoke.impl.ts";
+	if (existsSync(path.join(outDir, smokePath))) {
+		writeOut(
+			outDir,
+			smokePath,
+			stripFeatureMarkers(readOut(outDir, smokePath), "//", preset),
+		);
+	}
+	const disabled = new Set(disabledFeatureIds(preset));
 	let deleted = 0;
-	for (const testsDir of ["apps/api/tests", "apps/web/tests"]) {
-		const absoluteDir = path.join(outDir, testsDir);
-		if (!existsSync(absoluteDir)) continue;
-		for (const entry of readdirSync(absoluteDir, { withFileTypes: true })) {
-			if (!entry.isFile() || !entry.name.endsWith(".ts")) continue;
-			const relativePath = `${testsDir}/${entry.name}`;
+	for (const testsDir of [
+		"apps/api/tests",
+		"apps/web/tests",
+		"packages/shared/tests",
+	]) {
+		const files = walkTestFiles(path.join(outDir, testsDir), testsDir);
+		for (const relativePath of files) {
 			const absolutePath = path.join(outDir, relativePath);
 			const content = readFileSync(absolutePath, "utf8");
 			const required = TEST_REQUIREMENTS[relativePath] ?? [];
 			const missing = required.some((id) => !preset.enabled.has(id));
-			const touchedDisabled =
-				content.includes("presets/") ||
-				needles.some((needle) => content.includes(needle));
+			const touchedDisabled = importsDisabledFeature(
+				content,
+				relativePath,
+				disabled,
+			);
 			if (!missing && !touchedDisabled) continue;
 			unlinkSync(absolutePath);
 			deleted++;
@@ -783,19 +622,47 @@ function rewriteTests(outDir: string, preset: ResolvedSelection): number {
 	return deleted;
 }
 
+function rewriteDockerfile(outDir: string): void {
+	const relativePath = "apps/api/Dockerfile";
+	const source = readOut(outDir, relativePath);
+	const stripped = source
+		.split("\n")
+		.filter(
+			(line) =>
+				!/^COPY\s+(?:packages\/create-app|presets)\/package\.json\b/.test(
+					line.trim(),
+				),
+		)
+		.join("\n");
+	if (
+		stripped.includes("packages/create-app/package.json") ||
+		stripped.includes("presets/package.json")
+	) {
+		throw new Error(
+			`${relativePath} still references template-only workspace manifests`,
+		);
+	}
+	writeOut(outDir, relativePath, stripped);
+}
+
+export { rewriteDockerfile };
+
 export function rewriteAggregators(
 	outDir: string,
 	preset: ResolvedSelection,
+	projectName?: string,
 ): void {
 	rewriteApiManifest(outDir, preset);
+	rewriteApiApp(outDir, preset);
 	rewriteApiRoutes(outDir, preset);
 	rewriteWebRegistry(outDir, preset);
 	rewriteI18nAggregators(outDir, preset);
 	rewriteSharedIndex(outDir, preset);
 	rewriteApiSchema(outDir, preset);
 	rewriteWebTypes(outDir, preset);
-	rewriteWrangler(outDir, preset);
+	rewriteCloudflareConfig(outDir, preset, projectName);
 	rewriteDevVars(outDir, preset);
+	rewriteDockerfile(outDir);
 	rewriteReadme(outDir, preset);
 	rewriteRootPackage(outDir);
 	rewriteApiTsconfig(outDir);
