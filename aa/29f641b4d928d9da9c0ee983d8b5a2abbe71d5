@@ -1,0 +1,46 @@
+apps/api/src/features/analytics/services/growth.service.ts
+  s_0f4d755e1593fa::t_bb06f57a5d6580 5,117,136,173,181,188
+  s_0f4d755e1593fa::t_2bf973187e5197 30,160-164,174-178
+  s_0f4d755e1593fa::t_aa1ebd6d890130 22,25-28,48,77,79-85,88
+  s_0f4d755e1593fa::t_e9f17a3bc4a30a 1-4,6-21,23-24,31-47,49-76,78,86-87,89-116,118-135,137-159,165-172,179-180,182-187,189-213
+  s_0f4d755e1593fa::t_e545070b96a0bb 29
+apps/api/src/features/analytics/routes/growth.ts
+  s_0f4d755e1593fa::t_e9f17a3bc4a30a 1-38
+apps/api/src/core/lib/ports/analytics.ts
+  s_0f4d755e1593fa::t_aa1ebd6d890130 20-21
+apps/api/src/core/lib/auth.ts
+  s_0f4d755e1593fa::t_aa1ebd6d890130 522-524,532-533,537-545,590,614,616-622,638
+  s_0f4d755e1593fa::t_bb06f57a5d6580 592,633
+apps/api/tests/analytics.test.ts
+  s_0f4d755e1593fa::t_924a1aacddb200 190-195,213
+apps/api/src/features/issues/services/issue.service.ts
+  s_0f4d755e1593fa::t_aa1ebd6d890130 523,697-702
+  s_0f4d755e1593fa::t_72f1fc6c60a5b1 703
+apps/api/src/features/analytics/posthog.ts
+  s_0f4d755e1593fa::t_aa1ebd6d890130 146-149
+apps/api/src/features/issues/routes/issues.ts
+  s_0f4d755e1593fa::t_aa1ebd6d890130 10,17-21
+apps/api/src/features/issues/module.ts
+  s_0f4d755e1593fa::t_aa1ebd6d890130 54
+apps/api/tests/growth.test.ts
+  s_0f4d755e1593fa::t_bb06f57a5d6580 133
+  s_0f4d755e1593fa::t_924a1aacddb200 1-132,134-212
+apps/api/src/features/issues/controllers/issue.controller.ts
+  s_0f4d755e1593fa::t_aa1ebd6d890130 15,23-50,82-92,136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "aa29f641b4d928d9da9c0ee983d8b5a2abbe71d5",
+  "prompts": {},
+  "sessions": {
+    "s_0f4d755e1593fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ef-8835-7f93-80ef-ac21e0e213f5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
