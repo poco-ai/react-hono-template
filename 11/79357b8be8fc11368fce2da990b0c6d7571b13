@@ -1,0 +1,50 @@
+apps/api/src/features/ops-console/routes.ts
+  s_0f4d755e1593fa::t_efacb6f9ab5506 1-8,10-12,14-78
+  s_0f4d755e1593fa::t_244a919baceb3f 9,13
+apps/api/src/features/support-view/routes.ts
+  s_0f4d755e1593fa::t_16b197788487c5 1-20
+apps/api/tests/support-view.test.ts
+  s_0f4d755e1593fa::t_9e2688efa02f31 1-182
+apps/api/src/features/ops-console/module.ts
+  s_0f4d755e1593fa::t_efacb6f9ab5506 3,6-19,21-29
+  s_0f4d755e1593fa::t_244a919baceb3f 1-2,4-5,20,30-31
+apps/api/src/features/ops-console/dao.ts
+  s_0f4d755e1593fa::t_244a919baceb3f 1-2,11-34,37,44,48-51,54-57,63-80,84,95,101,104-106,124,129,149,151,167-168
+  s_0f4d755e1593fa::t_efacb6f9ab5506 3-10,35-36,38-43,45-47,52-53,58-62,81-83,85-94,96-100,102-103,107-123,125-128,130-148,150,152-166
+apps/api/src/features/support-view/guard.ts
+  s_0f4d755e1593fa::t_aee45500232126 1-52
+apps/api/src/features/support-view/module.ts
+  s_0f4d755e1593fa::t_aee45500232126 1-10,19-30
+  s_0f4d755e1593fa::t_25388c563aae6f 12-18
+  s_0f4d755e1593fa::t_152ae5f5674688 11
+apps/api/src/features/support-view/service.ts
+  s_0f4d755e1593fa::t_25388c563aae6f 1,27-33,40-46,110-124,155-162,224-225,232-236
+  s_0f4d755e1593fa::t_4451024187a03b 2-26,34-39,47-109,125-153,163-223,226-231,237-251
+  s_0f4d755e1593fa::t_e19b9b0228ba79 154
+apps/api/tests/ops-console.test.ts
+  s_0f4d755e1593fa::t_16d35b67a62fb4 194-229
+  s_0f4d755e1593fa::t_5156a3520781f6 1-193,230-256
+apps/api/src/features/ops-console/service.ts
+  s_0f4d755e1593fa::t_efacb6f9ab5506 1-6,9,12-14,19-31,34-35,37-47,49,52-64,68-79,81-88,90-97,100-110,112-128,130-138,140,144-145
+  s_0f4d755e1593fa::t_244a919baceb3f 7-8,10-11,15-18,32-33,36,48,50-51,65-67,80,89,98-99,111,129,139,141-143
+apps/api/src/core/lib/request-context.ts
+  s_0f4d755e1593fa::t_c778b69d4ebb98 9
+apps/api/src/core/middleware/auth.ts
+  s_0f4d755e1593fa::t_6293b378470db7 15-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "1179357b8be8fc11368fce2da990b0c6d7571b13",
+  "prompts": {},
+  "sessions": {
+    "s_0f4d755e1593fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ef-8835-7f93-80ef-ac21e0e213f5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
