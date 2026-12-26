@@ -46,7 +46,7 @@ const harness = ({
 		findExpired: async () => [],
 		sumDeclaredSizeByOrg: async () => 0,
 		countByTarget: async () => 0,
-	} as PendingUploadDao;
+	} as unknown as PendingUploadDao;
 	const mediaAssetDao = {
 		findById: async (id: string) => assets.find((row) => row.id === id) ?? null,
 		findByKey: async (key: string) =>

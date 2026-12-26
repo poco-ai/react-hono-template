@@ -10,9 +10,26 @@ export const detachBackground: BackgroundFn = (fn) => {
 export const backgroundFromContext =
 	(c: Context): BackgroundFn =>
 	(fn) => {
+		let executionCtx: {
+			waitUntil: (promise: Promise<unknown>) => void;
+		} | null = null;
 		try {
-			c.executionCtx.waitUntil(fn());
+			executionCtx = c.executionCtx;
 		} catch {
-			fn().catch((err) => console.error("[background] task failed:", err));
+			executionCtx = null;
 		}
+		let promise: Promise<void>;
+		try {
+			promise = fn();
+		} catch (err) {
+			console.error("[background] task failed:", err);
+			return;
+		}
+		if (executionCtx) {
+			executionCtx.waitUntil(
+				promise.catch((err) => console.error("[background] task failed:", err)),
+			);
+			return;
+		}
+		promise.catch((err) => console.error("[background] task failed:", err));
 	};

@@ -92,7 +92,13 @@ export const createRoutes = ({
 			.route("/", createOAuthRoutes(social, authMode))
 			.route("/", createCaptchaRoutes(turnstile))
 			.use("/api/me/*", requireAuth(auth))
-			.route("/", createMeMediaRoutes(dependencies.services.mediaService))
+			.route(
+				"/",
+				createMeMediaRoutes(
+					dependencies.services.mediaService,
+					dependencies.apiRateLimiters,
+				),
+			)
 			.use("/api/admin/*", requireAuth(auth))
 			.route(
 				"/",
@@ -163,7 +169,14 @@ export const createRoutes = ({
 				"/",
 				createAttachmentsRoutes(dependencies.services.attachmentService),
 			)
-			.route("/", createOrgLogoRoutes(dependencies.services.mediaService))
+			.route(
+				"/",
+				createOrgLogoRoutes(
+					dependencies.services.mediaService,
+					dependencies.apiRateLimiters,
+					dependencies.services.planService,
+				),
+			)
 			.route("/", createActivitiesRoutes(dependencies.services.activityService))
 			.route("/", createLabelsRoutes(dependencies.services.labelService))
 			.route("/", createStatusesRoutes(dependencies.services.statusService))

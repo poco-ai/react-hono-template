@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { createMemoryCache } from "../src/core/lib/local/cache";
-import { createNoopRateLimiters } from "../src/core/lib/local/rate-limit";
+import {
+	createBoundedRateLimiter,
+	createBoundedRateLimiters,
+} from "../src/core/lib/local/rate-limit";
 import { startLocalScheduledLoop } from "../src/core/lib/local/scheduler";
 import { platformFromProcess } from "../src/core/platform/server";
 
@@ -51,19 +54,26 @@ test("createMemoryCache supports get/set/delete, TTL expiry, and structuredClone
 	assert.equal(await bounded.get("c"), 3);
 });
 
-test("createNoopRateLimiters always allows api and ai requests across plans", async () => {
-	const limiters = createNoopRateLimiters();
-	for (const limiter of [
-		limiters.api.free,
-		limiters.api.pro,
-		limiters.ai.free,
-		limiters.ai.pro,
-	]) {
-		assert.ok(limiter);
-		for (let i = 0; i < 5; i += 1) {
-			assert.deepEqual(await limiter.limit({ key: "k" }), { success: true });
-		}
-	}
+test("createBoundedRateLimiters enforces fixed-window limits and bounds memory", async () => {
+	const limiters = createBoundedRateLimiters();
+	assert.ok(limiters.api.free);
+	assert.ok(limiters.api.pro);
+	assert.ok(limiters.ai.free);
+	assert.ok(limiters.ai.pro);
+	assert.deepEqual(await limiters.api.free.limit({ key: "k" }), {
+		success: true,
+	});
+
+	const tiny = createBoundedRateLimiter(2, 50, 2);
+	assert.deepEqual(await tiny.limit({ key: "a" }), { success: true });
+	assert.deepEqual(await tiny.limit({ key: "a" }), { success: true });
+	assert.deepEqual(await tiny.limit({ key: "a" }), { success: false });
+	assert.deepEqual(await tiny.limit({ key: "b" }), { success: true });
+	// Inserting "c" evicts oldest key "a" so capacity stays bounded at 2.
+	assert.deepEqual(await tiny.limit({ key: "c" }), { success: true });
+	assert.deepEqual(await tiny.limit({ key: "a" }), { success: true });
+	await delay(60);
+	assert.deepEqual(await tiny.limit({ key: "b" }), { success: true });
 });
 
 test("startLocalScheduledLoop prevents overlapping runs", async () => {

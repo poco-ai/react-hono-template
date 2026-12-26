@@ -674,9 +674,16 @@ export const createReadCapabilities = (deps: CapabilityDeps) =>
 			scopes: ["read"],
 			execute: async (ctx) => {
 				const orgId = ctx.orgId as string;
+				if (!ctx.actor.userId) {
+					return {
+						data: { favorites: [] },
+						summary: "Favorites require a signed-in user.",
+						links: [],
+					};
+				}
 				const favorites = await deps.services.favoriteService.listFavorites(
 					orgId,
-					ctx.actor.userId ?? "",
+					ctx.actor.userId,
 				);
 				return {
 					data: {

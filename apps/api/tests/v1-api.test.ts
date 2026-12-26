@@ -390,6 +390,23 @@ test("read-only API keys can read but cannot write", async () => {
 		403,
 		"MCP_FORBIDDEN_SCOPE",
 	);
-	assert.equal(body.error.message.includes("write"), true);
+	assert.equal(body.error.message.includes("admin"), true);
+	assert.equal(calls.createdProjects.length, 0);
+});
+
+test("write-only API keys cannot create projects via public API", async () => {
+	const { app, calls } = setup({
+		key: keyRecord({ scopes: ["read", "write"] }),
+	});
+	const body = await expectEnvelope(
+		await app.request("/projects", {
+			method: "POST",
+			headers: jsonHeaders,
+			body: JSON.stringify({ name: "Blocked", key: "BLK" }),
+		}),
+		403,
+		"MCP_FORBIDDEN_SCOPE",
+	);
+	assert.equal(body.error.message.includes("admin"), true);
 	assert.equal(calls.createdProjects.length, 0);
 });

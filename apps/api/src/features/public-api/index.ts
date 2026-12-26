@@ -65,7 +65,7 @@ export const createV1App = (dependencies: Dependencies) => {
 	});
 
 	app.openapi(createProjectRoute, async (c) => {
-		assertApiKeyScope(c, "write");
+		assertApiKeyScope(c, "admin");
 		const orgId = c.get("apiKeyAuth").orgId;
 		return ok(
 			c,

@@ -647,7 +647,7 @@ test("cycle capabilities are registered as read/write tools", () => {
 	assert.equal(byName.get("list_cycles")?.effect, "read");
 	assert.deepEqual(byName.get("list_cycles")?.scopes, ["read"]);
 	assert.equal(byName.get("create_cycle")?.effect, "write");
-	assert.deepEqual(byName.get("create_cycle")?.scopes, ["write"]);
+	assert.deepEqual(byName.get("create_cycle")?.scopes, ["admin"]);
 	assert.equal(byName.get("create_cycle")?.minOrgRole, "admin");
 	assert.equal(byName.get("list_project_updates")?.effect, "read");
 	assert.equal(byName.get("create_project_update")?.effect, "write");
@@ -719,7 +719,7 @@ const capabilityLayerFor = (role: string) => {
 		actor: {
 			userId: "user-1",
 			surface: "chat",
-			scopes: ["read", "write"],
+			scopes: ["read", "write", "admin"],
 			role: role as CapabilityContext["actor"]["role"],
 		},
 		canWrite: true,

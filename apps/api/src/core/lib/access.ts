@@ -28,13 +28,20 @@ export type Permission = {
 	[K in keyof typeof statements]?: (typeof statements)[K][number][];
 };
 
+export const hasAdminRole = (role: string | null | undefined): boolean =>
+	typeof role === "string" &&
+	role
+		.split(",")
+		.map((part) => part.trim())
+		.includes("admin");
+
 export const hasPermission = (
 	role: string | null | undefined,
 	permission: Permission,
 ): boolean => {
-	const roleDef = roles[role as RoleName];
-	if (!roleDef) {
+	if (!role || !Object.hasOwn(roles, role)) {
 		return false;
 	}
+	const roleDef = roles[role as RoleName];
 	return roleDef.authorize(permission)?.success ?? false;
 };

@@ -15,6 +15,8 @@ type BillingDependencies = Parameters<typeof createBillingService>[0];
 test("checkout resolves the owner's email inside the service", async () => {
 	const requests: Stripe.Checkout.SessionCreateParams[] = [];
 	const service = createBillingService({
+		trustedOrigins: ["https://app.example.com"],
+		appWebUrl: "https://fallback.example.com",
 		memberDao: {
 			findOwnerEmail: async (orgId: string) => {
 				assert.equal(orgId, "org");
@@ -51,6 +53,15 @@ test("checkout resolves the owner's email inside the service", async () => {
 	assert.equal(
 		requests[0]?.success_url,
 		"https://app.example.com/orgs/org/settings/billing?checkout=success",
+	);
+	await service.createCheckout("org", "https://evil.example.com");
+	assert.equal(
+		requests[1]?.success_url,
+		"https://fallback.example.com/orgs/org/settings/billing?checkout=success",
+	);
+	assert.equal(
+		requests[1]?.cancel_url,
+		"https://fallback.example.com/orgs/org/settings/billing?checkout=canceled",
 	);
 });
 

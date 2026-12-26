@@ -52,10 +52,7 @@ export const createWebhookService = ({
 
 	const assertUrlAllowed = (url: string) => {
 		if (!isAllowedWebhookUrl(url)) {
-			throw new ApiError(
-				ApiErrorCode.VALIDATION,
-				"Webhook URL must be https (http is only allowed for localhost)",
-			);
+			throw new ApiError(ApiErrorCode.VALIDATION, "Webhook URL must be https");
 		}
 	};
 
@@ -113,8 +110,9 @@ export const createWebhookService = ({
 			orgId: string,
 			webhookId: string,
 			input: UpdateWebhookInput,
+			actorId?: string | null,
 		): Promise<WebhookDto> => {
-			await requireWebhook(orgId, webhookId);
+			const existing = await requireWebhook(orgId, webhookId);
 			if (input.url !== undefined) {
 				assertUrlAllowed(input.url);
 			}
@@ -132,6 +130,24 @@ export const createWebhookService = ({
 					`Webhook ${webhookId} not found`,
 				);
 			}
+			await audit?.record({
+				orgId,
+				actorType: "user",
+				actorId: actorId ?? existing.createdById,
+				action: "webhook.updated",
+				targetType: "webhook",
+				targetId: updated.id,
+				before: {
+					url: existing.url,
+					events: existing.events,
+					active: existing.active,
+				},
+				after: {
+					url: updated.url,
+					events: updated.events,
+					active: updated.active,
+				},
+			});
 			return stripSecret(updated);
 		},
 

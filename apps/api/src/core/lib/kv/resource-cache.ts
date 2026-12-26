@@ -28,6 +28,8 @@ export type ResourceCacheOptions<T> = {
 	cache: CacheStore;
 	/** L1 lifetime in ms; `0` (default) disables the in-memory layer. */
 	l1TtlMs?: number;
+	/** Maximum number of entries retained in L1 (default 1024). */
+	maxEntries?: number;
 	/** KV expiration for writes; omitted means the KV default (no expiration). */
 	ttlSeconds?: number;
 	/** `cacheTtl` hint for KV reads; the store clamps it to at least 30s. */
@@ -42,6 +44,7 @@ export type ResourceCacheOptions<T> = {
 export const createResourceCache = <T>({
 	cache,
 	l1TtlMs = 0,
+	maxEntries = 1024,
 	ttlSeconds,
 	cacheTtlSeconds,
 	parse,
@@ -51,8 +54,22 @@ export const createResourceCache = <T>({
 	const l1 = new Map<string, { value: T; expiresAt: number }>();
 
 	const remember = (key: string, value: T) => {
-		if (l1TtlMs > 0) {
-			l1.set(key, { value, expiresAt: Date.now() + l1TtlMs });
+		if (l1TtlMs > 0 && maxEntries > 0) {
+			const now = Date.now();
+			l1.delete(key);
+			if (l1.size >= maxEntries) {
+				for (const [entryKey, entry] of l1) {
+					if (entry.expiresAt <= now) {
+						l1.delete(entryKey);
+					}
+				}
+			}
+			while (l1.size >= maxEntries) {
+				const oldestKey = l1.keys().next().value;
+				if (oldestKey === undefined) break;
+				l1.delete(oldestKey);
+			}
+			l1.set(key, { value, expiresAt: now + l1TtlMs });
 		}
 		return value;
 	};
@@ -68,6 +85,9 @@ export const createResourceCache = <T>({
 		const cached = l1.get(key);
 		if (cached) {
 			if (cached.expiresAt > Date.now()) {
+				// Refresh insertion order for LRU eviction.
+				l1.delete(key);
+				l1.set(key, cached);
 				return cached.value;
 			}
 			l1.delete(key);

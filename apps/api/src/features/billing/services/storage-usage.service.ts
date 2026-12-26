@@ -24,6 +24,10 @@ export const createStorageUsageService = ({
 	mediaAssetDao: MediaAssetUsageDao;
 	plans: PlanLimitsSource;
 	quota?: StorageQuota & {
+		resolvePolicy?: (
+			orgId: string,
+			meter: "storage.bytes",
+		) => Promise<{ policy: { mode: string; included: number } }>;
 		prepareSettleHoldStatements?: (
 			orgId: string,
 			idempotencyKey: string,
@@ -119,6 +123,17 @@ export const createStorageUsageService = ({
 					"Comment attachment limit exceeded",
 				);
 			}
+		},
+
+		getIndependentStorageLimit: async (
+			orgId: string,
+		): Promise<number | null> => {
+			if (quota?.resolvePolicy) {
+				const { policy } = await quota.resolvePolicy(orgId, "storage.bytes");
+				return policy.mode === "independent" ? policy.included : null;
+			}
+			const limits = await plans.getLimitsForOrg(orgId);
+			return limits.storageBytes;
 		},
 
 		settleHold: async (

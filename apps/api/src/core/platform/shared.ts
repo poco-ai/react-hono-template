@@ -8,7 +8,11 @@ import {
 import type { SocialProvidersConfig } from "../lib/social-providers";
 import { s3ClientFromConfig } from "../lib/storage/s3-client";
 import type { TurnstileConfig } from "../lib/turnstile";
-import { resolveTrustedOrigins } from "./origins";
+import {
+	isNonLoopbackOrigin,
+	parseAuthBaseUrl,
+	resolveTrustedOrigins,
+} from "./origins";
 import type { AppPlatform } from "./types";
 
 /**
@@ -60,9 +64,64 @@ export type SharedEnv = {
 	TURNSTILE_SECRET_KEY?: string;
 	ALLOW_FIRST_USER_ADMIN?: string;
 	AUTH_ALLOW_INSECURE_LOGGING?: string;
+	TRUST_PROXY_HEADERS?: string;
+	POSTHOG_SEND_PII?: string;
 } & RemoteAuthEnv &
 	BillingModeEnv &
 	PlatformEnv;
+
+export const MIN_AUTH_SECRET_LENGTH = 32;
+
+const KNOWN_PLACEHOLDER_SECRETS = new Set([
+	"change-me-to-a-long-random-string",
+	"replace-with-a-long-random-string",
+	"change-me",
+	"changeme",
+	"your-secret-here",
+	"secret",
+	"dev-secret",
+	"test-secret",
+]);
+
+const PRODUCTION_BANNED_TRUE_FLAGS = [
+	"BILLING_MOCK_MODE",
+	"ALLOW_FIRST_USER_ADMIN",
+	"AUTH_ALLOW_INSECURE_LOGGING",
+	"MCP_DCR_ENABLED",
+	"OAUTH_DCR_ENABLED",
+] as const;
+
+/** Shared fail-closed startup check invoked by both Worker and Bun adapters. */
+export const validatePlatformSecurity = (
+	env: SharedEnv,
+	authSecret: string | undefined,
+): void => {
+	const trimmed = authSecret?.trim() ?? "";
+	if (!trimmed) {
+		throw new Error("BETTER_AUTH_SECRET is required");
+	}
+	if (trimmed.length < MIN_AUTH_SECRET_LENGTH) {
+		throw new Error(
+			`BETTER_AUTH_SECRET must be at least ${MIN_AUTH_SECRET_LENGTH} characters long`,
+		);
+	}
+	if (KNOWN_PLACEHOLDER_SECRETS.has(trimmed.toLowerCase())) {
+		throw new Error("BETTER_AUTH_SECRET must not be a placeholder value");
+	}
+	const { malformed } = parseAuthBaseUrl(env.BETTER_AUTH_URL);
+	if (malformed) {
+		throw new Error("BETTER_AUTH_URL must be a valid http:// or https:// URL");
+	}
+	if (isNonLoopbackOrigin(env.BETTER_AUTH_URL)) {
+		for (const flag of PRODUCTION_BANNED_TRUE_FLAGS) {
+			if (env[flag]?.trim().toLowerCase() === "true") {
+				throw new Error(
+					`${flag} must not be enabled when BETTER_AUTH_URL is a non-loopback origin`,
+				);
+			}
+		}
+	}
+};
 
 export type SharedPlatformConfig = Pick<
 	AppPlatform,
@@ -78,6 +137,8 @@ export type SharedPlatformConfig = Pick<
 	| "email"
 	| "allowFirstUserAdmin"
 	| "allowInsecureLogging"
+	| "trustProxyHeaders"
+	| "posthogSendPii"
 >;
 
 const trimOrigin = (value: string | undefined) => {
@@ -122,7 +183,10 @@ export const sharedPlatformConfig = (env: SharedEnv): SharedPlatformConfig => {
 			if (configured) return configured;
 			return new URL(requestUrl).origin;
 		},
-		trustedOrigins: resolveTrustedOrigins(env.TRUSTED_ORIGINS),
+		trustedOrigins: resolveTrustedOrigins(
+			env.TRUSTED_ORIGINS,
+			env.BETTER_AUTH_URL,
+		),
 		social: socialFrom(env),
 		authMode: resolveAuthModeConfig(env),
 		turnstile: turnstileFrom(env),
@@ -130,6 +194,8 @@ export const sharedPlatformConfig = (env: SharedEnv): SharedPlatformConfig => {
 		email: emailFrom(env),
 		allowFirstUserAdmin: env.ALLOW_FIRST_USER_ADMIN === "true",
 		allowInsecureLogging: env.AUTH_ALLOW_INSECURE_LOGGING === "true",
+		trustProxyHeaders: env.TRUST_PROXY_HEADERS === "true",
+		posthogSendPii: env.POSTHOG_SEND_PII === "true",
 	};
 };
 

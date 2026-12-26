@@ -1,4 +1,10 @@
-import { ApiError, ApiErrorCode, isAllowedWebhookUrl } from "@workspace/shared";
+import {
+	ApiError,
+	ApiErrorCode,
+	isAllowedWebhookUrl,
+	isIpLiteral,
+	isPrivateOrBlockedHost,
+} from "@workspace/shared";
 import type { BackgroundFn } from "../../../core/lib/background";
 import type { CleanupHandler } from "../../../core/lib/ports/cleanup";
 import {
@@ -60,13 +66,29 @@ export type WebhookTarget = {
 export type QueuedDeliveryOutcome =
 	| "success"
 	| "failed"
+	| "failed_terminal"
 	| "missing"
 	| "duplicate";
 
 type AttemptResult = {
 	success: boolean;
+	retryable: boolean;
 	responseStatus: number | null;
 	lastError: string | null;
+};
+
+export type WebhookHostResolver = (hostname: string) => Promise<string[]>;
+
+const isRetryableHttpStatus = (status: number): boolean =>
+	status === 408 || status === 429 || status >= 500;
+
+const classifyFetchError = (err: unknown): string => {
+	if (err instanceof Error) {
+		if (err.name === "TimeoutError" || err.name === "AbortError") {
+			return "Request timed out";
+		}
+	}
+	return "Network request failed";
 };
 
 const postWebhook = async (
@@ -75,17 +97,54 @@ const postWebhook = async (
 	secret: string,
 	event: string,
 	payload: string,
+	options: {
+		allowLoopback?: boolean;
+		resolveHost?: WebhookHostResolver;
+	} = {},
 ): Promise<AttemptResult> => {
 	let responseStatus: number | null = null;
 	let lastError: string | null = null;
+	let retryable = false;
 	const timestamp = Math.floor(Date.now() / 1000);
 	try {
-		if (!isAllowedWebhookUrl(url)) {
+		if (!isAllowedWebhookUrl(url, { allowLoopback: options.allowLoopback })) {
 			return {
 				success: false,
+				retryable: false,
 				responseStatus: null,
-				lastError: "Webhook URL is blocked by egress policy",
+				lastError: "Blocked by egress policy",
 			};
+		}
+		if (options.resolveHost) {
+			const parsed = new URL(url);
+			const hostname = parsed.hostname
+				.replace(/^\[|\]$/g, "")
+				.replace(/\.+$/, "");
+			// Skip DNS lookup for literal IPv4/IPv6 addresses (already checked above).
+			if (!isIpLiteral(hostname)) {
+				const addresses = await options.resolveHost(hostname);
+				if (addresses.length === 0) {
+					return {
+						success: false,
+						retryable: true,
+						responseStatus: null,
+						lastError: "DNS lookup failed",
+					};
+				}
+				const skipLoopbackDns =
+					Boolean(options.allowLoopback) && hostname === "localhost";
+				if (
+					!skipLoopbackDns &&
+					addresses.some((addr) => isPrivateOrBlockedHost(addr))
+				) {
+					return {
+						success: false,
+						retryable: false,
+						responseStatus: null,
+						lastError: "Blocked by egress policy",
+					};
+				}
+			}
 		}
 		const [legacySignature, standardSignature] = await Promise.all([
 			signLegacyPayload(payload, secret),
@@ -106,16 +165,22 @@ const postWebhook = async (
 			body: payload,
 			signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
 		});
-		responseStatus = response.status;
-		if (responseStatus < 200 || responseStatus >= 300) {
-			lastError = `HTTP ${responseStatus}`;
+		try {
+			responseStatus = response.status;
+			if (responseStatus < 200 || responseStatus >= 300) {
+				lastError = `HTTP ${responseStatus}`;
+				retryable = isRetryableHttpStatus(responseStatus);
+			}
+		} finally {
+			await response.body?.cancel().catch(() => {});
 		}
 	} catch (err) {
-		lastError = err instanceof Error ? err.message : String(err);
+		lastError = classifyFetchError(err);
+		retryable = true;
 	}
 	const success =
 		responseStatus !== null && responseStatus >= 200 && responseStatus < 300;
-	return { success, responseStatus, lastError };
+	return { success, retryable, responseStatus, lastError };
 };
 
 export type { WebhookDispatcher } from "../../../core/lib/ports/webhook-dispatcher";
@@ -124,10 +189,14 @@ export const createWebhookDeliveryService = ({
 	webhookDao,
 	deliveryDao,
 	queue = null,
+	allowLoopback = false,
+	resolveHost,
 }: {
 	webhookDao: WebhookDao;
 	deliveryDao: WebhookDeliveryDao;
 	queue?: WebhookJobQueue | null;
+	allowLoopback?: boolean;
+	resolveHost?: WebhookHostResolver;
 }) => {
 	/**
 	 * One HTTP attempt for the queue-less path. Retries belong to Queues so a
@@ -146,7 +215,10 @@ export const createWebhookDeliveryService = ({
 		if (!(await deliveryDao.claimAttempt(deliveryId, 1, attemptToken))) {
 			return;
 		}
-		const result = await postWebhook(deliveryId, url, secret, event, payload);
+		const result = await postWebhook(deliveryId, url, secret, event, payload, {
+			allowLoopback,
+			resolveHost,
+		});
 		await deliveryDao.recordAttempt(deliveryId, {
 			attempts: 1,
 			attemptToken,
@@ -301,7 +373,7 @@ export const createWebhookDeliveryService = ({
 				delivery.orgId,
 				delivery.webhookId,
 			);
-			if (!hook) {
+			if (!hook || (!hook.active && delivery.event !== "ping")) {
 				return "missing";
 			}
 			// At-least-once delivery: claim this attempt atomically before the
@@ -323,6 +395,7 @@ export const createWebhookDeliveryService = ({
 				hook.secret,
 				delivery.event,
 				delivery.payload,
+				{ allowLoopback, resolveHost },
 			);
 			await deliveryDao.recordAttempt(delivery.id, {
 				attempts,
@@ -332,7 +405,8 @@ export const createWebhookDeliveryService = ({
 				lastError: result.lastError,
 				lastAttemptAt: new Date(),
 			});
-			return result.success ? "success" : "failed";
+			if (result.success) return "success";
+			return result.retryable ? "failed" : "failed_terminal";
 		},
 	};
 };

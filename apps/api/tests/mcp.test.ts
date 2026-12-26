@@ -410,11 +410,12 @@ test("an API key can initialize, list scoped tools and call a read tool", async 
 	assert.ok("principal" in auth, "API key should authenticate");
 	assert.equal(auth.principal.orgId, ORG_ID);
 	assert.deepEqual(auth.principal.scopes, ["read", "write", "admin"]);
+	assert.equal(auth.principal.userId, undefined);
+	assert.equal(auth.principal.createdById, USER_ID);
 	assert.equal(auth.principal.authInfo.clientId, "key-1");
 	assert.deepEqual(auth.principal.authInfo.extra, {
 		authMethod: "api_key",
 		orgId: ORG_ID,
-		userId: USER_ID,
 		keyId: "key-1",
 		scopes: ["read", "write", "admin"],
 	});

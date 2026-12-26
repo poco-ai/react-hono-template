@@ -166,12 +166,14 @@ export const buildFinalizeReservationStatements = (
 ): BatchItem<"sqlite">[] => {
 	const hasCredits = input.creditsHeld > 0 || input.creditsUsed > 0;
 	const hasMeter = input.meterHeld > 0 || input.meterUsed > 0;
+	// Reservations enforce `balance - reserved >= creditsHeld` up front.
+	// Final settlement must always be able to debit already-spent overage
+	// (potentially driving balance negative so subsequent reserves fail).
 	const creditPrecondition = hasCredits
 		? sql`EXISTS (
 				SELECT 1 FROM ${creditBalances}
 				WHERE ${creditBalances.orgId} = ${input.orgId}
 					AND ${creditBalances.reserved} >= ${input.creditsHeld}
-					AND ${creditBalances.balance} >= ${input.creditsUsed}
 			)`
 		: sql`1 = 1`;
 	const meterPrecondition = hasMeter
@@ -216,7 +218,6 @@ export const buildFinalizeReservationStatements = (
 					and(
 						eq(creditBalances.orgId, input.orgId),
 						sql`${creditBalances.reserved} >= ${input.creditsHeld}`,
-						sql`${creditBalances.balance} >= ${input.creditsUsed}`,
 						tokenMatches(input.reservationId, token),
 					),
 				),
@@ -537,8 +538,11 @@ export const createQuotaDao = (db: Database) => {
 		): Promise<boolean> => {
 			const row = { ...change, id: crypto.randomUUID() };
 			const creditKey = eq(creditBalances.orgId, row.orgId);
-			const available = sql`EXISTS (SELECT 1 FROM credit_balances WHERE ${creditKey}
-				AND balance - reserved + ${row.creditsDelta} >= 0)`;
+			const available =
+				row.creditsDelta < 0
+					? sql`EXISTS (SELECT 1 FROM credit_balances WHERE ${creditKey}
+						AND balance - reserved + ${row.creditsDelta} >= 0)`
+					: sql`1 = 1`;
 			const inserted = sql`EXISTS (SELECT 1 FROM usage_ledger WHERE id = ${row.id})`;
 			await runBatch(db, (tx) => [
 				lockCreditBalance(tx, row.orgId),

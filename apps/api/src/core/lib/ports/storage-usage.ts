@@ -43,6 +43,8 @@ export type StorageUsage = {
 		now?: Date,
 		hold?: { idempotencyKey: string; actorId?: string },
 	) => Promise<void>;
+	/** Returns the hard byte limit in independent mode, or null when pooled/hybrid. */
+	getIndependentStorageLimit?: (orgId: string) => Promise<number | null>;
 	settleHold: (orgId: string, idempotencyKey: string) => Promise<void>;
 	/** Optional atomic settlement builder for local billing mode. */
 	prepareSettleHoldStatements?: (

@@ -23,6 +23,7 @@ import {
 } from "./core/lib/request-context";
 import { fail } from "./core/lib/response";
 import type { AppPlatform } from "./core/platform/types";
+import type { McpConfig } from "./features/mcp/config";
 import { FEATURE_MODULES } from "./manifest";
 import { createRoutes } from "./routes";
 import { handleScheduled } from "./scheduled";
@@ -107,6 +108,7 @@ export const createApp = (platform: AppPlatform) => {
 			email: platform.email,
 			dialect: platform.dialect,
 			allowInsecureLogging: platform.allowInsecureLogging,
+			posthogSendPii: platform.posthogSendPii,
 			mcp: mcpConfig.enabled
 				? {
 						enabled: true,
@@ -175,7 +177,14 @@ export const createApp = (platform: AppPlatform) => {
 		}),
 	);
 	app.use("*", async (c, next) => {
-		const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+		// TRUST_PROXY_HEADERS assumes a single trusted proxy that overwrites or
+		// appends the client IP to X-Forwarded-For, so take the rightmost hop.
+		const ipAddress =
+			platform.runtime === "cloudflare"
+				? (c.req.header("cf-connecting-ip") ?? null)
+				: platform.trustProxyHeaders
+					? (c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim() ?? null)
+					: null;
 		const requestId =
 			c.req.header("cf-ray") ??
 			c.req.header("x-request-id") ??
@@ -185,7 +194,7 @@ export const createApp = (platform: AppPlatform) => {
 		await runWithRequestMeta(
 			{
 				requestId,
-				ipAddress: c.req.header("cf-connecting-ip") ?? forwarded ?? null,
+				ipAddress,
 				userAgent: c.req.header("user-agent") ?? null,
 			},
 			async () => {
@@ -229,6 +238,14 @@ export const createApp = (platform: AppPlatform) => {
 	app.use(logger());
 	app.use(
 		"/api/*",
+		bodyLimit({
+			maxSize: API_BODY_LIMIT_BYTES,
+			onError: (c) =>
+				fail(c, ApiErrorCode.INVALID_PARAM, "Request body too large", 413),
+		}),
+	);
+	app.use(
+		"/mcp",
 		bodyLimit({
 			maxSize: API_BODY_LIMIT_BYTES,
 			onError: (c) =>
@@ -282,6 +299,7 @@ export const createApp = (platform: AppPlatform) => {
 			social: platform.social,
 			authMode,
 			turnstile: platform.turnstile,
+			mcp: "oauthScopes" in mcpConfig ? (mcpConfig as McpConfig) : undefined,
 			freezeWriteExempt: composed.freezeWriteExempt,
 			analytics,
 		}),

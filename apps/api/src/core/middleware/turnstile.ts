@@ -1,5 +1,6 @@
 import { ApiError, ApiErrorCode } from "@workspace/shared";
 import type { MiddlewareHandler } from "hono";
+import { currentRequestMeta } from "../lib/request-context";
 import {
 	resolveTurnstileConfig,
 	type TurnstileConfig,
@@ -18,7 +19,11 @@ export const CAPTCHA_RESPONSE_HEADER = "x-captcha-response";
  */
 export const requireTurnstile = (
 	config?: TurnstileConfig,
-	options?: { fetchImpl?: typeof fetch },
+	options?: {
+		fetchImpl?: typeof fetch;
+		runtime?: "cloudflare" | "server";
+		trustProxyHeaders?: boolean;
+	},
 ): MiddlewareHandler => {
 	const resolved = resolveTurnstileConfig(config);
 
@@ -39,8 +44,14 @@ export const requireTurnstile = (
 			);
 		}
 
-		const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
-		const remoteIp = c.req.header("cf-connecting-ip") ?? forwarded ?? null;
+		// TRUST_PROXY_HEADERS assumes a single trusted proxy that overwrites or
+		// appends the client IP to X-Forwarded-For, so take the rightmost hop.
+		const remoteIp =
+			options?.runtime === "cloudflare"
+				? (c.req.header("cf-connecting-ip") ?? null)
+				: options?.trustProxyHeaders
+					? (c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim() ?? null)
+					: (currentRequestMeta()?.ipAddress ?? null);
 
 		const result = await verifyTurnstileToken({
 			token,

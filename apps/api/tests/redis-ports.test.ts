@@ -63,6 +63,15 @@ class MemoryRedis {
 		row.expiresAt = Date.now() + ttlMs;
 		return 1;
 	}
+
+	async eval(_script: string, _keyCount: number, key: string, ttlMs: number) {
+		const count = await this.incr(key);
+		const row = this.live(key);
+		if (count === 1 || row?.expiresAt === undefined) {
+			await this.pexpire(key, ttlMs);
+		}
+		return count;
+	}
 }
 
 test("redis cache round-trips json through the shared store", async () => {

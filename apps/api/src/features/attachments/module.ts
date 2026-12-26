@@ -74,7 +74,7 @@ export const attachmentsModule = {
 				},
 				{
 					phase: "me",
-					create: () => createMeMediaRoutes(mediaService),
+					create: () => createMeMediaRoutes(mediaService, ctx.apiRateLimiters),
 				},
 				{
 					phase: "org",
@@ -82,7 +82,12 @@ export const attachmentsModule = {
 				},
 				{
 					phase: "org",
-					create: () => createOrgLogoRoutes(mediaService),
+					create: () =>
+						createOrgLogoRoutes(
+							mediaService,
+							ctx.apiRateLimiters,
+							ctx.core.planService,
+						),
 				},
 			],
 			cleanupHandlers: [

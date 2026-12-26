@@ -109,6 +109,15 @@ export const createApiKeyDao = (db: Database) => ({
 		};
 	},
 
+	countActiveByOrg: async (orgId: string): Promise<number> => {
+		const [row] = await db
+			.select({ value: count() })
+			.from(apiKeys)
+			.where(and(eq(apiKeys.orgId, orgId), isNull(apiKeys.revokedAt)))
+			.limit(1);
+		return row?.value ?? 0;
+	},
+
 	touchLastUsed: async (id: string): Promise<void> => {
 		await db
 			.update(apiKeys)

@@ -574,7 +574,7 @@ export const createWriteCapabilities = (deps: CapabilityDeps) =>
 			}),
 			output: z.object({ cycle: cycleSummarySchema }),
 			effect: "write",
-			scopes: ["write"],
+			scopes: ["admin"],
 			minOrgRole: "admin",
 			execute: async (ctx, input) => {
 				const orgId = ctx.orgId as string;

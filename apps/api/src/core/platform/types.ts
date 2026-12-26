@@ -54,4 +54,7 @@ export type AppPlatform = {
 	email?: EmailDeliveryConfig;
 	allowFirstUserAdmin: boolean;
 	allowInsecureLogging: boolean;
+	trustProxyHeaders?: boolean;
+	posthogSendPii?: boolean;
+	resolveWebhookHost?: (hostname: string) => Promise<string[]>;
 };

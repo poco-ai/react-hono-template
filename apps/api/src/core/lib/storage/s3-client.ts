@@ -13,6 +13,13 @@ export interface S3ClientOptions {
 
 const trimSlashes = (value: string) => value.replace(/\/+$/, "");
 
+const INLINE_IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);
+
+const isInlineImageKey = (key: string): boolean => {
+	const ext = key.split(".").pop()?.toLowerCase() ?? "";
+	return INLINE_IMAGE_EXTENSIONS.has(ext);
+};
+
 const encodeKey = (key: string) =>
 	key.split("/").map(encodeURIComponent).join("/");
 
@@ -74,6 +81,9 @@ export const createS3Client = (options: S3ClientOptions): StorageAdapter => {
 		presignGet: async (key, expiresIn) => {
 			const url = presignUrl(key);
 			url.searchParams.set("X-Amz-Expires", String(expiresIn));
+			if (!isInlineImageKey(key)) {
+				url.searchParams.set("response-content-disposition", "attachment");
+			}
 			const signed = await client().sign(url.toString(), {
 				method: "GET",
 				aws: { signQuery: true },
@@ -83,9 +93,11 @@ export const createS3Client = (options: S3ClientOptions): StorageAdapter => {
 		stat: async (key) => {
 			const res = await client().fetch(objectUrl(key), { method: "HEAD" });
 			if (res.status === 404) {
+				await res.body?.cancel().catch(() => {});
 				return null;
 			}
 			if (!res.ok) {
+				await res.body?.cancel().catch(() => {});
 				throw new Error(`S3 HEAD ${key} failed with status ${res.status}`);
 			}
 			return {
@@ -96,9 +108,11 @@ export const createS3Client = (options: S3ClientOptions): StorageAdapter => {
 		get: async (key) => {
 			const res = await client().fetch(objectUrl(key), { method: "GET" });
 			if (res.status === 404) {
+				await res.body?.cancel().catch(() => {});
 				return null;
 			}
 			if (!res.ok || !res.body) {
+				await res.body?.cancel().catch(() => {});
 				throw new Error(`S3 GET ${key} failed with status ${res.status}`);
 			}
 			const lengthHeader = res.headers.get("content-length");
@@ -119,14 +133,17 @@ export const createS3Client = (options: S3ClientOptions): StorageAdapter => {
 				body: body as BodyInit,
 			});
 			if (!res.ok) {
+				await res.body?.cancel().catch(() => {});
 				throw new Error(`S3 PUT ${key} failed with status ${res.status}`);
 			}
 		},
 		remove: async (key) => {
 			const res = await client().fetch(objectUrl(key), { method: "DELETE" });
 			if (!res.ok && res.status !== 404) {
+				await res.body?.cancel().catch(() => {});
 				throw new Error(`S3 DELETE ${key} failed with status ${res.status}`);
 			}
+			await res.body?.cancel().catch(() => {});
 		},
 		publicUrl: (key) =>
 			options.publicBaseUrl

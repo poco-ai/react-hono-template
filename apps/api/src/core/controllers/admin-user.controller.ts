@@ -40,5 +40,11 @@ export const createAdminController = (service: AdminUserService) => ({
 		),
 
 	unban: async (c: ParamContext<AdminUserParams, SessionEnv>) =>
-		ok(c, await service.unbanUser(c.req.valid("param").id)),
+		ok(
+			c,
+			await service.unbanUser(
+				c.req.valid("param").id,
+				c.get("session").user.id,
+			),
+		),
 });

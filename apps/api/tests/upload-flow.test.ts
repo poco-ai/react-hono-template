@@ -241,19 +241,23 @@ test("assertUploadedObject checks presence and size against maxSize and declared
 	assert.deepEqual(stat, { size: 100, contentType: "text/plain" });
 });
 
-test("assertStoredContentType allows matching prefix or null and rejects mismatches", () => {
+test("assertStoredContentType allows matching prefix and rejects null or mismatches", () => {
 	assertStoredContentType({
 		stat: { size: 10, contentType: "text/plain; charset=utf-8" },
 		declaredContentType: "text/plain",
 		code: ApiErrorCode.VALIDATION,
 		message: "mismatch",
 	});
-	assertStoredContentType({
-		stat: { size: 10, contentType: null },
-		declaredContentType: "image/png",
-		code: ApiErrorCode.VALIDATION,
-		message: "mismatch",
-	});
+	assert.throws(
+		() =>
+			assertStoredContentType({
+				stat: { size: 10, contentType: null },
+				declaredContentType: "image/png",
+				code: ApiErrorCode.VALIDATION,
+				message: "mismatch",
+			}),
+		isApiError(ApiErrorCode.VALIDATION),
+	);
 	assert.throws(
 		() =>
 			assertStoredContentType({

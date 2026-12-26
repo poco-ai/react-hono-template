@@ -14,9 +14,65 @@ import {
 	type InternalQuotaReleaseResultDto,
 	type InternalQuotaSettleInput,
 	type InternalQuotaSettleResultDto,
-	isPlanName,
+	METER_IDS,
+	PLANS,
+	QUOTA_MODES,
 } from "@workspace/shared";
+import { z } from "zod";
 import type { PlanSource } from "./ports/plan";
+
+const planNameSchema = z.enum(
+	Object.keys(PLANS) as [keyof typeof PLANS, ...(keyof typeof PLANS)[]],
+);
+
+const internalQuotaMeterSchema = z.object({
+	meter: z.enum(METER_IDS),
+	mode: z.enum(QUOTA_MODES),
+	unit: z.enum(["tokens", "bytes"]),
+	included: z.number().finite(),
+	used: z.number().finite(),
+	reserved: z.number().finite(),
+	creditRate: z.number().finite(),
+});
+
+const internalQuotaOverviewSchema = z.object({
+	meters: z.array(internalQuotaMeterSchema),
+	credits: z.object({
+		balance: z.number().finite(),
+		reserved: z.number().finite(),
+		available: z.number().finite(),
+	}),
+});
+
+const internalEntitlementsSchema = z.object({
+	orgId: z.string().min(1),
+	plan: planNameSchema,
+	limits: z.record(z.string(), z.number().finite()),
+	quota: internalQuotaOverviewSchema,
+});
+
+const internalQuotaAuthorizeResultSchema = z.object({
+	reserved: z.literal(true),
+	id: z.string().min(1),
+	status: z.string().min(1),
+});
+
+const internalQuotaAuthorizeStorageResultSchema = z.object({
+	reserved: z.boolean(),
+});
+
+const internalQuotaSettleResultSchema = z.object({
+	settled: z.literal(true),
+	won: z.boolean(),
+});
+
+const internalQuotaReleaseResultSchema = z.object({
+	released: z.literal(true),
+});
+
+const internalQuotaReconcileGaugeResultSchema = z.object({
+	reconciled: z.literal(true),
+});
 
 export type BillingMode = "local" | "remote";
 
@@ -234,6 +290,7 @@ export const createRemoteBillingClient = (config: RemoteBillingConfig) => {
 		try {
 			response = await fetch(`${baseUrl}/internal/billing${path}`, {
 				method,
+				redirect: "error",
 				headers: {
 					authorization: `Bearer ${config.token}`,
 					accept: "application/json",
@@ -277,25 +334,18 @@ export const createRemoteBillingClient = (config: RemoteBillingConfig) => {
 		if (!normalizedOrgId) {
 			throw new ApiError(ApiErrorCode.INVALID_PARAM, "orgId is required");
 		}
-		const data = await request<InternalEntitlementsDto>(
+		const data = await request<unknown>(
 			"GET",
 			`/orgs/${encodeURIComponent(normalizedOrgId)}/entitlements`,
 		);
-		if (
-			!data ||
-			typeof data !== "object" ||
-			typeof data.plan !== "string" ||
-			!isPlanName(data.plan) ||
-			!data.quota ||
-			!Array.isArray(data.quota.meters) ||
-			!data.quota.credits
-		) {
+		const parsed = internalEntitlementsSchema.safeParse(data);
+		if (!parsed.success) {
 			throw new ApiError(
 				ApiErrorCode.SERVICE_UNAVAILABLE,
 				"Remote billing service returned invalid entitlements.",
 			);
 		}
-		return data;
+		return parsed.data as InternalEntitlementsDto;
 	};
 
 	const planSource: PlanSource = {
@@ -317,99 +367,80 @@ export const createRemoteBillingClient = (config: RemoteBillingConfig) => {
 		authorize: async (
 			input: InternalQuotaAuthorizeInput,
 		): Promise<InternalQuotaAuthorizeResultDto> => {
-			const data = await request<InternalQuotaAuthorizeResultDto>(
-				"POST",
-				"/quota/authorize",
-				{
-					...input,
-					quantity: nonNegativeInt(input.quantity),
-				},
-			);
-			if (
-				!data ||
-				typeof data.id !== "string" ||
-				typeof data.status !== "string"
-			) {
+			const data = await request<unknown>("POST", "/quota/authorize", {
+				...input,
+				quantity: nonNegativeInt(input.quantity),
+			});
+			const parsed = internalQuotaAuthorizeResultSchema.safeParse(data);
+			if (!parsed.success) {
 				throw unavailableError();
 			}
-			return data;
+			return parsed.data;
 		},
 
 		authorizeStorage: async (
 			input: InternalQuotaAuthorizeStorageInput,
 		): Promise<InternalQuotaAuthorizeStorageResultDto> => {
-			const data = await request<InternalQuotaAuthorizeStorageResultDto>(
-				"POST",
-				"/quota/authorize-storage",
-				{
-					...input,
-					currentBytes: nonNegativeInt(input.currentBytes),
-					incomingBytes: nonNegativeInt(input.incomingBytes),
-				},
-			);
-			if (!data || typeof data.reserved !== "boolean") {
+			const data = await request<unknown>("POST", "/quota/authorize-storage", {
+				...input,
+				currentBytes: nonNegativeInt(input.currentBytes),
+				incomingBytes: nonNegativeInt(input.incomingBytes),
+			});
+			const parsed = internalQuotaAuthorizeStorageResultSchema.safeParse(data);
+			if (!parsed.success) {
 				throw unavailableError();
 			}
-			return data;
+			return parsed.data as InternalQuotaAuthorizeStorageResultDto;
 		},
 
 		settle: async (
 			input: InternalQuotaSettleInput,
 		): Promise<InternalQuotaSettleResultDto> => {
-			const data = await request<InternalQuotaSettleResultDto>(
-				"POST",
-				"/quota/settle",
-				{
-					...input,
-					actualQuantity: nonNegativeInt(input.actualQuantity),
-					...(input.aiUsage
-						? {
-								aiUsage: {
-									userId: input.aiUsage.userId,
-									inputTokens: nonNegativeInt(input.aiUsage.inputTokens),
-									outputTokens: nonNegativeInt(input.aiUsage.outputTokens),
-									toolCalls: nonNegativeInt(input.aiUsage.toolCalls),
-								},
-							}
-						: {}),
-				},
-			);
-			if (!data || typeof data.won !== "boolean") {
+			const data = await request<unknown>("POST", "/quota/settle", {
+				...input,
+				actualQuantity: nonNegativeInt(input.actualQuantity),
+				...(input.aiUsage
+					? {
+							aiUsage: {
+								userId: input.aiUsage.userId,
+								inputTokens: nonNegativeInt(input.aiUsage.inputTokens),
+								outputTokens: nonNegativeInt(input.aiUsage.outputTokens),
+								toolCalls: nonNegativeInt(input.aiUsage.toolCalls),
+							},
+						}
+					: {}),
+			});
+			const parsed = internalQuotaSettleResultSchema.safeParse(data);
+			if (!parsed.success) {
 				throw unavailableError();
 			}
-			return data;
+			return parsed.data;
 		},
 
 		release: async (
 			input: InternalQuotaReleaseInput,
 		): Promise<InternalQuotaReleaseResultDto> => {
-			const data = await request<InternalQuotaReleaseResultDto>(
-				"POST",
-				"/quota/release",
-				input,
-			);
-			if (data?.released !== true) {
+			const data = await request<unknown>("POST", "/quota/release", input);
+			const parsed = internalQuotaReleaseResultSchema.safeParse(data);
+			if (!parsed.success) {
 				throw unavailableError();
 			}
-			return data;
+			return parsed.data;
 		},
 
 		reconcileGauge: async (
 			input: InternalQuotaReconcileGaugeInput,
 		): Promise<InternalQuotaReconcileGaugeResultDto> => {
-			const data = await request<InternalQuotaReconcileGaugeResultDto>(
-				"POST",
-				"/quota/reconcile-gauge",
-				{
-					...input,
-					previousBytes: nonNegativeInt(input.previousBytes),
-					nextBytes: nonNegativeInt(input.nextBytes),
-				},
-			);
-			if (data?.reconciled !== true) {
+			const data = await request<unknown>("POST", "/quota/reconcile-gauge", {
+				...input,
+				previousBytes: nonNegativeInt(input.previousBytes),
+				nextBytes: nonNegativeInt(input.nextBytes),
+			});
+			const parsed = internalQuotaReconcileGaugeResultSchema.safeParse(data);
+			if (!parsed.success) {
 				throw unavailableError();
 			}
-			return data;
+			return parsed.data;
 		},
 	};
 };

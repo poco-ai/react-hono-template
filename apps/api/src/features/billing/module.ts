@@ -129,6 +129,8 @@ export const billingModule = {
 			remoteBilling: remoteClient,
 			audit: ctx.core.auditService,
 			analytics: ctx.analytics,
+			trustedOrigins: ctx.trustedOrigins,
+			appWebUrl: ctx.appWebUrl,
 		});
 		// The Stripe webhook sits outside the typed Hono chain (AppType); the
 		// billing module contributes it as an app-level handler so `app.ts` never

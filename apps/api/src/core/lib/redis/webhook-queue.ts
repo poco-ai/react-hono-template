@@ -10,7 +10,31 @@ import type { RedisLike } from "./client";
 const READY_KEY = "webhook:ready";
 const DELAYED_KEY = "webhook:delayed";
 const PROCESSING_KEY = "webhook:processing";
+const DLQ_KEY = "webhook:dlq";
+const DLQ_MAX_ENTRIES = 1_000;
 const VISIBILITY_MS = 30_000;
+const STALE_CHECK_INTERVAL_MS = 10_000;
+const MAX_RETRY_BACKOFF_MS = 5 * 60_000;
+
+const lastStaleCheck = new WeakMap<RedisLike, number>();
+
+const pushDlq = async (redis: RedisLike, reason: string, raw: string) => {
+	console.warn("[webhook] moving job to DLQ:", reason);
+	await redis.lpush(
+		DLQ_KEY,
+		JSON.stringify({ reason, raw, failedAt: new Date().toISOString() }),
+	);
+	await redis.ltrim(DLQ_KEY, 0, DLQ_MAX_ENTRIES - 1);
+};
+
+const nextRetryDelayMs = (attempts: number): number => {
+	const base = Math.min(
+		MAX_RETRY_BACKOFF_MS,
+		WEBHOOK_RETRY_DELAY_MS * 2 ** Math.max(0, attempts - 1),
+	);
+	const jitter = Math.floor(Math.random() * Math.min(1000, base * 0.25));
+	return base + jitter;
+};
 
 type QueuedWebhook = {
 	deliveryId: string;
@@ -22,9 +46,17 @@ const encode = (job: QueuedWebhook) => JSON.stringify(job);
 
 const decode = (raw: string): QueuedWebhook | null => {
 	try {
-		const parsed = JSON.parse(raw) as QueuedWebhook;
-		if (!parsed?.deliveryId || !parsed.attempts) return null;
-		return parsed;
+		const parsed = JSON.parse(raw) as Partial<QueuedWebhook>;
+		if (
+			typeof parsed?.deliveryId !== "string" ||
+			parsed.deliveryId.length === 0 ||
+			typeof parsed.attempts !== "number" ||
+			!Number.isInteger(parsed.attempts) ||
+			parsed.attempts < 1
+		) {
+			return null;
+		}
+		return parsed as QueuedWebhook;
 	} catch {
 		return null;
 	}
@@ -45,7 +77,12 @@ const CLAIM_READY = `
 	local raw = redis.call('RPOP', KEYS[1])
 	if not raw then return false end
 	local ok, job = pcall(cjson.decode, raw)
-	if not ok or type(job) ~= 'table' or not job.deliveryId or not job.attempts then return '' end
+	if not ok or type(job) ~= 'table' or type(job.deliveryId) ~= 'string' or job.deliveryId == '' or type(job.attempts) ~= 'number' or job.attempts < 1 or math.floor(job.attempts) ~= job.attempts then
+		local dlqEntry = cjson.encode({ reason = 'malformed', raw = raw, failedAt = ARGV[3] })
+		redis.call('LPUSH', KEYS[3], dlqEntry)
+		redis.call('LTRIM', KEYS[3], 0, tonumber(ARGV[4]))
+		return { 'malformed', raw }
+	end
 	job.claimedAt = tonumber(ARGV[2])
 	redis.call('HSET', KEYS[2], ARGV[1], cjson.encode(job))
 	return raw
@@ -73,14 +110,31 @@ const RETRY = `
 	end
 `;
 
-const requeueStale = async (redis: RedisLike) => {
-	const processing = await redis.hgetall(PROCESSING_KEY);
+const requeueStale = async (redis: RedisLike, force = false) => {
 	const now = Date.now();
+	if (
+		!force &&
+		now - (lastStaleCheck.get(redis) ?? 0) < STALE_CHECK_INTERVAL_MS
+	) {
+		return;
+	}
+	lastStaleCheck.set(redis, now);
+	const processing = await redis.hgetall(PROCESSING_KEY);
 	for (const [receipt, raw] of Object.entries(processing)) {
 		const job = decode(raw);
-		if (!job || now - (job.claimedAt ?? 0) < VISIBILITY_MS) continue;
+		if (!job) {
+			await redis.hdel(PROCESSING_KEY, receipt);
+			await pushDlq(redis, "malformed", raw);
+			continue;
+		}
+		if (now - (job.claimedAt ?? 0) < VISIBILITY_MS) continue;
+		if (job.attempts >= WEBHOOK_MAX_ATTEMPTS) {
+			await redis.hdel(PROCESSING_KEY, receipt);
+			await pushDlq(redis, "max_attempts_exceeded", raw);
+			continue;
+		}
 		// The interrupted consumer may already have recorded this attempt in SQL.
-		const attempts = Math.min(job.attempts + 1, WEBHOOK_MAX_ATTEMPTS);
+		const attempts = job.attempts + 1;
 		await redis.eval(
 			RECLAIM,
 			2,
@@ -122,11 +176,14 @@ const handleOne = async (
 			PROCESSING_KEY,
 			DELAYED_KEY,
 			receipt,
-			Date.now() + WEBHOOK_RETRY_DELAY_MS,
+			Date.now() + nextRetryDelayMs(job.attempts),
 			encode({ deliveryId: job.deliveryId, attempts: job.attempts + 1 }),
 		);
 	} else {
 		await redis.hdel(PROCESSING_KEY, receipt);
+		if (retry) {
+			await pushDlq(redis, "max_attempts_exceeded", encode(job));
+		}
 	}
 };
 
@@ -142,17 +199,31 @@ export const drainWebhookQueue = async (
 	let processed = 0;
 	while (processed < max && !options?.shouldStop?.()) {
 		const receipt = crypto.randomUUID();
-		const raw = await redis.eval(
+		const claimed = await redis.eval(
 			CLAIM_READY,
-			2,
+			3,
 			READY_KEY,
 			PROCESSING_KEY,
+			DLQ_KEY,
 			receipt,
 			Date.now(),
+			new Date().toISOString(),
+			DLQ_MAX_ENTRIES - 1,
 		);
-		if (typeof raw !== "string") break;
-		const job = decode(raw);
-		if (job) await handleOne(redis, deliveries, receipt, job);
+		if (Array.isArray(claimed) && claimed[0] === "malformed") {
+			console.warn("[webhook] moving job to DLQ: malformed");
+			processed += 1;
+			continue;
+		}
+		if (typeof claimed !== "string") break;
+		const job = decode(claimed);
+		if (!job) {
+			await redis.hdel(PROCESSING_KEY, receipt);
+			await pushDlq(redis, "malformed", claimed);
+			processed += 1;
+			continue;
+		}
+		await handleOne(redis, deliveries, receipt, job);
 		processed += 1;
 	}
 	return processed;

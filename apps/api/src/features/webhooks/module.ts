@@ -40,6 +40,7 @@ export const webhooksModule = {
 			webhookDao: ctx.daos.webhookDao,
 			deliveryDao: ctx.daos.webhookDeliveryDao,
 			queue: ctx.webhookQueue ?? null,
+			resolveHost: ctx.resolveWebhookHost,
 		});
 		const webhookService = createWebhookService({
 			webhookDao: ctx.daos.webhookDao,

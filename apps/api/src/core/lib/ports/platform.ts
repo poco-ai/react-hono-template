@@ -160,14 +160,3 @@ export type FeaturePlatformPieces = {
 	oauthProviderEnv?: OauthProviderEnvConfigPort;
 	analyticsConfig?: AnalyticsEnvConfigPort;
 };
-
-export const FEATURE_PLATFORM_DEFAULTS: Required<FeaturePlatformPieces> = {
-	aiRateLimiters: {},
-	storage: null,
-	webhookQueue: null,
-	stripeSetup: { status: "disabled", context: null },
-	aiConfig: {},
-	mcpEnv: {},
-	oauthProviderEnv: {},
-	analyticsConfig: {},
-};

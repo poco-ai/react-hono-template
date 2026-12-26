@@ -1,4 +1,9 @@
-import { ApiError, ApiErrorCode, PLANS } from "@workspace/shared";
+import {
+	ApiError,
+	ApiErrorCode,
+	PLANS,
+	redactAuditValue,
+} from "@workspace/shared";
 import {
 	convertToModelMessages,
 	isTextUIPart,
@@ -36,16 +41,30 @@ const textOfParts = (parts: UIMessage["parts"]): string =>
 		.join("\n")
 		.trim();
 
+const utf8Encoder = new TextEncoder();
+
+const weightedTextSize = (text: string): number =>
+	utf8Encoder.encode(text).byteLength;
+
 const estimateMessageChars = (messages: UIMessage[]): number =>
 	messages.reduce((total, message) => {
 		for (const part of message.parts) {
 			if (isTextUIPart(part)) {
-				total += part.text.length;
-			} else if ("input" in part && part.input !== undefined) {
-				try {
-					total += JSON.stringify(part.input).length;
-				} catch {
-					// ignore non-serializable inputs in the estimate
+				total += weightedTextSize(part.text);
+			} else {
+				if ("input" in part && part.input !== undefined) {
+					try {
+						total += weightedTextSize(JSON.stringify(part.input));
+					} catch {
+						// ignore non-serializable inputs in the estimate
+					}
+				}
+				if ("output" in part && part.output !== undefined) {
+					try {
+						total += weightedTextSize(JSON.stringify(part.output));
+					} catch {
+						// ignore non-serializable outputs in the estimate
+					}
 				}
 			}
 		}
@@ -368,7 +387,7 @@ export const createAiChatService = ({
 							effect: capability.effect,
 							status,
 							inputHash: await sha256Hex(JSON.stringify(toolInput ?? null)),
-							inputSummary: summarizeInput(toolInput),
+							inputSummary: summarizeInput(redactAuditValue(toolInput)),
 							idempotencyKey: idempotencyKeyOf(toolInput),
 							errorCode:
 								status === "failed" ? ApiErrorCode.AI_TOOL_FAILED : null,
@@ -386,21 +405,21 @@ export const createAiChatService = ({
 			return result.toUIMessageStreamResponse({
 				originalMessages: messages,
 				generateMessageId: () => assistantId,
-				onError: () => "AI request failed.",
+				onError: (error) => {
+					console.error("[ai] stream error:", error);
+					return "AI request failed.";
+				},
 				onEnd: async ({ responseMessage, isAborted, outcome }) => {
-					// Release failed streams even if persisting their partial output fails.
-					if (outcome.status !== "completed") await releaseReservation();
-					try {
+					const finalize = async () => {
 						const usage = finalUsage;
 						const messageText = textOfParts(responseMessage.parts);
+						const observedInput = usage?.inputTokens ?? 0;
+						const observedOutput = usage?.outputTokens ?? 0;
+						const streamedOutputTokens = estimateTokens(messageText);
 						const inputTokens =
-							usage?.inputTokens && usage.inputTokens > 0
-								? usage.inputTokens
-								: estimatedInputTokens;
+							observedInput > 0 ? observedInput : estimatedInputTokens;
 						const outputTokens =
-							usage?.outputTokens && usage.outputTokens > 0
-								? usage.outputTokens
-								: estimateTokens(messageText);
+							observedOutput > 0 ? observedOutput : streamedOutputTokens;
 						const status =
 							outcome.status === "completed"
 								? "complete"
@@ -409,62 +428,80 @@ export const createAiChatService = ({
 									: "error";
 
 						const toolCalls = [...emittedToolCalls.values()].filter(
-							({ toolName, status }) =>
-								(status === "succeeded" || status === "failed") &&
+							({ toolName, status: toolStatus }) =>
+								(toolStatus === "succeeded" || toolStatus === "failed") &&
 								capabilityLayer.get(toolName),
 						).length;
-						if (quota && status === "complete") {
-							try {
-								await finalizeReservation(() =>
-									quota.settle({
-										...reservation,
-										actualQuantity: inputTokens + outputTokens,
-										aiUsage: { userId, inputTokens, outputTokens, toolCalls },
-									}),
-								);
-							} catch (error) {
-								// Settlement can commit before its usage record fails. Do not
-								// release on an ambiguous failure or skip message persistence.
-								console.error(
-									"[ai] failed to settle token reservation:",
-									error,
-								);
+						const didSpend =
+							observedInput > 0 ||
+							observedOutput > 0 ||
+							streamedOutputTokens > 0 ||
+							toolCalls > 0;
+						const shouldSettle = status === "complete" || didSpend;
+
+						if (quota) {
+							if (shouldSettle) {
+								try {
+									await finalizeReservation(() =>
+										quota.settle({
+											...reservation,
+											actualQuantity: inputTokens + outputTokens,
+											aiUsage: { userId, inputTokens, outputTokens, toolCalls },
+										}),
+									);
+								} catch (error) {
+									// Settlement can commit before its usage record fails. Do not
+									// release on an ambiguous failure or skip message persistence.
+									console.error(
+										"[ai] failed to settle token reservation:",
+										error,
+									);
+								}
+							} else {
+								await releaseReservation();
 							}
 						}
 
-						await messageDao.upsertAssistant({
-							id: responseMessage.id || assistantId,
-							conversationId,
-							orgId,
-							userId,
-							parts: responseMessage.parts,
-							status,
-							model: modelId,
-							inputTokens,
-							outputTokens,
-						});
-
-						await persistToolCalls();
-
-						if (!quota) {
-							await usageService.record({
+						try {
+							await messageDao.upsertAssistant({
+								id: responseMessage.id || assistantId,
+								conversationId,
 								orgId,
 								userId,
+								parts: responseMessage.parts,
+								status,
+								model: modelId,
 								inputTokens,
 								outputTokens,
-								toolCalls,
 							});
+
+							await persistToolCalls();
+
+							if (!quota && shouldSettle) {
+								await usageService.record({
+									orgId,
+									userId,
+									inputTokens,
+									outputTokens,
+									toolCalls,
+								});
+							}
+							await conversationService.touch(orgId, userId, conversationId, {
+								lastMessageAt: new Date(),
+								model: modelId,
+							});
+						} catch (err) {
+							console.error(
+								"[ai] failed to persist chat result:",
+								err instanceof Error ? err.message : err,
+							);
 						}
-						await conversationService.touch(orgId, userId, conversationId, {
-							lastMessageAt: new Date(),
-							model: modelId,
-						});
-					} catch (err) {
-						console.error(
-							"[ai] failed to persist chat result:",
-							err instanceof Error ? err.message : err,
-						);
-					}
+					};
+					const work = finalize();
+					// Register with Workers waitUntil so abrupt disconnects still
+					// finish settlement and persistence.
+					input.background(() => work);
+					await work;
 				},
 			});
 		};

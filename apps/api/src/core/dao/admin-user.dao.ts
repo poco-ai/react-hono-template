@@ -100,7 +100,9 @@ export const createAdminUserDao = (db: Database) => ({
 		const [row] = await db
 			.select({ id: userTable.id })
 			.from(userTable)
-			.where(eq(userTable.role, "admin"))
+			.where(
+				sql`(',' || replace(coalesce(${userTable.role}, ''), ' ', '') || ',') like '%,admin,%'`,
+			)
 			.limit(1);
 		return row !== undefined;
 	},

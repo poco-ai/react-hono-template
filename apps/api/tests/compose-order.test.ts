@@ -193,7 +193,7 @@ test("lifecycle contributions fold in the historical order", () => {
 		["webhook"],
 	);
 	assert.equal(composed.onOrgCreated.length, 1);
-	assert.deepEqual(composed.freezeWriteExempt, ["/billing", "/ai/chat"]);
+	assert.deepEqual(composed.freezeWriteExempt, ["/billing"]);
 });
 
 test("endpoint extras resolve: mcp config, v1 app and endpoint factory", () => {

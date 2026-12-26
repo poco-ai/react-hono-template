@@ -38,6 +38,7 @@ export const createWebhookController = (service: WebhookService) => ({
 				c.get("orgMember").orgId,
 				c.req.valid("param").webhookId,
 				input,
+				c.get("session").user.id,
 			),
 		),
 

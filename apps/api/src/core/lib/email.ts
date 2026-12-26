@@ -58,7 +58,7 @@ export function buildVerificationEmail({ url }: { url: string }): EmailMessage {
 	const text = `Verify your email address to finish setting up your account: ${url}`;
 	const html = `<div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
   <p>Verify your email address to finish setting up your account.</p>
-  <p><a href="${url}">Verify email</a></p>
+  <p><a href="${escapeHtml(url)}">Verify email</a></p>
   <p>If you did not request this, you can ignore this email.</p>
 </div>`;
 
@@ -73,7 +73,7 @@ export function buildPasswordResetEmail({
 	const text = `Reset your password with this link: ${url}`;
 	const html = `<div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
   <p>Reset your password with this link:</p>
-  <p><a href="${url}">Reset password</a></p>
+  <p><a href="${escapeHtml(url)}">Reset password</a></p>
   <p>If you did not request this, you can ignore this email.</p>
 </div>`;
 

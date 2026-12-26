@@ -120,7 +120,9 @@ export type ComposePlatform = {
 	appWebUrl?: string;
 	resolvePublicApiUrl?: (requestUrl: string) => string;
 	allowFirstUserAdmin?: boolean;
+	trustedOrigins?: string[];
 	apiRateLimiters?: PlanRateLimiters;
+	resolveWebhookHost?: (hostname: string) => Promise<string[]>;
 	// Feature-owned platform inputs travel opaquely; `dependencies.ts`
 	// narrows them with the concrete feature types.
 	storage?: unknown;
@@ -361,7 +363,10 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 	// Core daos and services first — the former dependencies.ts built these
 	// before any feature service.
 	const adminUserDao = createAdminUserDao(db);
-	const adminUserService = createAdminUserService(adminUserDao);
+	const analyticsHolder = createAnalyticsHolder();
+	const auditDao = createAuditDao(db);
+	const auditService = createAuditService(auditDao, analyticsHolder.analytics);
+	const adminUserService = createAdminUserService(adminUserDao, auditService);
 	const organizationDao = createOrganizationDao(db);
 	const adminOrgService = createAdminOrgService(organizationDao);
 	const memberDao = createMemberDao(db);
@@ -369,9 +374,6 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 		organizationDao,
 		memberDao,
 	});
-	const analyticsHolder = createAnalyticsHolder();
-	const auditDao = createAuditDao(db);
-	const auditService = createAuditService(auditDao, analyticsHolder.analytics);
 	const activityDao = createActivityDao(db);
 
 	// Plan resolution starts on the static free plan; billing replaces it
@@ -468,7 +470,9 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 			platform.resolvePublicApiUrl ??
 			((requestUrl: string) => new URL(requestUrl).origin),
 		allowFirstUserAdmin: platform.allowFirstUserAdmin,
+		trustedOrigins: platform.trustedOrigins,
 		apiRateLimiters: platform.apiRateLimiters,
+		resolveWebhookHost: platform.resolveWebhookHost,
 		storage: platform.storage,
 		stripeSetup: platform.stripeSetup,
 		webhookQueue: platform.webhookQueue,

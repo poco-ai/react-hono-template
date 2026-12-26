@@ -77,7 +77,7 @@ const harness = ({
 					row.targetId === targetId &&
 					row.expiresAt.getTime() > asOf.getTime(),
 			).length,
-	} as PendingUploadDao;
+	} as unknown as PendingUploadDao;
 	const attachmentDao = {
 		sumSizeByOrg: async () => usageBytes,
 		countByIssue: async () => issueCount,

@@ -17,11 +17,13 @@ import {
 	jwt,
 	organization,
 } from "better-auth/plugins";
+import { eq } from "drizzle-orm";
 import * as authSchema from "../../db/auth-schema";
 import { getSqlDialect, type SqlDialect } from "../../db/dialect";
 import type { Database } from "../../db/types";
+import { isNonLoopbackHttpsOrigin } from "../platform/origins";
 import type { AuthPolicyService } from "../services/auth-policy.service";
-import { ac, roles } from "./access";
+import { ac, hasAdminRole, roles } from "./access";
 import {
 	type EmailDeliveryConfig,
 	sendInvitationEmail,
@@ -156,7 +158,7 @@ const mergeOauthScopes = (
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
 const isOauthAdmin = ({ user }: { user?: Record<string, unknown> }) =>
-	user?.role === "admin";
+	hasAdminRole(typeof user?.role === "string" ? user.role : null);
 
 const allowLoopbackRedirectUri = (url: URL) =>
 	url.protocol === "http:" &&
@@ -205,6 +207,7 @@ export const createAuth = ({
 	mcp,
 	oauthProvider,
 	allowInsecureLogging = false,
+	posthogSendPii = false,
 	onOrganizationCreated,
 	onMemberAudit,
 	analytics,
@@ -226,6 +229,8 @@ export const createAuth = ({
 	dialect?: SqlDialect;
 	/** Local-only: log password-reset links and OTP codes to the Worker console. */
 	allowInsecureLogging?: boolean;
+	/** Explicit opt-in before sending raw user email/name to PostHog identify. */
+	posthogSendPii?: boolean;
 	/**
 	 * Seeds organization-owned defaults (workflow statuses). Runs inside the
 	 * better-auth organization creation hook, after the org row exists.
@@ -309,6 +314,15 @@ export const createAuth = ({
 		allowInsecureLogging;
 	const emailConfig = { ...(email ?? {}), allowInsecureLogging };
 	const resolvedTurnstile = resolveTurnstileConfig(turnstile);
+	const isHttpsBaseUrl = (() => {
+		if (!trimmedBaseURL) return false;
+		try {
+			return new URL(trimmedBaseURL).protocol === "https:";
+		} catch {
+			return false;
+		}
+	})();
+	const isProductionOrigin = isNonLoopbackHttpsOrigin(trimmedBaseURL);
 
 	return betterAuth({
 		database: drizzleAdapter(db, {
@@ -317,6 +331,11 @@ export const createAuth = ({
 		}),
 		secret,
 		trustedOrigins,
+		rateLimit: {
+			enabled: isProductionOrigin,
+			window: 60,
+			max: 100,
+		},
 		...oauth,
 		emailAndPassword: {
 			enabled: remoteAuth.allowLocalLogin,
@@ -545,10 +564,14 @@ export const createAuth = ({
 						if (analytics?.enabled) {
 							analytics.identify({
 								distinctId: created.id,
-								properties: {
-									email: created.email,
-									name: created.name,
-								},
+								...(posthogSendPii
+									? {
+											properties: {
+												email: created.email,
+												name: created.name,
+											},
+										}
+									: {}),
 								setOnce: {
 									created_at:
 										created.createdAt instanceof Date
@@ -608,11 +631,44 @@ export const createAuth = ({
 					ctx.path.startsWith("/admin/oauth2/") ||
 					OAUTH_CLIENT_MANAGEMENT_PATHS.has(ctx.path)
 				) {
-					const session = await getSessionFromCtx(ctx).catch(() => null);
-					if (session && (session.user as { role?: string }).role !== "admin") {
+					const session = await getSessionFromCtx(ctx);
+					if (
+						session &&
+						!hasAdminRole((session.user as { role?: string }).role)
+					) {
 						throw new APIError("FORBIDDEN", {
 							message: "You do not have permission to perform this action",
 						});
+					}
+				}
+
+				if (ctx.path === "/admin/revoke-user-session") {
+					const session = await getSessionFromCtx(ctx);
+					const sessionToken = (
+						ctx.body as { sessionToken?: unknown } | undefined
+					)?.sessionToken;
+					if (
+						session &&
+						typeof sessionToken === "string" &&
+						sessionToken.length > 0 &&
+						typeof db.select === "function"
+					) {
+						const [targetSession] = await db
+							.select({ userId: authSchema.session.userId })
+							.from(authSchema.session)
+							.where(eq(authSchema.session.token, sessionToken))
+							.limit(1);
+						if (targetSession?.userId) {
+							try {
+								await policy.assertAdminUserMutation(
+									session.user.id,
+									targetSession.userId,
+									"revoke-sessions",
+								);
+							} catch (error) {
+								rethrowAsAuthError(error);
+							}
+						}
 					}
 				}
 
@@ -657,7 +713,7 @@ export const createAuth = ({
 				}
 
 				if (FROZEN_ORG_MUTATIONS.has(ctx.path)) {
-					const session = await getSessionFromCtx(ctx).catch(() => null);
+					const session = await getSessionFromCtx(ctx);
 					if (!session) return { context: ctx };
 					const body =
 						typeof ctx.body === "object" && ctx.body !== null
@@ -698,7 +754,7 @@ export const createAuth = ({
 				) {
 					return { context: ctx };
 				}
-				const session = await getSessionFromCtx(ctx).catch(() => null);
+				const session = await getSessionFromCtx(ctx);
 				if (!session) {
 					return { context: ctx };
 				}
@@ -734,6 +790,11 @@ export const createAuth = ({
 			}),
 		},
 		advanced: {
+			useSecureCookies: isHttpsBaseUrl,
+			defaultCookieAttributes: {
+				httpOnly: true,
+				sameSite: "lax",
+			},
 			database: {
 				joins: true,
 			},

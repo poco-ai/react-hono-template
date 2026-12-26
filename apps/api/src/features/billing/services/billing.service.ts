@@ -37,6 +37,8 @@ export const createBillingService = ({
 	remoteBilling,
 	audit,
 	analytics,
+	trustedOrigins = [],
+	appWebUrl = "http://localhost:5173",
 }: {
 	billingDao: BillingDao;
 	memberDao: MemberDao;
@@ -50,7 +52,21 @@ export const createBillingService = ({
 	remoteBilling?: Pick<RemoteBillingClient, "getEntitlements">;
 	audit?: Pick<AuditService, "prepare" | "record">;
 	analytics?: AnalyticsPort;
+	trustedOrigins?: readonly string[];
+	appWebUrl?: string;
 }) => {
+	const allowedOrigins = new Set(
+		trustedOrigins
+			.map((entry) => entry.trim().replace(/\/+$/, ""))
+			.filter((entry) => entry.length > 0),
+	);
+	const fallbackOrigin = appWebUrl.trim().replace(/\/+$/, "");
+	const resolveRedirectOrigin = (origin: string): string => {
+		const normalized = origin.trim().replace(/\/+$/, "");
+		return normalized && allowedOrigins.has(normalized)
+			? normalized
+			: fallbackOrigin;
+	};
 	const remoteManagedError = () =>
 		new ApiError(ApiErrorCode.FORBIDDEN, REMOTE_BILLING_FORBIDDEN_MESSAGE);
 	const afterPlanChange = async (
@@ -209,6 +225,7 @@ export const createBillingService = ({
 			}
 			const stripe = requireCompleteStripe();
 			if (stripe) {
+				const safeOrigin = resolveRedirectOrigin(origin);
 				const ownerEmail = await memberDao.findOwnerEmail(orgId);
 				const session = await stripe.client.checkout.sessions.create({
 					mode: "subscription",
@@ -216,8 +233,8 @@ export const createBillingService = ({
 					customer_email: ownerEmail ?? undefined,
 					client_reference_id: orgId,
 					subscription_data: { metadata: { orgId } },
-					success_url: `${origin}/orgs/${orgId}/settings/billing?checkout=success`,
-					cancel_url: `${origin}/orgs/${orgId}/settings/billing?checkout=canceled`,
+					success_url: `${safeOrigin}/orgs/${orgId}/settings/billing?checkout=success`,
+					cancel_url: `${safeOrigin}/orgs/${orgId}/settings/billing?checkout=canceled`,
 				});
 				analytics?.capture({
 					distinctId: actorId ?? `org:${orgId}`,
@@ -265,9 +282,10 @@ export const createBillingService = ({
 						"No billing account for this organization",
 					);
 				}
+				const safeOrigin = resolveRedirectOrigin(origin);
 				const session = await stripe.client.billingPortal.sessions.create({
 					customer: subscription.stripeCustomerId,
-					return_url: `${origin}/orgs/${orgId}/settings/billing`,
+					return_url: `${safeOrigin}/orgs/${orgId}/settings/billing`,
 				});
 				analytics?.capture({
 					distinctId: actorId ?? `org:${orgId}`,

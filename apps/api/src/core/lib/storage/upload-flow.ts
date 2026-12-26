@@ -164,7 +164,7 @@ export const assertStoredContentType = ({
 	code: ApiErrorCode;
 	message: string;
 }) => {
-	if (stat.contentType && !stat.contentType.startsWith(declaredContentType)) {
+	if (!stat.contentType?.startsWith(declaredContentType)) {
 		throw new ApiError(code, message);
 	}
 };

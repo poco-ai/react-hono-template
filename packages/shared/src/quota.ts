@@ -166,12 +166,19 @@ export const AUDIT_ACTIONS = [
 	"quota.adjusted",
 	"quota.policy_changed",
 	"webhook.created",
+	"webhook.updated",
 	"webhook.deleted",
 	"ai.settings_changed",
 	"oauth_client.created",
 	"oauth_client.updated",
 	"oauth_client.secret_rotated",
 	"oauth_client.deleted",
+	"config.updated",
+	"admin.user.role_changed",
+	"admin.user.banned",
+	"admin.user.unbanned",
+	"admin.org.frozen",
+	"admin.org.unfrozen",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -187,7 +194,8 @@ export type AuditResult = (typeof AUDIT_RESULTS)[number];
 const SENSITIVE_KEY =
 	/secret|password|token|api[-_]?key|prompt|otp|authorization|credential|content/i;
 
-const SECRET_TEXT = /\bsk_[A-Za-z0-9_-]{8,}\b/;
+const SECRET_TEXT =
+	/\b(?:sk_[A-Za-z0-9_-]{8,}|whsec_[A-Za-z0-9_+/=-]{8,}|re_[A-Za-z0-9_-]{8,})\b|Bearer\s+[A-Za-z0-9._~+/=-]{8,}|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/i;
 
 /** Drops secrets, prompts and file bodies before an audit row is stored. */
 export const redactAuditValue = (value: unknown, depth = 0): unknown => {

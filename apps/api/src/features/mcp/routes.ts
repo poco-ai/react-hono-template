@@ -4,6 +4,7 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import type { Auth } from "../../core/lib/auth";
 import { backgroundFromContext } from "../../core/lib/background";
+import { sha256Hex } from "../../core/lib/crypto";
 import { fail, ok } from "../../core/lib/response";
 import type { SessionEnv } from "../../core/middleware/auth";
 import type { OrgEnv } from "../../core/middleware/org";
@@ -64,41 +65,43 @@ export const createMcpEndpoint = ({
 		if ("response" in resolved) return resolved.response;
 
 		const principal = resolved.principal;
+		// API keys are pinned to one org and inherit that org's tier.
+		// OAuth callers select orgs per call, so rate limiting uses the free
+		// tier rather than borrowing Pro limits across unrelated orgs.
 		const plan = principal.orgId
 			? await dependencies.services.planService.getPlanForOrg(principal.orgId)
-			: principal.userId
-				? (
-						await dependencies.daos.memberDao.listOrgPlansByUser(
-							principal.userId,
-						)
-					).includes("pro")
-					? "pro"
-					: "free"
-				: "free";
+			: "free";
 		const limit = PLANS[plan].apiRateLimit;
 		const limiter =
 			plan === "pro"
 				? dependencies.apiRateLimiters?.pro
 				: dependencies.apiRateLimiters?.free;
+		if (!limiter) {
+			return fail(
+				c,
+				ApiErrorCode.SERVICE_UNAVAILABLE,
+				"Rate limiter is not configured",
+				503,
+			);
+		}
+		const rateLimitKey = await sha256Hex(
+			`mcp:${principal.method}:${principal.keyId ?? principal.userId ?? "anonymous"}`,
+		);
 		c.header("X-RateLimit-Limit", String(limit));
-		if (limiter) {
-			const { success } = await limiter.limit({
-				key: principal.keyId ?? principal.userId ?? "mcp",
-			});
-			if (!success) {
-				c.header("Retry-After", "60");
-				return c.json(
-					{
-						jsonrpc: "2.0",
-						error: {
-							code: -32000,
-							message: `Rate limit exceeded: max ${limit} requests per minute`,
-						},
-						id: null,
+		const { success } = await limiter.limit({ key: rateLimitKey });
+		if (!success) {
+			c.header("Retry-After", "60");
+			return c.json(
+				{
+					jsonrpc: "2.0",
+					error: {
+						code: -32000,
+						message: `Rate limit exceeded: max ${limit} requests per minute`,
 					},
-					429,
-				);
-			}
+					id: null,
+				},
+				429,
+			);
 		}
 
 		const runtime: McpToolRuntime = {

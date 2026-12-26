@@ -30,8 +30,10 @@ export type McpPrincipal = {
 	authInfo: AuthInfo;
 	method: McpAuthMethod;
 	scopes: ApiKeyScope[];
-	/** better-auth user id; absent for API keys created without a user. */
+	/** better-auth user id; absent for API keys. */
 	userId?: string;
+	/** Creator of an API key (audit metadata only; never used for authz). */
+	createdById?: string;
 	/** API key id; absent for OAuth tokens. */
 	keyId?: string;
 	/** Fixed organization of an API key. OAuth tokens select an org per call. */
@@ -171,12 +173,14 @@ export const resolveMcpAuth = async ({
 		if (Date.now() - lastUsedMs > TOUCH_THROTTLE_MS) {
 			deps.background?.(() => deps.apiKeyDao.touchLastUsed(apiKey.id));
 		}
-		const userId = apiKey.createdById ?? undefined;
+		const createdById = apiKey.createdById ?? undefined;
 		return {
 			principal: {
 				method: "api_key",
 				scopes,
-				userId,
+				// Never map `createdById` onto `userId`: API keys are org-scoped
+				// credentials and must never impersonate their creator.
+				createdById,
 				keyId: apiKey.id,
 				orgId: apiKey.orgId,
 				authInfo: {
@@ -186,7 +190,6 @@ export const resolveMcpAuth = async ({
 					extra: {
 						authMethod: "api_key",
 						orgId: apiKey.orgId,
-						...(userId ? { userId } : {}),
 						keyId: apiKey.id,
 						scopes,
 					},

@@ -2,6 +2,7 @@ import { ApiError, ApiErrorCode, PLANS } from "@workspace/shared";
 import type { AdminUserDao } from "../dao/admin-user.dao";
 import type { MemberDao } from "../dao/member.dao";
 import type { OrganizationDao } from "../dao/organization.dao";
+import { hasAdminRole } from "../lib/access";
 import type { PlanAssert, PlanNameSource } from "../lib/ports/plan";
 
 export const createAuthPolicyService = ({
@@ -50,7 +51,7 @@ export const createAuthPolicyService = ({
 		if (action === "set-role" || actorId === targetId) return;
 
 		const target = await adminUserDao.findById(targetId);
-		if (!target?.role?.split(",").includes("admin")) return;
+		if (!hasAdminRole(target?.role)) return;
 
 		const messages: Record<Exclude<typeof action, "set-role">, string> = {
 			"ban-user": "You cannot ban an admin",

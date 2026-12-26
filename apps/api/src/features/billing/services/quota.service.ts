@@ -153,19 +153,29 @@ const aiQuota = (plan: PlanName) =>
 const splitActual = (input: {
 	actual: number;
 	meterHeld: number;
-	creditsHeld: number;
+	mode: MeterPolicy["mode"];
 	creditRate: number;
 }) => {
 	const actual = Math.max(0, Math.trunc(input.actual));
+	// Never silently waive overage beyond the reservation hold:
+	// - independent meters record the full actual consumption
+	// - pooled meters bill every credit for the actual usage
+	// - hybrid meters consume up to the held included units and bill the rest
+	//   to credits (allowing negative balance to block subsequent reservations)
+	if (input.mode === "independent") {
+		return { actual, meterUsed: actual, creditsUsed: 0 };
+	}
+	if (input.mode === "pooled") {
+		return {
+			actual,
+			meterUsed: 0,
+			creditsUsed: creditsForQuantity(actual, input.creditRate),
+		};
+	}
 	const meterUsed = Math.min(input.meterHeld, actual);
 	const remainder = actual - meterUsed;
 	const creditsUsed =
-		remainder <= 0
-			? 0
-			: Math.min(
-					input.creditsHeld,
-					creditsForQuantity(remainder, input.creditRate),
-				);
+		remainder <= 0 ? 0 : creditsForQuantity(remainder, input.creditRate);
 	return { actual, meterUsed, creditsUsed };
 };
 
@@ -306,7 +316,7 @@ export const createQuotaService = ({
 			: splitActual({
 					actual: input.actualQuantity,
 					meterHeld: reservation.meterHeld,
-					creditsHeld: reservation.creditsHeld,
+					mode: policy.mode,
 					creditRate: policy.creditRate,
 				});
 		const won = await finalize(reservation, {

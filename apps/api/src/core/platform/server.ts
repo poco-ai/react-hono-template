@@ -1,8 +1,9 @@
+import { lookup } from "node:dns/promises";
 import { resolveServerDialect, type SqlDialect } from "../../db/dialect";
 import { openPostgresDatabase } from "../../db/postgres";
 import { openSqliteDatabase } from "../../db/sqlite";
 import { createMemoryCache } from "../lib/local/cache";
-import { createNoopRateLimiters } from "../lib/local/rate-limit";
+import { createBoundedRateLimiters } from "../lib/local/rate-limit";
 import { startLocalScheduledLoop } from "../lib/local/scheduler";
 import type { PlatformEnv } from "../lib/ports/platform";
 import type { WebhookDeliveryQueueTarget } from "../lib/ports/webhooks";
@@ -18,6 +19,7 @@ import {
 	featurePlatform,
 	type PlatformContributor,
 	sharedPlatformConfig,
+	validatePlatformSecurity,
 } from "./shared";
 import type { AppPlatform } from "./types";
 
@@ -73,9 +75,9 @@ const createServerInfra = (env: ServerEnv) => {
 	}
 
 	console.info(
-		"[server] REDIS_URL not set — running in single-instance mode (in-memory cache, no rate limiting, in-process webhooks)",
+		"[server] REDIS_URL not set — running in single-instance mode (in-memory cache, in-memory rate limiting, in-process webhooks)",
 	);
-	const limiters = createNoopRateLimiters();
+	const limiters = createBoundedRateLimiters();
 	return {
 		redis: null,
 		cache: createMemoryCache(),
@@ -99,8 +101,13 @@ export const platformFromProcess = (
 	const dialect = resolveServerDialect(env.SQL_DIALECT);
 	const authSecret = required(env, "BETTER_AUTH_SECRET");
 	const platformEnv = env as unknown as PlatformEnv;
+	validatePlatformSecurity(platformEnv, authSecret);
 	const contributed = featurePlatform(platformEnv, modules);
 	const sharedConfig = sharedPlatformConfig(platformEnv);
+	const resolveWebhookHost = async (hostname: string): Promise<string[]> => {
+		const records = await lookup(hostname, { all: true, verbatim: true });
+		return records.map((record) => record.address);
+	};
 
 	const database = openServerDatabase(dialect, env);
 	let infra: ReturnType<typeof createServerInfra>;
@@ -125,6 +132,7 @@ export const platformFromProcess = (
 			webhookQueue: infra.webhookQueue,
 			aiRateLimiters: infra.aiRateLimiters,
 			apiRateLimiters: infra.apiRateLimiters,
+			resolveWebhookHost,
 			authSecret,
 			...sharedConfig,
 		},

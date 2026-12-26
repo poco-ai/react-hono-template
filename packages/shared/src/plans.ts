@@ -39,4 +39,5 @@ export type PlanName = keyof typeof PLANS;
 
 export type PlanLimits = (typeof PLANS)[PlanName];
 
-export const isPlanName = (value: string): value is PlanName => value in PLANS;
+export const isPlanName = (value: string): value is PlanName =>
+	Object.hasOwn(PLANS, value);

@@ -38,8 +38,8 @@ export const createAdminRoutes = ({
 	audit: AuditService;
 }) => {
 	const adminController = createAdminController(users);
-	const adminOrgController = createAdminOrgController(orgs);
-	const configController = createConfigController(config);
+	const adminOrgController = createAdminOrgController(orgs, audit);
+	const configController = createConfigController(config, audit);
 	const auditController = createAuditController(audit);
 	return new Hono<SessionEnv>()
 		.get(

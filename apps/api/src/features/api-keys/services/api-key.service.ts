@@ -17,6 +17,7 @@ import type {
 
 const KEY_PREFIX = "sk_";
 const KEY_PREFIX_DISPLAY_LENGTH = 8;
+export const MAX_ACTIVE_API_KEYS_PER_ORG = 20;
 // Existing integrations rely on read+write access; admin must be explicit.
 const DEFAULT_CREATED_SCOPES: ApiKeyScope[] = ["read", "write"];
 
@@ -29,6 +30,15 @@ export const createApiKeyService = (
 		createdById: string,
 		input: CreateApiKeyInput,
 	): Promise<ApiKeyWithSecretDto> => {
+		if (dao.countActiveByOrg) {
+			const active = await dao.countActiveByOrg(orgId);
+			if (active >= MAX_ACTIVE_API_KEYS_PER_ORG) {
+				throw new ApiError(
+					ApiErrorCode.PLAN_LIMIT_EXCEEDED,
+					`Maximum of ${MAX_ACTIVE_API_KEYS_PER_ORG} active API keys per organization reached.`,
+				);
+			}
+		}
 		const key = `${KEY_PREFIX}${randomBase64Url(32)}`;
 		const keyHash = await sha256Hex(key);
 		const scopes = input.scopes

@@ -24,6 +24,7 @@ export type RedisLike = {
 	incr(key: string): Promise<number>;
 	pexpire(key: string, ttlMs: number): Promise<number>;
 	lpush(key: string, value: string): Promise<number>;
+	ltrim(key: string, start: number, stop: number): Promise<unknown>;
 	eval(
 		script: string,
 		keyCount: number,
@@ -34,8 +35,13 @@ export type RedisLike = {
 	quit(): Promise<unknown>;
 };
 
-export const createRedisClient = (url: string): RedisLike =>
-	new Redis(url, {
+export const createRedisClient = (url: string): RedisLike => {
+	const client = new Redis(url, {
 		maxRetriesPerRequest: 2,
 		enableReadyCheck: true,
-	}) as unknown as RedisLike;
+	});
+	client.on("error", (err) => {
+		console.warn("[redis] error:", err.message);
+	});
+	return client as unknown as RedisLike;
+};

@@ -274,6 +274,42 @@ export const createAttachmentService = ({
 		}
 	};
 
+	const pendingStoreWithQuota = (
+		maxStorageBytes: number | null,
+		maxTargetCount: number,
+		targetErrorMessage: string,
+	) => ({
+		deleteByKey: pendingUploadDao.deleteByKey,
+		create: async (
+			data: Parameters<typeof pendingUploadDao.create>[0],
+		): Promise<void> => {
+			if (
+				pendingUploadDao.createWithQuota &&
+				data.orgId &&
+				data.targetId &&
+				(data.kind === "issue_attachment" || data.kind === "comment_attachment")
+			) {
+				const ok = await pendingUploadDao.createWithQuota(
+					{
+						...data,
+						orgId: data.orgId,
+						targetId: data.targetId,
+						kind: data.kind,
+					},
+					{ maxStorageBytes, maxTargetCount },
+				);
+				if (!ok) {
+					throw new ApiError(
+						ApiErrorCode.STORAGE_QUOTA_EXCEEDED,
+						targetErrorMessage,
+					);
+				}
+				return;
+			}
+			await pendingUploadDao.create(data);
+		},
+	});
+
 	return {
 		presignUpload: async (
 			orgId: string,
@@ -300,8 +336,16 @@ export const createAttachmentService = ({
 				throw error;
 			}
 			try {
+				const [limits, maxStorageBytes] = await Promise.all([
+					plans.getLimitsForOrg(orgId),
+					storageUsage.getIndependentStorageLimit?.(orgId) ?? null,
+				]);
 				return await reserveUpload({
-					pendingUploadDao,
+					pendingUploadDao: pendingStoreWithQuota(
+						maxStorageBytes,
+						limits.attachmentsPerIssue,
+						"Organization storage or issue attachment quota exceeded",
+					),
 					storage: s3,
 					logLabel: "attachment",
 					kind: "issue_attachment",
@@ -518,8 +562,16 @@ export const createAttachmentService = ({
 					new Date(),
 					{ idempotencyKey: holdKey, actorId: userId },
 				);
+				const [limits, maxStorageBytes] = await Promise.all([
+					plans.getLimitsForOrg(orgId),
+					storageUsage.getIndependentStorageLimit?.(orgId) ?? null,
+				]);
 				return await reserveUpload({
-					pendingUploadDao,
+					pendingUploadDao: pendingStoreWithQuota(
+						maxStorageBytes,
+						limits.attachmentsPerComment,
+						"Organization storage or comment attachment quota exceeded",
+					),
 					storage: s3,
 					logLabel: "attachment",
 					kind: "comment_attachment",

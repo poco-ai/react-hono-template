@@ -6,6 +6,7 @@ import {
 	featurePlatform,
 	type PlatformContributor,
 	sharedPlatformConfig,
+	validatePlatformSecurity,
 } from "./shared";
 import type { AppPlatform } from "./types";
 
@@ -14,8 +15,9 @@ export const platformFromBindings = (
 	env: Env,
 	modules: readonly PlatformContributor[] = [],
 ): AppPlatform => {
-	const db = drizzle(env.DB, { relations: authRelations });
 	const platformEnv = env as unknown as PlatformEnv;
+	validatePlatformSecurity(platformEnv, env.BETTER_AUTH_SECRET);
+	const db = drizzle(env.DB, { relations: authRelations });
 
 	return {
 		runtime: "cloudflare",

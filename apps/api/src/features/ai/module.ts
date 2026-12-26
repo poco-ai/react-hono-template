@@ -90,6 +90,9 @@ export const aiModule = {
 		const aiUsageService = createAiUsageService({
 			usageDao: ctx.daos.aiUsageDao,
 			rateLimiters: ctx.aiRateLimiters,
+			requireRateLimiter: Boolean(
+				ctx.runtime === "cloudflare" || ctx.runtime === "server",
+			),
 		});
 		const orgAiSettingsService = createOrgAiSettingsService({
 			settingsDao: ctx.daos.orgAiSettingsDao,
@@ -188,10 +191,6 @@ export const aiModule = {
 						}),
 				},
 			],
-			// Frozen organizations keep this path: chat is read-only by
-			// default — the capability executor blocks every write tool
-			// while frozen.
-			freezeWriteExempt: ["/ai/chat"],
 			cleanupHandlers: [
 				createAiConversationCleanupHandler(ctx.daos.aiConversationDao),
 			],

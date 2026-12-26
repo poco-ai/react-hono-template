@@ -37,9 +37,11 @@ export const monthRange = (
 	};
 };
 
-/** Rough token estimate: ~4 characters per token. */
+const utf8Encoder = new TextEncoder();
+
+/** Rough token estimate: ~4 UTF-8 bytes per token (conservative for CJK). */
 export const estimateTokens = (text: string): number =>
-	Math.ceil(text.length / 4);
+	Math.ceil(utf8Encoder.encode(text).byteLength / 4);
 
 export const limitsForPlan = (plan: PlanName): AiUsageLimitsDto => ({
 	plan,
@@ -51,10 +53,12 @@ export const limitsForPlan = (plan: PlanName): AiUsageLimitsDto => ({
 export const createAiUsageService = ({
 	usageDao,
 	rateLimiters,
+	requireRateLimiter = false,
 	now = () => new Date(),
 }: {
 	usageDao: AiUsageDao;
 	rateLimiters?: AiRateLimiters;
+	requireRateLimiter?: boolean;
 	now?: () => Date;
 }) => {
 	const monthSummary = async (
@@ -117,7 +121,15 @@ export const createAiUsageService = ({
 
 		assertRateLimit: async (plan: PlanName, key: string): Promise<void> => {
 			const limiter = plan === "pro" ? rateLimiters?.pro : rateLimiters?.free;
-			if (!limiter) return;
+			if (!limiter) {
+				if (requireRateLimiter) {
+					throw new ApiError(
+						ApiErrorCode.SERVICE_UNAVAILABLE,
+						"Rate limiter is not configured",
+					);
+				}
+				return;
+			}
 			const { success } = await limiter.limit({ key });
 			if (!success) {
 				throw new ApiError(

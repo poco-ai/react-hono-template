@@ -5,16 +5,23 @@ import {
 	exists,
 	gt,
 	inArray,
+	isNull,
 	lt,
+	notInArray,
 	type SQL,
 	sql,
 } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import { sqlNow } from "../../../core/lib/sql-dialect";
+import { sqlCast, sqlNow } from "../../../core/lib/sql-dialect";
+import { organization } from "../../../db/auth-schema";
 import { runBatch } from "../../../db/run-batch";
-import { pendingUploads } from "../../../db/schema";
+import { attachments, mediaAssets, pendingUploads } from "../../../db/schema";
 import type { Database } from "../../../db/types";
-import { QUOTA_UPLOAD_KINDS, type UploadKind } from "../lib/uploads";
+import {
+	NON_QUOTA_MEDIA_KINDS,
+	QUOTA_UPLOAD_KINDS,
+	type UploadKind,
+} from "../lib/uploads";
 
 export type PendingUploadRow = {
 	id: string;
@@ -76,6 +83,85 @@ export const createPendingUploadDao = (db: Database) => ({
 		expiresAt: Date;
 	}): Promise<void> => {
 		await db.insert(pendingUploads).values(data);
+	},
+
+	/**
+	 * Serializes independent-mode storage byte and per-target count checks on
+	 * the organization row (PG row lock / D1 atomic batch) so concurrent
+	 * presigns cannot overshoot the limit.
+	 */
+	createWithQuota: async (
+		data: {
+			id: string;
+			key: string;
+			kind: "issue_attachment" | "comment_attachment";
+			orgId: string;
+			userId: string;
+			targetId: string;
+			declaredSize: number;
+			contentType: string;
+			expiresAt: Date;
+		},
+		quota: {
+			maxStorageBytes: number | null;
+			maxTargetCount: number;
+		},
+	): Promise<boolean> => {
+		const storageOk =
+			quota.maxStorageBytes === null || quota.maxStorageBytes < 0
+				? sql`1 = 1`
+				: sql`(
+					coalesce((select sum(${attachments.size}) from ${attachments} where ${attachments.orgId} = ${data.orgId}), 0)
+					+ coalesce((select sum(${pendingUploads.declaredSize}) from ${pendingUploads} where ${pendingUploads.orgId} = ${data.orgId} and ${pendingUploads.expiresAt} > ${sqlNow()} and ${inArray(pendingUploads.kind, [...QUOTA_UPLOAD_KINDS])}), 0)
+					+ coalesce((select sum(${mediaAssets.size}) from ${mediaAssets} where ${mediaAssets.orgId} = ${data.orgId} and ${isNull(mediaAssets.supersededAt)} and ${notInArray(mediaAssets.kind, [...NON_QUOTA_MEDIA_KINDS])}), 0)
+					+ ${data.declaredSize}
+				) <= ${quota.maxStorageBytes}`;
+		const existingTargetCount =
+			data.kind === "issue_attachment"
+				? sql`coalesce((select count(*) from ${attachments} where ${attachments.orgId} = ${data.orgId} and ${attachments.issueId} = ${data.targetId} and ${isNull(attachments.commentId)}), 0)`
+				: sql`coalesce((select count(*) from ${attachments} where ${attachments.orgId} = ${data.orgId} and ${attachments.commentId} = ${data.targetId}), 0)`;
+		const targetOk =
+			quota.maxTargetCount < 0
+				? sql`1 = 1`
+				: sql`(
+					${existingTargetCount}
+					+ coalesce((select count(*) from ${pendingUploads} where ${pendingUploads.orgId} = ${data.orgId} and ${pendingUploads.kind} = ${data.kind} and ${pendingUploads.targetId} = ${data.targetId} and ${pendingUploads.expiresAt} > ${sqlNow()}), 0)
+					+ 1
+				) <= ${quota.maxTargetCount}`;
+
+		await runBatch(db, (tx) => [
+			tx
+				.update(organization)
+				.set({ frozen: sql`${organization.frozen}` })
+				.where(eq(organization.id, data.orgId)),
+			tx.insert(pendingUploads).select(
+				tx
+					.select({
+						id: sqlCast(data.id, "text").as("id"),
+						key: sqlCast(data.key, "text").as("key"),
+						kind: sqlCast(data.kind, "text").as("kind"),
+						orgId: sqlCast(data.orgId, "text").as("org_id"),
+						userId: sqlCast(data.userId, "text").as("user_id"),
+						targetId: sqlCast(data.targetId, "text").as("target_id"),
+						declaredSize: sqlCast(data.declaredSize, "integer").as(
+							"declared_size",
+						),
+						contentType: sqlCast(data.contentType, "text").as("content_type"),
+						expiresAt: sqlCast(data.expiresAt.getTime(), "bigint").as(
+							"expires_at",
+						),
+						createdAt: sqlNow().as("created_at"),
+					})
+					.from(sql`(select 1) as _`)
+					.where(and(storageOk, targetOk)),
+			),
+		]);
+		const [inserted] = await db
+			.select({ id: pendingUploads.id })
+			.from(pendingUploads)
+			.where(eq(pendingUploads.id, data.id))
+			.limit(1);
+		return Boolean(inserted);
 	},
 
 	findByKey: async (key: string): Promise<PendingUploadRow | null> => {
