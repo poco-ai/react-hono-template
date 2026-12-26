@@ -1,0 +1,207 @@
+apps/web/src/routes/_auth/admin/orgs_.$orgId.tsx
+  s_0f4d755e1593fa::t_adbefd5ba97685 1-11
+apps/web/src/routes/_auth.tsx
+  s_0f4d755e1593fa::t_5f79c958eac2d5 4,17-27
+apps/web/src/features/ops-settings/settings-page.tsx
+  s_0f4d755e1593fa::t_cd19ee7eea2185 5,87,99,160-161
+  s_0f4d755e1593fa::t_8ca4768eb06bc7 63,65
+  s_0f4d755e1593fa::t_51a30f6ef4d215 1-2,4,6-8,15-22,29,71-72,140-141,152-153,180
+  s_0f4d755e1593fa::t_990fa66f2765af 3,9-14,23-28,30-36,42-62,64,66-70,73-86,88-98,100-139,142-151,154-159,162-179
+  s_0f4d755e1593fa::t_06cc1d681e545e 37-41
+apps/web/src/i18n/locales/zh/opsSettings.ts
+  s_0f4d755e1593fa::t_cd19ee7eea2185 2-62
+  s_0f4d755e1593fa::t_be6db5057fdafe 1,63-64
+apps/web/src/i18n/locales/en/supportView.ts
+  s_0f4d755e1593fa::t_16d35b67a62fb4 1-5,8-24
+  s_0f4d755e1593fa::t_cd19ee7eea2185 6-7
+apps/web/src/i18n/locales/en/opsConsole.ts
+  s_0f4d755e1593fa::t_efacb6f9ab5506 1-59
+apps/web/src/features/ops-alerts/data.ts
+  s_0f4d755e1593fa::t_16b197788487c5 9,18,32
+  s_0f4d755e1593fa::t_cd19ee7eea2185 19-23
+  s_0f4d755e1593fa::t_990fa66f2765af 24
+  s_0f4d755e1593fa::t_9ac6f86c6c04cd 1-8,10-17,25-31,33-58
+apps/web/src/features/registry.ts
+  s_0f4d755e1593fa::t_41e16352009289 71,95-98,150-159,225-231
+  s_0f4d755e1593fa::t_d8479821eb8b7d 223
+  s_0f4d755e1593fa::t_274a78af058055 249-252
+  s_0f4d755e1593fa::t_25676d9705852e 4,16-18,26,224,232-233,253
+apps/web/src/routes/_auth/admin/alerts.tsx
+  s_0f4d755e1593fa::t_16b197788487c5 3
+  s_0f4d755e1593fa::t_9ac6f86c6c04cd 1-2,4-6
+apps/web/src/i18n/locales/en/growth.ts
+  s_0f4d755e1593fa::t_cd19ee7eea2185 11,32
+  s_0f4d755e1593fa::t_da0d06549316f6 1,28,42-44
+  s_0f4d755e1593fa::t_5f721746cdefab 2-10,12-27,29-31,33-41
+apps/web/src/features/analytics/data.ts
+  s_0f4d755e1593fa::t_2ed927c73ff962 1-35
+  s_0f4d755e1593fa::t_564674b9659f93 36-55
+apps/web/src/features/support-view/web.ts
+  s_0f4d755e1593fa::t_16d35b67a62fb4 1-9
+apps/web/src/components/auth/admin/admin-users.tsx
+  s_0f4d755e1593fa::t_41e16352009289 114,474-482,508
+  s_0f4d755e1593fa::t_cbfc6338b59163 57
+apps/web/src/pages/admin-home.tsx
+  s_0f4d755e1593fa::t_41e16352009289 14,20-23
+apps/web/src/features/ops-console/overview.tsx
+  s_0f4d755e1593fa::t_efacb6f9ab5506 1,3-23,26,28-32,35,37-56,58-114,117-118,121-128,132-133,135-155,157-170,172-176,178-223,225-226,228,230
+  s_0f4d755e1593fa::t_cd19ee7eea2185 130-131
+  s_0f4d755e1593fa::t_740e756f3e602d 57,129,171,177
+  s_0f4d755e1593fa::t_382e0e4c05221a 120,134,224
+  s_0f4d755e1593fa::t_24f2fa3f69d3d0 2,24-25,27,33-34,36,115-116,119,156,227,229,231
+apps/web/src/i18n/locales/zh/supportView.ts
+  s_0f4d755e1593fa::t_16d35b67a62fb4 1-7,9-20
+  s_0f4d755e1593fa::t_cd19ee7eea2185 8
+apps/web/src/features/ops-alerts/signal.tsx
+  s_0f4d755e1593fa::t_16b197788487c5 14,28-29,89
+  s_0f4d755e1593fa::t_9ac6f86c6c04cd 1-12,15-27,30-40,42-85,87-88
+  s_0f4d755e1593fa::t_990fa66f2765af 13,41
+  s_0f4d755e1593fa::t_cd19ee7eea2185 86
+apps/web/src/features/ops-alerts/page.tsx
+  s_0f4d755e1593fa::t_62776415c350aa 52-54
+  s_0f4d755e1593fa::t_06cc1d681e545e 178-203
+  s_0f4d755e1593fa::t_990fa66f2765af 396
+  s_0f4d755e1593fa::t_8ca4768eb06bc7 70,155
+  s_0f4d755e1593fa::t_d9f28f34dc8974 1,129,230,283,306,374,399
+  s_0f4d755e1593fa::t_41c9341466f9ba 3,51
+  s_0f4d755e1593fa::t_9ac6f86c6c04cd 2,4-26,28-50,58-69,71-128,130-154,167,219-229,232-282,284-294,296-305,308-338,342-373,375-384,386-395,397-398,402-447,451-461,463-504
+  s_0f4d755e1593fa::t_6a30575028be94 339-341
+  s_0f4d755e1593fa::t_cd19ee7eea2185 27,168-175,207-218,231,295,307,385,400-401,448-450,462
+  s_0f4d755e1593fa::t_532883f813390c 55-57,156-166,176-177,204-206
+apps/web/src/features/ops-console/details.tsx
+  s_0f4d755e1593fa::t_740e756f3e602d 155,204,322
+  s_0f4d755e1593fa::t_efacb6f9ab5506 1-32,34-35,37-57,60-113,116-124,126-130,132-142,144-154,162-163,166-167,169-203,207-293,296-297,299-321,324-439
+  s_0f4d755e1593fa::t_cd19ee7eea2185 156-161,205-206,323
+  s_0f4d755e1593fa::t_d2839fad45edf5 33,36,58-59,114-115,125,131,143,164-165,168,294-295,298,440
+apps/web/src/features/web-types.ts
+  s_0f4d755e1593fa::t_382e0e4c05221a 115-118,443-447
+  s_0f4d755e1593fa::t_274a78af058055 442
+apps/web/src/pages/admin-orgs.tsx
+  s_0f4d755e1593fa::t_41e16352009289 49,206
+  s_0f4d755e1593fa::t_ebbde78c2f6eed 41
+apps/web/src/features/ops-settings/channel-editor.tsx
+  s_0f4d755e1593fa::t_cd19ee7eea2185 108-113,116,119,131,133-134,137-143,199-204,213-222,257-259,264
+  s_0f4d755e1593fa::t_990fa66f2765af 12,115,265
+  s_0f4d755e1593fa::t_bb06f57a5d6580 4-9,18-24,26-28,30-33,35,37-38,40-42,44-47,50-57,59-69,71-105,107,114,120-129,135,144-179,183-198,205-212,223-256,260-263,266-277
+  s_0f4d755e1593fa::t_8ca4768eb06bc7 39,43,48-49,58,117-118,130,132,136
+  s_0f4d755e1593fa::t_cb91611698bb96 1-3,10-11,13-17,25,29,34,36,70,106,278
+  s_0f4d755e1593fa::t_2bf973187e5197 180-182
+apps/web/src/features/analytics/signal.tsx
+  s_0f4d755e1593fa::t_382e0e4c05221a 1-46
+apps/web/src/i18n/locales/zh/opsAlerts.ts
+  s_0f4d755e1593fa::t_9ac6f86c6c04cd 2-46,49,51,53-76
+  s_0f4d755e1593fa::t_cd19ee7eea2185 47,50,52
+  s_0f4d755e1593fa::t_16b197788487c5 1,77-78
+  s_0f4d755e1593fa::t_f71ca99339fe41 48
+apps/web/src/routes/_auth/admin/users_.$id.tsx
+  s_0f4d755e1593fa::t_adbefd5ba97685 1-11
+apps/web/tests/web-registry.test.ts
+  s_0f4d755e1593fa::t_d8479821eb8b7d 312,316-322
+apps/web/src/i18n/locales/en/opsSettings.ts
+  s_0f4d755e1593fa::t_cd19ee7eea2185 2-63
+  s_0f4d755e1593fa::t_40d18f3ab17d41 1,64-65
+apps/web/src/i18n/locales/en/opsAlerts.ts
+  s_0f4d755e1593fa::t_16b197788487c5 76-77
+  s_0f4d755e1593fa::t_9ac6f86c6c04cd 1-44,48,50,52-75
+  s_0f4d755e1593fa::t_cd19ee7eea2185 45-46,49,51
+  s_0f4d755e1593fa::t_b3975c2dd5ec1c 47
+apps/web/src/features/ops-alerts/web.ts
+  s_0f4d755e1593fa::t_9ac6f86c6c04cd 4-15
+  s_0f4d755e1593fa::t_16b197788487c5 1-3,16
+apps/web/src/i18n/locales/zh.ts
+  s_0f4d755e1593fa::t_41e16352009289 45-47,60,79-83
+  s_0f4d755e1593fa::t_da7973a0de6c3a 28
+apps/web/tests/support-view.test.tsx
+  s_0f4d755e1593fa::t_638b1e16144ffc 2-3,5-17,19-24,27-43,45-49,53-61,64-103,105-109,111-120
+  s_0f4d755e1593fa::t_ea5f1d3331eb6b 1,18,25-26,44,50-52,62-63,121-122
+  s_0f4d755e1593fa::t_081cb69ee48e5e 4,104,110
+apps/web/src/features/ops-settings/web.ts
+  s_0f4d755e1593fa::t_ddb181456b4428 1-10
+  s_0f4d755e1593fa::t_bce4919028d0db 11-17
+apps/web/tests/ops-alerts.test.tsx
+  s_0f4d755e1593fa::t_83942a426f70c5 1-51,53-73
+  s_0f4d755e1593fa::t_fa6ab6e7a62168 52
+apps/web/tests/ops-settings.test.tsx
+  s_0f4d755e1593fa::t_8ca4768eb06bc7 129,143
+  s_0f4d755e1593fa::t_a14b2833f8cfc0 136
+  s_0f4d755e1593fa::t_a23bc8f222fb3f 144
+  s_0f4d755e1593fa::t_f3b6e6bc45541f 1-128,130-135,137-142,145-161
+apps/web/src/features/analytics/growth-page.tsx
+  s_0f4d755e1593fa::t_740e756f3e602d 45,47,166
+  s_0f4d755e1593fa::t_5f721746cdefab 1-24,26-44,46,51-74,95-98,100-156,158-165,202-230,235-237,240-247,254-259
+  s_0f4d755e1593fa::t_924a1aacddb200 231-234
+  s_0f4d755e1593fa::t_bb06f57a5d6580 25,157
+  s_0f4d755e1593fa::t_1f0799dd55a1a1 48-50,75-94,99,167-201,238-239,248-253
+apps/web/src/routes/_auth/admin/audit.tsx
+  s_0f4d755e1593fa::t_adbefd5ba97685 1-6
+apps/web/src/features/ops-console/audit.tsx
+  s_0f4d755e1593fa::t_d9f28f34dc8974 243
+  s_0f4d755e1593fa::t_cd19ee7eea2185 244-245
+  s_0f4d755e1593fa::t_efacb6f9ab5506 1-34,39-41,43,45-61,64-199,202-222,225,227-228,230-234,239-242,246-258,260-382
+  s_0f4d755e1593fa::t_16baa607b028c4 35-38,42,44,62-63,200-201,223-224,226,229,235-238,259,383
+apps/web/src/i18n/locales/zh/opsConsole.ts
+  s_0f4d755e1593fa::t_efacb6f9ab5506 1-61
+apps/web/src/i18n/locales/en/nav.ts
+  s_0f4d755e1593fa::t_41e16352009289 6-9
+apps/web/src/features/support-view/data.ts
+  s_0f4d755e1593fa::t_16d35b67a62fb4 1-89
+apps/web/src/features/ops-console/web.ts
+  s_0f4d755e1593fa::t_efacb6f9ab5506 12-17
+  s_0f4d755e1593fa::t_adbefd5ba97685 1-11,18-19
+apps/web/src/i18n/locales/zh/growth.ts
+  s_0f4d755e1593fa::t_cd19ee7eea2185 13,34
+  s_0f4d755e1593fa::t_244a919baceb3f 1,3,30,42-44
+  s_0f4d755e1593fa::t_5f721746cdefab 2,4-12,14-29,31-33,35-41
+apps/web/src/features/analytics/web.ts
+  s_0f4d755e1593fa::t_a50c1c428b01e6 1-10
+  s_0f4d755e1593fa::t_4cf8e15d9d7730 11-17
+apps/web/src/i18n/locales/en.ts
+  s_0f4d755e1593fa::t_41e16352009289 44-46,59,78-82
+  s_0f4d755e1593fa::t_674312b4c85650 27
+apps/web/src/i18n/locales/zh/nav.ts
+  s_0f4d755e1593fa::t_41e16352009289 8-11
+apps/web/tests/growth.test.tsx
+  s_0f4d755e1593fa::t_06cc1d681e545e 30-37,54-59
+  s_0f4d755e1593fa::t_a23bc8f222fb3f 47-50,61-64
+  s_0f4d755e1593fa::t_8b4c1c39305db8 1-29,38-46,51-53,60,65
+apps/web/src/components/org-layout.tsx
+  s_0f4d755e1593fa::t_274a78af058055 45,252-254
+apps/web/src/features/support-view/support-view.tsx
+  s_0f4d755e1593fa::t_638b1e16144ffc 29,154,225
+  s_0f4d755e1593fa::t_ea5f1d3331eb6b 153
+  s_0f4d755e1593fa::t_cd19ee7eea2185 71
+  s_0f4d755e1593fa::t_990fa66f2765af 70
+  s_0f4d755e1593fa::t_081cb69ee48e5e 182,189,191,198-199,206-207,212-213,220-224
+  s_0f4d755e1593fa::t_3a8d719601b9da 1-28,30-69,72-152,155-181,183-188,190,192-197,200-205,208-211,214-219,226-294
+apps/web/src/features/ops-console/data.ts
+  s_0f4d755e1593fa::t_efacb6f9ab5506 1-2,4,7-9,15-16,18-74
+  s_0f4d755e1593fa::t_24f2fa3f69d3d0 3,5,17,75-77
+  s_0f4d755e1593fa::t_382e0e4c05221a 6,10-14
+apps/web/src/features/ops-settings/data.ts
+  s_0f4d755e1593fa::t_afee7bf7dc46e3 1-56
+  s_0f4d755e1593fa::t_5a4cb916501cd2 57-89
+apps/web/src/features/ops-settings/workspace-notice.tsx
+  s_0f4d755e1593fa::t_d25338fe8900d7 1-27
+apps/web/src/routeTree.gen.ts
+  s_0f4d755e1593fa::t_c9570c12383f7e 28-30,33,36-37,143-157,168-172,183-192,350-352,355,360-361,401-403,406,409-410,453-455,458,463-464,507-509,512,517-518,558-560,563,566-567,609-611,614,619-620,775-795,810-816,831-844,1024-1026,1029,1032-1033,1037-1039,1042,1045-1046
+apps/web/src/routes/_auth/admin/growth.tsx
+  s_0f4d755e1593fa::t_992b61b9f0dace 1-6
+apps/web/src/routes/_auth/admin/settings.tsx
+  s_0f4d755e1593fa::t_92ce588ee475cf 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "55aa61fae1f53cb47113cf8f0dcd269b13bf8109",
+  "prompts": {},
+  "sessions": {
+    "s_0f4d755e1593fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ef-8835-7f93-80ef-ac21e0e213f5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
