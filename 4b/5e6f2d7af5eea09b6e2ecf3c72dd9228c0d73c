@@ -1,0 +1,59 @@
+apps/api/src/core/controllers/audit.controller.ts
+  s_0f4d755e1593fa::t_efacb6f9ab5506 6,52,54-59,66-70,73-78
+  s_0f4d755e1593fa::t_a845bd9eae20bc 1,18-25,53,64,71-72,79
+apps/api/src/core/lib/ports/platform.ts
+  s_0f4d755e1593fa::t_e9f17a3bc4a30a 95-98
+  s_0f4d755e1593fa::t_41e16352009289 99,101-122,132-135,164-166
+  s_0f4d755e1593fa::t_ee0b814930e313 100
+apps/api/src/core/dao/audit.dao.ts
+  s_0f4d755e1593fa::t_a845bd9eae20bc 32-34,100-102
+  s_0f4d755e1593fa::t_20972b820bde64 29,120-138,140
+apps/api/src/env.d.ts
+  s_0f4d755e1593fa::t_e9f17a3bc4a30a 73-76
+  s_0f4d755e1593fa::t_41e16352009289 78-92
+apps/api/src/core/lib/ports/ops.ts
+  s_0f4d755e1593fa::t_db597bc8ae7b9c 1-15
+apps/web/src/i18n/locales/en/audit.ts
+  s_0f4d755e1593fa::t_d8479821eb8b7d 14-28
+apps/api/src/core/lib/access.ts
+  s_0f4d755e1593fa::t_41e16352009289 8-18
+  s_0f4d755e1593fa::t_f9e7617c9cbbb0 31
+apps/web/src/i18n/locales/zh/audit.ts
+  s_0f4d755e1593fa::t_d8479821eb8b7d 16-30
+apps/api/src/feature-context.ts
+  s_0f4d755e1593fa::t_41e16352009289 37-39
+  s_0f4d755e1593fa::t_d47e2b210208d2 8-9,12
+packages/shared/src/audit.ts
+  s_0f4d755e1593fa::t_a845bd9eae20bc 107-110
+  s_0f4d755e1593fa::t_d8479821eb8b7d 27-41
+apps/api/src/core/platform/types.ts
+  s_0f4d755e1593fa::t_41e16352009289 55-57
+  s_0f4d755e1593fa::t_ac2c1867c756bd 11-12,15
+apps/api/src/dependencies.ts
+  s_0f4d755e1593fa::t_41e16352009289 46-48,67-69,90-92
+  s_0f4d755e1593fa::t_fd368e5f837f7d 9-10,13
+apps/api/src/core/platform/shared.ts
+  s_0f4d755e1593fa::t_41e16352009289 207-209
+apps/api/src/core/routes/admin.ts
+  s_0f4d755e1593fa::t_41e16352009289 106,112
+apps/api/src/core/compose.ts
+  s_0f4d755e1593fa::t_41e16352009289 136-138,487-489
+apps/api/src/core/services/audit.service.ts
+  s_0f4d755e1593fa::t_ff816fbdbae173 104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "4b5e6f2d7af5eea09b6e2ecf3c72dd9228c0d73c",
+  "prompts": {},
+  "sessions": {
+    "s_0f4d755e1593fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ef-8835-7f93-80ef-ac21e0e213f5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
