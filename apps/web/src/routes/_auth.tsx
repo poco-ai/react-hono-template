@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { RouteError, RoutePending } from "@/components/route-error";
 import { loadAppSession } from "@/features/auth/data";
+import { getAdminSupportBanner } from "@/features/registry";
 
 export const Route = createFileRoute("/_auth")({
 	beforeLoad: async ({ context, location }) => {
@@ -13,7 +14,17 @@ export const Route = createFileRoute("/_auth")({
 		}
 		return { session };
 	},
-	component: () => <Outlet />,
+	component: () => {
+		const { session } = Route.useRouteContext();
+		const Support = getAdminSupportBanner();
+		return Support && session.user.role === "admin" ? (
+			<Support>
+				<Outlet />
+			</Support>
+		) : (
+			<Outlet />
+		);
+	},
 	errorComponent: (props) => <RouteError {...props} fullscreen />,
 	pendingComponent: () => <RoutePending fullscreen />,
 });

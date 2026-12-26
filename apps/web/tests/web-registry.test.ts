@@ -309,10 +309,16 @@ test("settings nav item type stays exhaustive over the shell order", () => {
 	assert.ok(settings.length > 0);
 });
 
-test("admin nav merges oauth-provider entry cleanly", () => {
+test("admin nav orders the enabled operations tools and OAuth clients", () => {
 	const items = mergeAdminNav([]);
 	assert.deepEqual(
 		items.map((item) => [item.id, item.to, item.labelKey]),
-		[["oauth-clients", "/admin/oauth-clients", "nav.oauthClients"]],
+		[
+			["growth", "/admin/growth", "nav.growth"],
+			["alerts", "/admin/alerts", "nav.alerts"],
+			["audit", "/admin/audit", "nav.adminAudit"],
+			["oauth-clients", "/admin/oauth-clients", "nav.oauthClients"],
+			["ops-settings", "/admin/settings", "nav.opsSettings"],
+		],
 	);
 });

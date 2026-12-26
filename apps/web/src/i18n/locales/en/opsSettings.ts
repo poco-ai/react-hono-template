@@ -1,0 +1,65 @@
+const opsSettings = {
+	channels: "Alert channels",
+	publicTitle: "Public notices",
+	disabled: "Private settings disabled",
+	noKey: "Missing encryption key",
+	noDelivery: "Delivery off",
+	channel: {
+		feishu: "Feishu",
+		wecom: "WeCom",
+		telegram: "Telegram",
+		discord: "Discord",
+	},
+	status: {
+		unmanaged: "Deployment",
+		ready: "Configured",
+		revoked: "Revoked",
+		unavailable: "Unavailable",
+	},
+	newCredential: "{{name}} credentials",
+	label: "Destination label",
+	invalidLabel: "Use letters, numbers, spaces, dots, underscores or hyphens.",
+	fields: {
+		url: "Webhook URL",
+		secret: "Signing secret (optional)",
+		token: "Bot token",
+		chatId: "Chat ID",
+	},
+	check: "Validate",
+	actions: {
+		publish: "Publish",
+		send: "Send test",
+		restore: "Restore",
+		revoke: "Revoke credentials",
+	},
+	confirm: {
+		publish: "Publish {{label}} as version {{version}} for {{name}}?",
+		send: "Send a test message to the {{name}} destination in this draft?",
+		restore: "Restore version {{version}} for {{name}} as a new version?",
+		revoke:
+			"Disable {{name}} delivery and permanently erase all credential versions?",
+	},
+	checkStatus: {
+		valid: "Format validated. No message sent.",
+		invalid: "Check the provider URL or bot credentials.",
+		accepted: "The provider accepted the test message.",
+		failed: "The test failed. Check the credentials and bot permissions.",
+		retry: "The provider is busy. Try again later.",
+		unknown:
+			"Delivery could not be confirmed. Check the destination before retrying.",
+		disabled: "This deployment has disabled test messages.",
+	},
+	latency: " · {{ms}} ms",
+	history: "Version history",
+	key: "Active encryption key {{id}}",
+	version: "v{{version}}",
+	versionSaved: "{{name}} updated to v{{version}}",
+	maintenance: "Maintenance notice",
+	maintenanceNotice:
+		"Maintenance is in progress. Some features may be temporarily unavailable.",
+	announcement: "Announcement",
+	publicConfirm: "Publish to all workspaces and the public API?",
+	publishNotice: "Publish notice",
+	saved: "Notice published",
+};
+export default opsSettings;

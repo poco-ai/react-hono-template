@@ -42,6 +42,7 @@ import {
 	webPanels,
 	webProviders,
 	webSidebarSections,
+	workspaceBanners,
 } from "@/features/registry";
 import { APP_HOTKEYS, isHotkeyBlocked } from "@/lib/hotkeys";
 
@@ -248,6 +249,9 @@ function OrgLayoutContent({ orgId }: { orgId: string }) {
 					</Button>
 					<ThemeToggle />
 				</header>
+				{workspaceBanners.map(({ id, Banner }) => (
+					<Banner key={id} />
+				))}
 				{frozen && (
 					<Alert className="sticky top-12 z-30 rounded-none border-x-0 border-t-0 border-b-amber-500/30 bg-amber-500/10 px-4 py-2 font-medium text-amber-700 md:top-0 dark:text-amber-400">
 						<Snowflake />

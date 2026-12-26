@@ -11,11 +11,16 @@ import {
 import { CircleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { adminStatsQuery } from "@/features/admin/data";
+import { getAdminOverview } from "@/features/registry";
 
 import { apiErrorMessage } from "@/lib/errors";
 import { useDocumentTitle } from "@/lib/use-document-title";
 
 export function AdminHomePage() {
+	const Overview = getAdminOverview() ?? BasicOverview;
+	return <Overview />;
+}
+function BasicOverview() {
 	const { t } = useTranslation();
 	useDocumentTitle(t("adminHome.title"));
 

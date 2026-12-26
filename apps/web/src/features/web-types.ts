@@ -112,6 +112,10 @@ export type AdminNavTo =
 	| "/admin"
 	| "/admin/users"
 	| "/admin/orgs"
+	| "/admin/growth"
+	| "/admin/audit"
+	| "/admin/alerts"
+	| "/admin/settings"
 	| "/admin/oauth-clients";
 
 export type AdminNavItem = {
@@ -435,6 +439,12 @@ export type WebFeatureDecl = {
 	settingsNav?: () => SettingsNavItem[];
 	/** Platform admin sidebar entries rendered by `PlatformLayout`. */
 	adminNav?: () => AdminNavItem[];
+	workspaceBanner?: ComponentType;
+	adminOverview?: ComponentType;
+	adminDetailLink?: ComponentType<{ kind: "user" | "org"; id: string }>;
+	adminViewAs?: ComponentType<{ userId: string; orgId: string }>;
+	adminSignal?: ComponentType<{ days: 7 | 28 }>;
+	adminSupportBanner?: ComponentType<{ children: ReactNode }>;
 	/** Global providers wrapped around the org layout (e.g. the AI chat). */
 	providers?: WebProvider[];
 	/** Bottom navigation entries, merged into `MobileTabBar`. */

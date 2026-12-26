@@ -25,10 +25,16 @@ import { Route as AuthAdminRouteImport } from './routes/_auth/admin'
 import { Route as AuthApiDocsRouteImport } from './routes/_auth/api-docs'
 import { Route as AuthOnboardingRouteImport } from './routes/_auth/onboarding'
 import { Route as AuthAdminIndexRouteImport } from './routes/_auth/admin/index'
+import { Route as AuthAdminAlertsRouteImport } from './routes/_auth/admin/alerts'
+import { Route as AuthAdminAuditRouteImport } from './routes/_auth/admin/audit'
+import { Route as AuthAdminGrowthRouteImport } from './routes/_auth/admin/growth'
 import { Route as AuthAdminOauthClientsRouteImport } from './routes/_auth/admin/oauth-clients'
 import { Route as AuthAdminOrgsRouteImport } from './routes/_auth/admin/orgs'
+import { Route as AuthAdminSettingsRouteImport } from './routes/_auth/admin/settings'
 import { Route as AuthAdminUsersRouteImport } from './routes/_auth/admin/users'
 import { Route as AuthOrgsOrgIdRouteImport } from './routes/_auth/orgs/$orgId'
+import { Route as AuthAdminOrgsOrgIdRouteImport } from './routes/_auth/admin/orgs_.$orgId'
+import { Route as AuthAdminUsersIdRouteImport } from './routes/_auth/admin/users_.$id'
 import { Route as AuthOrgsOrgIdIndexRouteImport } from './routes/_auth/orgs/$orgId/index'
 import { Route as AuthOrgsOrgIdActivityRouteImport } from './routes/_auth/orgs/$orgId/activity'
 import { Route as AuthOrgsOrgIdFavoritesRouteImport } from './routes/_auth/orgs/$orgId/favorites'
@@ -134,6 +140,21 @@ const AuthAdminIndexRoute = AuthAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthAdminRoute,
 } as any)
+const AuthAdminAlertsRoute = AuthAdminAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => AuthAdminRoute,
+} as any)
+const AuthAdminAuditRoute = AuthAdminAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AuthAdminRoute,
+} as any)
+const AuthAdminGrowthRoute = AuthAdminGrowthRouteImport.update({
+  id: '/growth',
+  path: '/growth',
+  getParentRoute: () => AuthAdminRoute,
+} as any)
 const AuthAdminOauthClientsRoute = AuthAdminOauthClientsRouteImport.update({
   id: '/oauth-clients',
   path: '/oauth-clients',
@@ -142,6 +163,11 @@ const AuthAdminOauthClientsRoute = AuthAdminOauthClientsRouteImport.update({
 const AuthAdminOrgsRoute = AuthAdminOrgsRouteImport.update({
   id: '/orgs',
   path: '/orgs',
+  getParentRoute: () => AuthAdminRoute,
+} as any)
+const AuthAdminSettingsRoute = AuthAdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AuthAdminRoute,
 } as any)
 const AuthAdminUsersRoute = AuthAdminUsersRouteImport.update({
@@ -153,6 +179,16 @@ const AuthOrgsOrgIdRoute = AuthOrgsOrgIdRouteImport.update({
   id: '/orgs/$orgId',
   path: '/orgs/$orgId',
   getParentRoute: () => AuthRoute,
+} as any)
+const AuthAdminOrgsOrgIdRoute = AuthAdminOrgsOrgIdRouteImport.update({
+  id: '/orgs_/$orgId',
+  path: '/orgs/$orgId',
+  getParentRoute: () => AuthAdminRoute,
+} as any)
+const AuthAdminUsersIdRoute = AuthAdminUsersIdRouteImport.update({
+  id: '/users_/$id',
+  path: '/users/$id',
+  getParentRoute: () => AuthAdminRoute,
 } as any)
 const AuthOrgsOrgIdIndexRoute = AuthOrgsOrgIdIndexRouteImport.update({
   id: '/',
@@ -311,12 +347,18 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthAdminRouteWithChildren
   '/api-docs': typeof AuthApiDocsRoute
   '/onboarding': typeof AuthOnboardingRoute
+  '/admin/alerts': typeof AuthAdminAlertsRoute
+  '/admin/audit': typeof AuthAdminAuditRoute
+  '/admin/growth': typeof AuthAdminGrowthRoute
   '/admin/oauth-clients': typeof AuthAdminOauthClientsRoute
   '/admin/orgs': typeof AuthAdminOrgsRoute
+  '/admin/settings': typeof AuthAdminSettingsRoute
   '/admin/users': typeof AuthAdminUsersRoute
   '/orgs/$orgId': typeof AuthOrgsOrgIdRouteWithChildren
   '/admin/': typeof AuthAdminIndexRoute
   '/orgs/$orgId/settings': typeof AuthOrgsOrgIdSettingsRouteRouteWithChildren
+  '/admin/orgs/$orgId': typeof AuthAdminOrgsOrgIdRoute
+  '/admin/users/$id': typeof AuthAdminUsersIdRoute
   '/orgs/$orgId/activity': typeof AuthOrgsOrgIdActivityRoute
   '/orgs/$orgId/favorites': typeof AuthOrgsOrgIdFavoritesRoute
   '/orgs/$orgId/inbox': typeof AuthOrgsOrgIdInboxRoute
@@ -356,10 +398,16 @@ export interface FileRoutesByTo {
   '/account': typeof AuthAccountRoute
   '/api-docs': typeof AuthApiDocsRoute
   '/onboarding': typeof AuthOnboardingRoute
+  '/admin/alerts': typeof AuthAdminAlertsRoute
+  '/admin/audit': typeof AuthAdminAuditRoute
+  '/admin/growth': typeof AuthAdminGrowthRoute
   '/admin/oauth-clients': typeof AuthAdminOauthClientsRoute
   '/admin/orgs': typeof AuthAdminOrgsRoute
+  '/admin/settings': typeof AuthAdminSettingsRoute
   '/admin/users': typeof AuthAdminUsersRoute
   '/admin': typeof AuthAdminIndexRoute
+  '/admin/orgs/$orgId': typeof AuthAdminOrgsOrgIdRoute
+  '/admin/users/$id': typeof AuthAdminUsersIdRoute
   '/orgs/$orgId/activity': typeof AuthOrgsOrgIdActivityRoute
   '/orgs/$orgId/favorites': typeof AuthOrgsOrgIdFavoritesRoute
   '/orgs/$orgId/inbox': typeof AuthOrgsOrgIdInboxRoute
@@ -402,12 +450,18 @@ export interface FileRoutesById {
   '/_auth/admin': typeof AuthAdminRouteWithChildren
   '/_auth/api-docs': typeof AuthApiDocsRoute
   '/_auth/onboarding': typeof AuthOnboardingRoute
+  '/_auth/admin/alerts': typeof AuthAdminAlertsRoute
+  '/_auth/admin/audit': typeof AuthAdminAuditRoute
+  '/_auth/admin/growth': typeof AuthAdminGrowthRoute
   '/_auth/admin/oauth-clients': typeof AuthAdminOauthClientsRoute
   '/_auth/admin/orgs': typeof AuthAdminOrgsRoute
+  '/_auth/admin/settings': typeof AuthAdminSettingsRoute
   '/_auth/admin/users': typeof AuthAdminUsersRoute
   '/_auth/orgs/$orgId': typeof AuthOrgsOrgIdRouteWithChildren
   '/_auth/admin/': typeof AuthAdminIndexRoute
   '/_auth/orgs/$orgId/settings': typeof AuthOrgsOrgIdSettingsRouteRouteWithChildren
+  '/_auth/admin/orgs_/$orgId': typeof AuthAdminOrgsOrgIdRoute
+  '/_auth/admin/users_/$id': typeof AuthAdminUsersIdRoute
   '/_auth/orgs/$orgId/activity': typeof AuthOrgsOrgIdActivityRoute
   '/_auth/orgs/$orgId/favorites': typeof AuthOrgsOrgIdFavoritesRoute
   '/_auth/orgs/$orgId/inbox': typeof AuthOrgsOrgIdInboxRoute
@@ -450,12 +504,18 @@ export interface FileRouteTypes {
     | '/admin'
     | '/api-docs'
     | '/onboarding'
+    | '/admin/alerts'
+    | '/admin/audit'
+    | '/admin/growth'
     | '/admin/oauth-clients'
     | '/admin/orgs'
+    | '/admin/settings'
     | '/admin/users'
     | '/orgs/$orgId'
     | '/admin/'
     | '/orgs/$orgId/settings'
+    | '/admin/orgs/$orgId'
+    | '/admin/users/$id'
     | '/orgs/$orgId/activity'
     | '/orgs/$orgId/favorites'
     | '/orgs/$orgId/inbox'
@@ -495,10 +555,16 @@ export interface FileRouteTypes {
     | '/account'
     | '/api-docs'
     | '/onboarding'
+    | '/admin/alerts'
+    | '/admin/audit'
+    | '/admin/growth'
     | '/admin/oauth-clients'
     | '/admin/orgs'
+    | '/admin/settings'
     | '/admin/users'
     | '/admin'
+    | '/admin/orgs/$orgId'
+    | '/admin/users/$id'
     | '/orgs/$orgId/activity'
     | '/orgs/$orgId/favorites'
     | '/orgs/$orgId/inbox'
@@ -540,12 +606,18 @@ export interface FileRouteTypes {
     | '/_auth/admin'
     | '/_auth/api-docs'
     | '/_auth/onboarding'
+    | '/_auth/admin/alerts'
+    | '/_auth/admin/audit'
+    | '/_auth/admin/growth'
     | '/_auth/admin/oauth-clients'
     | '/_auth/admin/orgs'
+    | '/_auth/admin/settings'
     | '/_auth/admin/users'
     | '/_auth/orgs/$orgId'
     | '/_auth/admin/'
     | '/_auth/orgs/$orgId/settings'
+    | '/_auth/admin/orgs_/$orgId'
+    | '/_auth/admin/users_/$id'
     | '/_auth/orgs/$orgId/activity'
     | '/_auth/orgs/$orgId/favorites'
     | '/_auth/orgs/$orgId/inbox'
@@ -700,6 +772,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthAdminIndexRouteImport
       parentRoute: typeof AuthAdminRoute
     }
+    '/_auth/admin/alerts': {
+      id: '/_auth/admin/alerts'
+      path: '/alerts'
+      fullPath: '/admin/alerts'
+      preLoaderRoute: typeof AuthAdminAlertsRouteImport
+      parentRoute: typeof AuthAdminRoute
+    }
+    '/_auth/admin/audit': {
+      id: '/_auth/admin/audit'
+      path: '/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AuthAdminAuditRouteImport
+      parentRoute: typeof AuthAdminRoute
+    }
+    '/_auth/admin/growth': {
+      id: '/_auth/admin/growth'
+      path: '/growth'
+      fullPath: '/admin/growth'
+      preLoaderRoute: typeof AuthAdminGrowthRouteImport
+      parentRoute: typeof AuthAdminRoute
+    }
     '/_auth/admin/oauth-clients': {
       id: '/_auth/admin/oauth-clients'
       path: '/oauth-clients'
@@ -712,6 +805,13 @@ declare module '@tanstack/react-router' {
       path: '/orgs'
       fullPath: '/admin/orgs'
       preLoaderRoute: typeof AuthAdminOrgsRouteImport
+      parentRoute: typeof AuthAdminRoute
+    }
+    '/_auth/admin/settings': {
+      id: '/_auth/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AuthAdminSettingsRouteImport
       parentRoute: typeof AuthAdminRoute
     }
     '/_auth/admin/users': {
@@ -727,6 +827,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/orgs/$orgId'
       preLoaderRoute: typeof AuthOrgsOrgIdRouteImport
       parentRoute: typeof AuthRoute
+    }
+    '/_auth/admin/orgs_/$orgId': {
+      id: '/_auth/admin/orgs_/$orgId'
+      path: '/orgs/$orgId'
+      fullPath: '/admin/orgs/$orgId'
+      preLoaderRoute: typeof AuthAdminOrgsOrgIdRouteImport
+      parentRoute: typeof AuthAdminRoute
+    }
+    '/_auth/admin/users_/$id': {
+      id: '/_auth/admin/users_/$id'
+      path: '/users/$id'
+      fullPath: '/admin/users/$id'
+      preLoaderRoute: typeof AuthAdminUsersIdRouteImport
+      parentRoute: typeof AuthAdminRoute
     }
     '/_auth/orgs/$orgId/': {
       id: '/_auth/orgs/$orgId/'
@@ -907,17 +1021,29 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthAdminRouteChildren {
+  AuthAdminAlertsRoute: typeof AuthAdminAlertsRoute
+  AuthAdminAuditRoute: typeof AuthAdminAuditRoute
+  AuthAdminGrowthRoute: typeof AuthAdminGrowthRoute
   AuthAdminOauthClientsRoute: typeof AuthAdminOauthClientsRoute
   AuthAdminOrgsRoute: typeof AuthAdminOrgsRoute
+  AuthAdminSettingsRoute: typeof AuthAdminSettingsRoute
   AuthAdminUsersRoute: typeof AuthAdminUsersRoute
   AuthAdminIndexRoute: typeof AuthAdminIndexRoute
+  AuthAdminOrgsOrgIdRoute: typeof AuthAdminOrgsOrgIdRoute
+  AuthAdminUsersIdRoute: typeof AuthAdminUsersIdRoute
 }
 
 const AuthAdminRouteChildren: AuthAdminRouteChildren = {
+  AuthAdminAlertsRoute: AuthAdminAlertsRoute,
+  AuthAdminAuditRoute: AuthAdminAuditRoute,
+  AuthAdminGrowthRoute: AuthAdminGrowthRoute,
   AuthAdminOauthClientsRoute: AuthAdminOauthClientsRoute,
   AuthAdminOrgsRoute: AuthAdminOrgsRoute,
+  AuthAdminSettingsRoute: AuthAdminSettingsRoute,
   AuthAdminUsersRoute: AuthAdminUsersRoute,
   AuthAdminIndexRoute: AuthAdminIndexRoute,
+  AuthAdminOrgsOrgIdRoute: AuthAdminOrgsOrgIdRoute,
+  AuthAdminUsersIdRoute: AuthAdminUsersIdRoute,
 }
 
 const AuthAdminRouteWithChildren = AuthAdminRoute._addFileChildren(

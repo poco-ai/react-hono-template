@@ -38,7 +38,7 @@ import {
 	useFreezeOrganization,
 	useUnfreezeOrganization,
 } from "@/features/admin/data";
-import { webAdminOrgActions } from "@/features/registry";
+import { getAdminDetailLink, webAdminOrgActions } from "@/features/registry";
 
 import { apiErrorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
@@ -46,6 +46,7 @@ import { pageCount } from "@/lib/pagination";
 import { useDocumentTitle } from "@/lib/use-document-title";
 
 export function AdminOrgsPage() {
+	const Details = getAdminDetailLink();
 	const { t } = useTranslation();
 	useDocumentTitle(t("adminOrgs.title"));
 	const { page = 1, search = "" } = useSearch({ from: "/_auth/admin/orgs" });
@@ -202,6 +203,7 @@ export function AdminOrgsPage() {
 									</TableCell>
 									<TableCell className="text-right">
 										<div className="flex justify-end gap-2">
+											{Details && <Details kind="org" id={org.id} />}
 											{webAdminOrgActions().map(({ id, component: Action }) => (
 												<Action key={id} org={org} />
 											))}

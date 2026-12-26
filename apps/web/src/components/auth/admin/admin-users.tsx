@@ -54,6 +54,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { UserAvatar } from "@/components/auth/user/user-avatar";
+import { getAdminDetailLink } from "@/features/registry";
 import { adminPlugin } from "@/lib/auth/admin-plugin";
 import { useServerTableState } from "../server-table-state";
 import { AdminState, skeletonRowIds } from "./admin-state";
@@ -110,6 +111,7 @@ export function AdminUsers({
 	onSelectedUserIdChange,
 	selectedUserId: controlledSelectedUserId,
 }: AdminUsersProps) {
+	const Details = getAdminDetailLink();
 	const auth = useAuth<AdminAuthClient>();
 	const config = useAuthPlugin(adminPlugin);
 	const { localization } = config;
@@ -469,7 +471,15 @@ export function AdminUsers({
 												}
 												onClick={
 													canGet.data?.success
-														? () => setSelectedUserId(user.id)
+														? (e) => {
+																if (
+																	!(
+																		e.target instanceof Element &&
+																		e.target.closest("a,button")
+																	)
+																)
+																	setSelectedUserId(user.id);
+															}
 														: undefined
 												}
 											>
@@ -495,6 +505,7 @@ export function AdminUsers({
 																{user.email}
 															</div>
 														</div>
+														{Details && <Details kind="user" id={user.id} />}
 													</div>
 												</TableCell>
 												<TableCell className="hidden md:table-cell">

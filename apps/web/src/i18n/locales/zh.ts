@@ -25,6 +25,7 @@ import errors from "./zh/errors";
 import favorites from "./zh/favorites";
 import forgotPassword from "./zh/forgotPassword";
 import form from "./zh/form";
+import growth from "./zh/growth";
 import hotkeys from "./zh/hotkeys";
 import invite from "./zh/invite";
 import issues from "./zh/issues";
@@ -41,6 +42,9 @@ import notifications from "./zh/notifications";
 import oauth from "./zh/oauth";
 import oauthProvider from "./zh/oauthProvider";
 import onboarding from "./zh/onboarding";
+import opsAlerts from "./zh/opsAlerts";
+import opsConsole from "./zh/opsConsole";
+import opsSettings from "./zh/opsSettings";
 import org from "./zh/org";
 import orgUi from "./zh/orgUi";
 import projects from "./zh/projects";
@@ -53,6 +57,7 @@ import roadmap from "./zh/roadmap";
 import securityUi from "./zh/securityUi";
 import settings from "./zh/settings";
 import statuses from "./zh/statuses";
+import supportView from "./zh/supportView";
 import templates from "./zh/templates";
 import theme from "./zh/theme";
 import toast from "./zh/toast";
@@ -71,6 +76,11 @@ const zh: typeof en = {
 	form,
 	oauth,
 	oauthProvider,
+	growth,
+	supportView,
+	opsAlerts,
+	opsSettings,
+	opsConsole,
 	login,
 	register,
 	forgotPassword,

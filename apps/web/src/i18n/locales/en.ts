@@ -24,6 +24,7 @@ import errors from "./en/errors";
 import favorites from "./en/favorites";
 import forgotPassword from "./en/forgotPassword";
 import form from "./en/form";
+import growth from "./en/growth";
 import hotkeys from "./en/hotkeys";
 import invite from "./en/invite";
 import issues from "./en/issues";
@@ -40,6 +41,9 @@ import notifications from "./en/notifications";
 import oauth from "./en/oauth";
 import oauthProvider from "./en/oauthProvider";
 import onboarding from "./en/onboarding";
+import opsAlerts from "./en/opsAlerts";
+import opsConsole from "./en/opsConsole";
+import opsSettings from "./en/opsSettings";
 import org from "./en/org";
 import orgUi from "./en/orgUi";
 import projects from "./en/projects";
@@ -52,6 +56,7 @@ import roadmap from "./en/roadmap";
 import securityUi from "./en/securityUi";
 import settings from "./en/settings";
 import statuses from "./en/statuses";
+import supportView from "./en/supportView";
 import templates from "./en/templates";
 import theme from "./en/theme";
 import toast from "./en/toast";
@@ -70,6 +75,11 @@ const en = {
 	form,
 	oauth,
 	oauthProvider,
+	growth,
+	supportView,
+	opsAlerts,
+	opsSettings,
+	opsConsole,
 	login,
 	register,
 	forgotPassword,

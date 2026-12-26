@@ -1,6 +1,7 @@
 import { ATTACHMENT_MAX_SIZE } from "@workspace/shared";
 import { activitiesWeb } from "./activities/web";
 import { aiWeb } from "./ai/web";
+import { analyticsWeb } from "./analytics/web";
 import { apiKeysWeb } from "./api-keys/web";
 import { attachmentsWeb } from "./attachments/web";
 import { billingWeb } from "./billing/web";
@@ -12,6 +13,9 @@ import { labelsWeb } from "./labels/web";
 import { mcpWeb } from "./mcp/web";
 import { notificationsWeb } from "./notifications/web";
 import { oauthProviderWeb } from "./oauth-provider/web";
+import { opsAlertsWeb } from "./ops-alerts/web";
+import { opsConsoleWeb } from "./ops-console/web";
+import { opsSettingsWeb } from "./ops-settings/web";
 import { projectUpdatesWeb } from "./project-updates/web";
 import { projectsWeb } from "./projects/web";
 import { publicApiWeb } from "./public-api/web";
@@ -19,6 +23,7 @@ import { recurrencesWeb } from "./recurrences/web";
 import { relationsWeb } from "./relations/web";
 import { roadmapWeb } from "./roadmap/web";
 import { statusesWeb } from "./statuses/web";
+import { supportViewWeb } from "./support-view/web";
 import { templatesWeb } from "./templates/web";
 import { viewsWeb } from "./views/web";
 import type {
@@ -63,6 +68,7 @@ import { webhooksWeb } from "./webhooks/web";
  * (e.g. `issues` owns both `my-issues` and `triage`).
  */
 export const WEB_FEATURES: readonly WebFeatureDecl[] = [
+	analyticsWeb,
 	oauthProviderWeb,
 	billingWeb,
 	webhooksWeb,
@@ -86,6 +92,10 @@ export const WEB_FEATURES: readonly WebFeatureDecl[] = [
 	apiKeysWeb,
 	aiWeb,
 	mcpWeb,
+	opsConsoleWeb,
+	opsSettingsWeb,
+	opsAlertsWeb,
+	supportViewWeb,
 ];
 
 /**
@@ -137,7 +147,16 @@ const SETTINGS_ORDER = [
 
 const MOBILE_TAB_ORDER = ["inbox", "my-issues", "projects", "ai"] as const;
 
-const ADMIN_NAV_ORDER = ["overview", "users", "orgs", "oauth-clients"] as const;
+const ADMIN_NAV_ORDER = [
+	"overview",
+	"growth",
+	"users",
+	"orgs",
+	"alerts",
+	"audit",
+	"oauth-clients",
+	"ops-settings",
+] as const;
 
 function mergeById<T extends { id: string }>(
 	surface: string,
@@ -201,6 +220,17 @@ export function mergeAdminNav(core: readonly AdminNavItem[]): AdminNavItem[] {
 	]);
 }
 
+export const getAdminSupportBanner = () =>
+	WEB_FEATURES.find((f) => f.adminSupportBanner)?.adminSupportBanner;
+export const getAdminOverview = () =>
+	WEB_FEATURES.find((f) => f.adminOverview)?.adminOverview;
+export const getAdminDetailLink = () =>
+	WEB_FEATURES.find((f) => f.adminDetailLink)?.adminDetailLink;
+export const getAdminViewAs = () =>
+	WEB_FEATURES.find((f) => f.adminViewAs)?.adminViewAs;
+export const getAdminSignals = () =>
+	WEB_FEATURES.flatMap((f) => (f.adminSignal ? [f.adminSignal] : []));
+
 /** Core bottom tabs + every registered feature, in shell order. */
 export function mergeMobileTabs(
 	core: readonly MobileTabItem[],
@@ -215,6 +245,11 @@ export function mergeMobileTabs(
 export function webProviders(): WebProvider[] {
 	return WEB_FEATURES.flatMap((feature) => feature.providers ?? []);
 }
+
+export const workspaceBanners = WEB_FEATURES.flatMap(
+	({ id, workspaceBanner }) =>
+		workspaceBanner ? [{ id, Banner: workspaceBanner }] : [],
+);
 
 /** Extra sidebar sections contributed by enabled features (above the nav). */
 export function webSidebarSections(): WebSidebarSection[] {
