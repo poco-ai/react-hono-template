@@ -109,6 +109,7 @@ export function deleteTemplateOnlyFiles(
 		".github/workflows/preset-matrix.yml",
 		"apps/api/tests/architecture.test.ts",
 		"apps/api/tests/compose-order.test.ts",
+		"apps/api/tests/migration-upgrade.test.ts",
 		"apps/api/tests/route-contributions.test.ts",
 		"apps/web/tests/web-registry.test.ts",
 	];

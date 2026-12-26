@@ -140,7 +140,11 @@ export const platformFromProcess = (
 				try {
 					await database.ping();
 					checks.db = true;
-				} catch {
+				} catch (error) {
+					logger.error("database readiness check failed", {
+						component: "readiness",
+						err: error,
+					});
 					checks.db = false;
 				}
 				if (infra.redis) {
@@ -152,7 +156,11 @@ export const platformFromProcess = (
 							await infra.redis.get("healthz:ping");
 							checks.redis = true;
 						}
-					} catch {
+					} catch (error) {
+						logger.error("redis readiness check failed", {
+							component: "readiness",
+							err: error,
+						});
 						checks.redis = false;
 					}
 				}

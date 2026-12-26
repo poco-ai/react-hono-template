@@ -70,6 +70,8 @@ interface AppEnv {
 	POSTHOG_PERSONAL_API_KEY?: string;
 	POSTHOG_API_SAMPLE_RATE?: string;
 	POSTHOG_SLOW_REQUEST_MS?: string;
+	POSTHOG_SEND_PII?: string;
+	LOG_LEVEL?: string;
 }
 
 declare global {

@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/d1";
 import { authRelations } from "../../db/auth-schema";
 import { createKvCache } from "../lib/kv/cache";
+import { logger } from "../lib/logger";
 import type { PlatformEnv } from "../lib/ports/platform";
 import {
 	featurePlatform,
@@ -36,7 +37,11 @@ export const platformFromBindings = (
 			try {
 				await env.DB.prepare("SELECT 1").first();
 				return { db: true };
-			} catch {
+			} catch (error) {
+				logger.error("d1 readiness check failed", {
+					component: "readiness",
+					err: error,
+				});
 				return { db: false };
 			}
 		},

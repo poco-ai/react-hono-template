@@ -620,15 +620,15 @@ export const createIssueDao = (db: Database) => {
 			const issueIds = rows.map((row) => row.id);
 			const [statusRows, labelRows] = await Promise.all([
 				db.select().from(issueStatuses).where(eq(issueStatuses.orgId, orgId)),
-				issueIds.length
-					? db
-							.select({
-								issueId: issueLabels.issueId,
-								labelId: issueLabels.labelId,
-							})
-							.from(issueLabels)
-							.where(inArray(issueLabels.issueId, issueIds))
-					: Promise.resolve([]),
+				queryInChunks(issueIds, (chunk) =>
+					db
+						.select({
+							issueId: issueLabels.issueId,
+							labelId: issueLabels.labelId,
+						})
+						.from(issueLabels)
+						.where(inArray(issueLabels.issueId, chunk)),
+				),
 			]);
 			const statusById = new Map(
 				statusRows.map((status) => [status.id, toStatusDto(status)]),

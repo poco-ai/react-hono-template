@@ -1,10 +1,12 @@
-import { and, asc, count, eq, inArray, or } from "drizzle-orm";
+import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import {
 	type ActivityInsert,
 	activityInsertStatement,
+	activityInsertWhenStatement,
 } from "../../../core/dao/activity.dao";
+import { sqlCast } from "../../../core/lib/sql-dialect";
 import { user } from "../../../db/auth-schema";
 import { runBatch } from "../../../db/run-batch";
 import {
@@ -14,10 +16,7 @@ import {
 } from "../../../db/schema";
 import type { Database } from "../../../db/types";
 import type { CommentDto, ListCommentsDto } from "../dto/comment.dto";
-import {
-	commentMentionDeleteStatement,
-	commentMentionInsertStatements,
-} from "./comment-mention.dao";
+import { commentMentionInsertStatements } from "./comment-mention.dao";
 
 // D1 batch rows are keyed by column name, so joined columns colliding with
 // comments columns (e.g. both tables have "id") shift values. Alias the user
@@ -150,17 +149,49 @@ export const createCommentDao = (db: Database) => ({
 		body: string,
 		mentions?: { commentId: string; userId: string }[],
 	): Promise<CommentDto | null> => {
+		const scope = and(eq(comments.orgId, orgId), eq(comments.id, id));
+		const commentOwned = sql`EXISTS (
+			SELECT 1 FROM ${comments}
+			WHERE ${comments.orgId} = ${orgId}
+				AND ${comments.id} = ${id}
+		)`;
+		const uniqueMentions = mentions
+			? [
+					...new Map(
+						mentions
+							.filter((mention) => mention.commentId === id)
+							.map((mention) => [mention.userId, mention]),
+					).values(),
+				]
+			: [];
 		const [rows] = (await runBatch(db, (tx) => {
 			const statements = [
 				tx
 					.update(comments)
 					.set({ body })
-					.where(and(eq(comments.orgId, orgId), eq(comments.id, id)))
+					.where(scope)
 					.returning({ id: comments.id }),
-				commentMentionDeleteStatement(tx, id),
+				tx
+					.delete(commentMentions)
+					.where(and(eq(commentMentions.commentId, id), commentOwned)),
 			] as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]];
-			if (mentions && mentions.length > 0) {
-				statements.push(...commentMentionInsertStatements(tx, mentions));
+			for (const mention of uniqueMentions) {
+				statements.push(
+					tx
+						.insert(commentMentions)
+						.select(
+							tx
+								.select({
+									commentId: sqlCast(mention.commentId, "text").as(
+										"comment_id",
+									),
+									userId: sqlCast(mention.userId, "text").as("user_id"),
+								})
+								.from(comments)
+								.where(scope),
+						)
+						.onConflictDoNothing(),
+				);
 			}
 			return statements;
 		})) as [{ id: string }[]];
@@ -222,19 +253,29 @@ export const createCommentDao = (db: Database) => ({
 		resolvedById: string | null,
 		activity?: ActivityInsert,
 	): Promise<boolean> => {
-		const [rows] = (await runBatch(db, (tx) => {
-			const statements = [
+		const scope = and(eq(comments.orgId, orgId), eq(comments.id, id));
+		const commentOwned = sql`EXISTS (
+			SELECT 1 FROM ${comments}
+			WHERE ${comments.orgId} = ${orgId}
+				AND ${comments.id} = ${id}
+		)`;
+		const results = await runBatch(db, (tx) => {
+			const statements: BatchItem<"sqlite">[] = [];
+			if (activity) {
+				statements.push(
+					activityInsertWhenStatement(tx, activity, commentOwned),
+				);
+			}
+			statements.push(
 				tx
 					.update(comments)
 					.set({ resolvedAt, resolvedById })
-					.where(and(eq(comments.orgId, orgId), eq(comments.id, id)))
+					.where(scope)
 					.returning({ id: comments.id }),
-			] as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]];
-			if (activity) {
-				statements.push(activityInsertStatement(tx, [activity]));
-			}
+			);
 			return statements;
-		})) as [{ id: string }[], unknown?];
+		});
+		const rows = results[results.length - 1] as { id: string }[];
 		return (rows?.length ?? 0) > 0;
 	},
 });

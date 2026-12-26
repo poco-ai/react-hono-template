@@ -45,7 +45,7 @@ export const createAdminUserDao = (db: Database) => ({
 						eq(userTable.id, id),
 						sql`not exists (
 							select 1 from ${userTable} as other
-							where (',' || coalesce(other.role, '') || ',') like '%,admin,%'
+							where (',' || replace(coalesce(other.role, ''), ' ', '') || ',') like '%,admin,%'
 								and other.id <> ${id}
 						)`,
 					),

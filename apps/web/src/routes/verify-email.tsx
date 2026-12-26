@@ -19,9 +19,19 @@ function VerifyEmailRoute() {
 			setReady(true);
 			return;
 		}
-		sessionStorage.setItem(EMAIL_STORAGE_KEY, email);
+		try {
+			sessionStorage.setItem(EMAIL_STORAGE_KEY, email);
+		} catch {
+			// Storage may be unavailable in restricted browsing contexts.
+		}
 		setReady(true);
-		return () => sessionStorage.removeItem(EMAIL_STORAGE_KEY);
+		return () => {
+			try {
+				sessionStorage.removeItem(EMAIL_STORAGE_KEY);
+			} catch {
+				// Ignore cleanup errors when storage is unavailable.
+			}
+		};
 	}, [email]);
 
 	if (!ready) return null;

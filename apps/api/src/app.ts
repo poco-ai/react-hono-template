@@ -112,7 +112,11 @@ const runReadinessCheck = async (
 		]);
 		const ok = Object.values(checks).every(Boolean);
 		return { ok, checks };
-	} catch {
+	} catch (error) {
+		logger.error("readiness check failed", {
+			component: "readiness",
+			err: error,
+		});
 		return { ok: false, checks: { readiness: false } };
 	} finally {
 		if (timer !== undefined) clearTimeout(timer);
@@ -269,7 +273,7 @@ export const createApp = (platform: AppPlatform) => {
 						status,
 						durationMs,
 					};
-					if (isProbe) {
+					if (isProbe && status < 400) {
 						logger.debug("http request", logFields);
 					} else if (status >= 500) {
 						logger.error("http request", logFields);
@@ -303,8 +307,8 @@ export const createApp = (platform: AppPlatform) => {
 									slow: durationMs >= slowRequestMs,
 								},
 							});
+							backgroundFromContext(c)(() => analytics.flush());
 						}
-						backgroundFromContext(c)(() => analytics.flush());
 					}
 				}
 			},
@@ -320,7 +324,7 @@ export const createApp = (platform: AppPlatform) => {
 		bodyLimit({
 			maxSize: API_BODY_LIMIT_BYTES,
 			onError: (c) =>
-				fail(c, ApiErrorCode.INVALID_PARAM, "Request body too large", 413),
+				fail(c, ApiErrorCode.FILE_TOO_LARGE, "Request body too large", 413),
 		}),
 	);
 	app.use(
@@ -328,7 +332,7 @@ export const createApp = (platform: AppPlatform) => {
 		bodyLimit({
 			maxSize: API_BODY_LIMIT_BYTES,
 			onError: (c) =>
-				fail(c, ApiErrorCode.INVALID_PARAM, "Request body too large", 413),
+				fail(c, ApiErrorCode.FILE_TOO_LARGE, "Request body too large", 413),
 		}),
 	);
 	app.use(

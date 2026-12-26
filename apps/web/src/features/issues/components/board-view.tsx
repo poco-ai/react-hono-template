@@ -102,6 +102,9 @@ export function BoardView({
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const [canScrollRight, setCanScrollRight] = useState(false);
 	useEffect(() => {
+		if (issues.isPending || issues.isError) {
+			return;
+		}
 		const el = scrollRef.current;
 		if (!el) {
 			return;
@@ -116,7 +119,7 @@ export function BoardView({
 			el.removeEventListener("scroll", update);
 			observer.disconnect();
 		};
-	}, []);
+	}, [issues.isPending, issues.isError]);
 
 	const onDragStart = (event: DragStartEvent) => {
 		setActiveIssueId(String(event.active.id));

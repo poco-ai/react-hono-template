@@ -71,15 +71,25 @@ export const activityInsertWhenStatement = (
 	row: ActivityInsert,
 	condition: SQL,
 ): BatchItem<"sqlite"> =>
-	db.insert(activities).select(sql`
-		SELECT ${sqlCast(row.id, "text")}, ${sqlCast(row.orgId, "text")},
-			${sqlCast(row.projectId, "text")}, ${sqlCast(row.issueId, "text")},
-			${sqlCast(row.actorId, "text")}, ${sqlCast(row.action, "text")},
-			${sqlCast(row.field, "text")}, ${sqlCast(row.oldValue, "text")},
-			${sqlCast(row.newValue, "text")}, ${sqlCast(row.source ?? null, "text")},
-			${sqlCast(row.sourceId ?? null, "text")}, ${sqlNow()}
-		WHERE ${condition}
-	`);
+	db.insert(activities).select(
+		db
+			.select({
+				id: sqlCast(row.id, "text").as("id"),
+				orgId: sqlCast(row.orgId, "text").as("org_id"),
+				projectId: sqlCast(row.projectId, "text").as("project_id"),
+				issueId: sqlCast(row.issueId, "text").as("issue_id"),
+				actorId: sqlCast(row.actorId, "text").as("actor_id"),
+				action: sqlCast(row.action, "text").as("action"),
+				field: sqlCast(row.field, "text").as("field"),
+				oldValue: sqlCast(row.oldValue, "text").as("old_value"),
+				newValue: sqlCast(row.newValue, "text").as("new_value"),
+				source: sqlCast(row.source ?? null, "text").as("source"),
+				sourceId: sqlCast(row.sourceId ?? null, "text").as("source_id"),
+				createdAt: sqlNow().as("created_at"),
+			})
+			.from(sql`(select 1) as _`)
+			.where(condition),
+	);
 
 /**
  * Set-based status-migration activity: one INSERT ... SELECT writes a
@@ -97,25 +107,31 @@ export const statusMigrationActivityStatement = (
 		newStatusName: string;
 	},
 ): BatchItem<"sqlite"> =>
-	db.insert(activities).select(sql`
-		SELECT
-			${sqlRandomId()},
-			${issues.orgId},
-			${issues.projectId},
-			${issues.id},
-			${params.actorId},
-			'issue.updated',
-			'status',
-			${params.oldStatusName},
-			${params.newStatusName},
-			NULL,
-			NULL,
-			${sqlNow()}
-		FROM ${issues}
-		WHERE ${issues.orgId} = ${params.orgId}
-			AND ${issues.statusId} = ${params.statusId}
-			AND ${issues.deletedAt} IS NULL
-	`);
+	db.insert(activities).select(
+		db
+			.select({
+				id: sqlRandomId().as("id"),
+				orgId: issues.orgId,
+				projectId: issues.projectId,
+				issueId: issues.id,
+				actorId: sqlCast(params.actorId, "text").as("actor_id"),
+				action: sql`'issue.updated'`.as("action"),
+				field: sql`'status'`.as("field"),
+				oldValue: sqlCast(params.oldStatusName, "text").as("old_value"),
+				newValue: sqlCast(params.newStatusName, "text").as("new_value"),
+				source: sql`cast(null as text)`.as("source"),
+				sourceId: sql`cast(null as text)`.as("source_id"),
+				createdAt: sqlNow().as("created_at"),
+			})
+			.from(issues)
+			.where(
+				and(
+					eq(issues.orgId, params.orgId),
+					eq(issues.statusId, params.statusId),
+					sql`${issues.deletedAt} IS NULL`,
+				),
+			),
+	);
 
 /**
  * Shared terminal-category filter for set-based activity statements so the
@@ -142,30 +158,35 @@ export const cycleRolloverActivityStatement = (
 		targetName: string;
 	},
 ): BatchItem<"sqlite"> =>
-	db.insert(activities).select(sql`
-		SELECT
-			${sqlRandomId()},
-			${issues.orgId},
-			${issues.projectId},
-			${issues.id},
-			${params.actorId},
-			'issue.updated',
-			'cycle',
-			${params.sourceName},
-			${params.targetName},
-			NULL,
-			NULL,
-			${sqlNow()}
-		FROM ${issues}
-		INNER JOIN ${issueStatuses}
-			ON ${issueStatuses.id} = ${issues.statusId}
-		WHERE ${issues.orgId} = ${params.orgId}
-			AND ${issues.projectId} = ${params.projectId}
-			AND ${issues.cycleId} = ${params.sourceCycleId}
-			AND ${issues.deletedAt} IS NULL
-			AND ${issues.archivedAt} IS NULL
-			AND ${issueStatuses.category} NOT IN (${terminalCategoryList})
-	`);
+	db.insert(activities).select(
+		db
+			.select({
+				id: sqlRandomId().as("id"),
+				orgId: issues.orgId,
+				projectId: issues.projectId,
+				issueId: issues.id,
+				actorId: sqlCast(params.actorId, "text").as("actor_id"),
+				action: sql`'issue.updated'`.as("action"),
+				field: sql`'cycle'`.as("field"),
+				oldValue: sqlCast(params.sourceName, "text").as("old_value"),
+				newValue: sqlCast(params.targetName, "text").as("new_value"),
+				source: sql`cast(null as text)`.as("source"),
+				sourceId: sql`cast(null as text)`.as("source_id"),
+				createdAt: sqlNow().as("created_at"),
+			})
+			.from(issues)
+			.innerJoin(issueStatuses, eq(issueStatuses.id, issues.statusId))
+			.where(
+				and(
+					eq(issues.orgId, params.orgId),
+					eq(issues.projectId, params.projectId),
+					eq(issues.cycleId, params.sourceCycleId),
+					sql`${issues.deletedAt} IS NULL`,
+					sql`${issues.archivedAt} IS NULL`,
+					sql`${issueStatuses.category} NOT IN (${terminalCategoryList})`,
+				),
+			),
+	);
 
 /**
  * Set-based cycle deletion activity: one `field = "cycle"` row per issue still
@@ -181,25 +202,31 @@ export const cycleDetachActivityStatement = (
 		sourceName: string;
 	},
 ): BatchItem<"sqlite"> =>
-	db.insert(activities).select(sql`
-		SELECT
-			${sqlRandomId()},
-			${issues.orgId},
-			${issues.projectId},
-			${issues.id},
-			${params.actorId},
-			'issue.updated',
-			'cycle',
-			${params.sourceName},
-			NULL,
-			NULL,
-			NULL,
-			${sqlNow()}
-		FROM ${issues}
-		WHERE ${issues.orgId} = ${params.orgId}
-			AND ${issues.cycleId} = ${params.sourceCycleId}
-			AND ${issues.deletedAt} IS NULL
-	`);
+	db.insert(activities).select(
+		db
+			.select({
+				id: sqlRandomId().as("id"),
+				orgId: issues.orgId,
+				projectId: issues.projectId,
+				issueId: issues.id,
+				actorId: sqlCast(params.actorId, "text").as("actor_id"),
+				action: sql`'issue.updated'`.as("action"),
+				field: sql`'cycle'`.as("field"),
+				oldValue: sqlCast(params.sourceName, "text").as("old_value"),
+				newValue: sql`cast(null as text)`.as("new_value"),
+				source: sql`cast(null as text)`.as("source"),
+				sourceId: sql`cast(null as text)`.as("source_id"),
+				createdAt: sqlNow().as("created_at"),
+			})
+			.from(issues)
+			.where(
+				and(
+					eq(issues.orgId, params.orgId),
+					eq(issues.cycleId, params.sourceCycleId),
+					sql`${issues.deletedAt} IS NULL`,
+				),
+			),
+	);
 
 const ACTIVITY_SELECT = {
 	id: activities.id,

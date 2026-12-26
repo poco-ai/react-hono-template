@@ -2,7 +2,7 @@ import { and, count, desc, eq, gte, lte, type SQL, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { auditEvents } from "../../db/schema";
 import type { Database } from "../../db/types";
-import { sqlNow } from "../lib/sql-dialect";
+import { sqlCast, sqlNow } from "../lib/sql-dialect";
 
 export type AuditEventInsert = {
 	id: string;
@@ -61,15 +61,32 @@ export const auditInsertWhenStatement = (
 	row: AuditEventInsert,
 	condition: SQL,
 ): BatchItem<"sqlite"> =>
-	db.insert(auditEvents).select(sql`
-		SELECT ${row.id}, ${row.orgId}, ${row.actorType}, ${row.actorId}, ${row.action},
-			${row.targetType}, ${row.targetId}, ${row.result}, ${row.requestId},
-			${row.ipAddress}, ${row.userAgent},
-			${row.before ? JSON.stringify(row.before) : null},
-			${row.after ? JSON.stringify(row.after) : null},
-			${sqlNow()}
-		WHERE ${condition}
-	`);
+	db.insert(auditEvents).select(
+		db
+			.select({
+				id: sqlCast(row.id, "text").as("id"),
+				orgId: sqlCast(row.orgId, "text").as("org_id"),
+				actorType: sqlCast(row.actorType, "text").as("actor_type"),
+				actorId: sqlCast(row.actorId, "text").as("actor_id"),
+				action: sqlCast(row.action, "text").as("action"),
+				targetType: sqlCast(row.targetType, "text").as("target_type"),
+				targetId: sqlCast(row.targetId, "text").as("target_id"),
+				result: sqlCast(row.result, "text").as("result"),
+				requestId: sqlCast(row.requestId, "text").as("request_id"),
+				ipAddress: sqlCast(row.ipAddress, "text").as("ip_address"),
+				userAgent: sqlCast(row.userAgent, "text").as("user_agent"),
+				before: sqlCast(
+					row.before ? JSON.stringify(row.before) : null,
+					"text",
+				).as("before"),
+				after: sqlCast(row.after ? JSON.stringify(row.after) : null, "text").as(
+					"after",
+				),
+				createdAt: sqlNow().as("created_at"),
+			})
+			.from(sql`(select 1) as _`)
+			.where(condition),
+	);
 
 const filtersFor = (filter: AuditListFilter): SQL | undefined => {
 	const parts: SQL[] = [];

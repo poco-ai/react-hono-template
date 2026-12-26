@@ -44,6 +44,7 @@ test("redactAuditValue redacts sensitive keys, secret strings, and caps depth", 
 		nested: {
 			token: "abc",
 			note: "Bearer verylongtokenvalue",
+			dsn: "postgres://alice:supersecret@db.internal:5432/app",
 			list: [{ prompt: "secret prompt", label: "keep" }],
 		},
 	};
@@ -55,6 +56,7 @@ test("redactAuditValue redacts sensitive keys, secret strings, and caps depth", 
 		nested: {
 			token: "[redacted]",
 			note: "[redacted]",
+			dsn: "postgres://[REDACTED]@db.internal:5432/app",
 			list: [{ prompt: "[redacted]", label: "keep" }],
 		},
 	});

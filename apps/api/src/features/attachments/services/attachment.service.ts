@@ -523,14 +523,25 @@ export const createAttachmentService = ({
 					`Attachment ${attachmentId} not found`,
 				);
 			}
-			const after = await storageUsage.getOrgUsage(orgId);
-			await storageUsage.refundGauge(
-				orgId,
-				after.total + deleted.size,
-				after.total,
-				deleted.id,
-				actor.userId,
-			);
+			try {
+				const after = await storageUsage.getOrgUsage(orgId);
+				await storageUsage.refundGauge(
+					orgId,
+					after.total + deleted.size,
+					after.total,
+					deleted.id,
+					actor.userId,
+				);
+			} catch (e) {
+				logger.error("attachment storage refund failed", {
+					component: "attachment",
+					orgId,
+					attachmentId: deleted.id,
+					bytes: deleted.size,
+					keys: [deleted.key],
+					err: e,
+				});
+			}
 			if (storage) {
 				try {
 					await storage.remove(deleted.key);
@@ -764,14 +775,25 @@ export const createAttachmentService = ({
 					`Attachment ${attachmentId} not found`,
 				);
 			}
-			const after = await storageUsage.getOrgUsage(orgId);
-			await storageUsage.refundGauge(
-				orgId,
-				after.total + deleted.size,
-				after.total,
-				deleted.id,
-				actor.userId,
-			);
+			try {
+				const after = await storageUsage.getOrgUsage(orgId);
+				await storageUsage.refundGauge(
+					orgId,
+					after.total + deleted.size,
+					after.total,
+					deleted.id,
+					actor.userId,
+				);
+			} catch (error) {
+				logger.error("attachment storage refund failed", {
+					component: "attachment",
+					orgId,
+					attachmentId: deleted.id,
+					bytes: deleted.size,
+					keys: [deleted.key],
+					err: error,
+				});
+			}
 			if (storage) {
 				try {
 					await storage.remove(deleted.key);

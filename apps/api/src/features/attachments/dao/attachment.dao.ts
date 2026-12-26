@@ -16,7 +16,7 @@ import {
 	activityInsertWhenStatement,
 } from "../../../core/dao/activity.dao";
 import { queryInChunks } from "../../../core/dao/chunk";
-import { sqlNow } from "../../../core/lib/sql-dialect";
+import { sqlCast, sqlNow } from "../../../core/lib/sql-dialect";
 import { uploadNotPendingError } from "../../../core/lib/storage/upload-flow";
 import { user } from "../../../db/auth-schema";
 import { getSqlDialect } from "../../../db/dialect";
@@ -119,11 +119,25 @@ export const createAttachmentDao = (db: Database) => ({
 	): Promise<AttachmentDto> => {
 		if (pendingKey) {
 			await registerPendingUpload(db, pendingKey, (tx, claimed) => {
-				const insert = tx.insert(attachments).select(sql`
-					SELECT ${data.id}, ${data.orgId}, ${data.issueId}, ${data.uploaderId}, ${data.commentId ?? null},
-						${data.key}, ${data.filename}, ${data.contentType}, ${data.size}, ${sqlNow()}
-					WHERE ${claimed}
-				`);
+				const insert = tx.insert(attachments).select(
+					tx
+						.select({
+							id: sqlCast(data.id, "text").as("id"),
+							orgId: sqlCast(data.orgId, "text").as("org_id"),
+							issueId: sqlCast(data.issueId, "text").as("issue_id"),
+							uploaderId: sqlCast(data.uploaderId, "text").as("uploader_id"),
+							commentId: sqlCast(data.commentId ?? null, "text").as(
+								"comment_id",
+							),
+							key: sqlCast(data.key, "text").as("key"),
+							filename: sqlCast(data.filename, "text").as("filename"),
+							contentType: sqlCast(data.contentType, "text").as("content_type"),
+							size: sqlCast(data.size, "integer").as("size"),
+							createdAt: sqlNow().as("created_at"),
+						})
+						.from(sql`(select 1) as _`)
+						.where(claimed),
+				);
 				return [
 					insert,
 					...(activity

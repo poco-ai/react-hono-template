@@ -82,7 +82,7 @@ export const createInternalBillingRoutes = ({
 		bodyLimit({
 			maxSize: INTERNAL_BILLING_BODY_LIMIT_BYTES,
 			onError: (c) =>
-				fail(c, ApiErrorCode.INVALID_PARAM, "Request body too large", 413),
+				fail(c, ApiErrorCode.FILE_TOO_LARGE, "Request body too large", 413),
 		}),
 	);
 

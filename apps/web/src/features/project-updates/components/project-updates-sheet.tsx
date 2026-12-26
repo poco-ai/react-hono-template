@@ -144,7 +144,10 @@ export function ProjectUpdatesSheet({
 	return (
 		<>
 			<Sheet open={open} onOpenChange={onOpenChange}>
-				<SheetContent className="flex w-full flex-col gap-0 sm:max-w-xl">
+				<SheetContent
+					className="flex w-full flex-col gap-0 sm:max-w-xl"
+					closeLabel={t("common.close")}
+				>
 					<SheetHeader className="border-b">
 						<SheetTitle>{t("projectUpdates.title")}</SheetTitle>
 					</SheetHeader>

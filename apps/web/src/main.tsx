@@ -37,8 +37,15 @@ setUnauthorizedHandler(async () => {
 		queryKey: sessionKey(),
 		exact: true,
 	});
-	const session = await loadAppSession(queryClient).catch(() => null);
+	let session: Awaited<ReturnType<typeof loadAppSession>>;
+	try {
+		session = await loadAppSession(queryClient);
+	} catch {
+		// Transient 5xx/network failures are not confirmed sign-outs.
+		return;
+	}
 	if (session) return;
+	queryClient.clear();
 	await router.navigate({
 		to: "/login",
 		search: { redirect },

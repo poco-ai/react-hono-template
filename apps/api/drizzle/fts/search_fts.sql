@@ -2,8 +2,11 @@
 --
 -- This file is NOT a migration (`cf d1 migrations apply` only applies
 -- `drizzle/*/migration.sql`). It mirrors
--- `drizzle/20261124084722_search_fts/migration.sql` (the second migration,
--- applied right after the baseline) and can be executed any number of times:
+-- `drizzle/20261124084722_search_fts/migration.sql` (the 2nd of 5 SQLite
+-- migrations, after `20261124084721_init`, followed by
+-- `20261209080242_stripe_webhook_events`,
+-- `20261212140011_activity_project_recent`, and
+-- `20261226022047_busy_hitman`) and can be executed any number of times:
 -- every object uses IF NOT EXISTS and the file ends with a rebuild that
 -- re-syncs the external-content tables from `issues`/`comments`.
 --
@@ -14,8 +17,8 @@
 -- `comments` must be followed by (replacing <DB_UUID> with `worker.env.DB.id`
 -- from `apps/api/cloudflare.config.ts`):
 --
---   bun x cf d1 query <DB_UUID> --local  --sql "$(cat drizzle/fts/search_fts.sql)"
---   bun x cf d1 query <DB_UUID>          --sql "$(cat drizzle/fts/search_fts.sql)"
+--   bun x cf d1 query <DB_UUID> --local  --sql="$(cat drizzle/fts/search_fts.sql)"
+--   bun x cf d1 query <DB_UUID>          --sql="$(cat drizzle/fts/search_fts.sql)"
 --
 -- Do not use `drizzle-kit push` to bypass migrations: it can also rebuild
 -- tables without restoring the triggers. The search tests assert the six

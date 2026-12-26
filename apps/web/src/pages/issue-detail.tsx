@@ -477,7 +477,10 @@ export function IssueDetailPage({
 							? setArchived(false)
 							: setArchiveOpen(true)
 					}
-					onDelete={() => setDeleteOpen(true)}
+					onDelete={() => {
+						deleteMutation.reset();
+						setDeleteOpen(true);
+					}}
 				/>
 				<IssueArchiveDialog
 					open={archiveOpen}
@@ -488,7 +491,12 @@ export function IssueDetailPage({
 				/>
 				<IssueDeleteDialog
 					open={deleteOpen}
-					onOpenChange={setDeleteOpen}
+					onOpenChange={(open) => {
+						setDeleteOpen(open);
+						if (!open) {
+							deleteMutation.reset();
+						}
+					}}
 					issueKey={`${project.data?.key ?? ""}-${data.number}`}
 					pending={deleteMutation.isPending}
 					error={deleteOpen ? deleteMutation.error : null}
@@ -526,7 +534,10 @@ export function IssueDetailPage({
 						? setArchived(false)
 						: setArchiveOpen(true)
 				}
-				onDelete={() => setDeleteOpen(true)}
+				onDelete={() => {
+					deleteMutation.reset();
+					setDeleteOpen(true);
+				}}
 				footer={
 					<>
 						{deleteMutation.isError && (

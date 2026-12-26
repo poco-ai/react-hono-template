@@ -106,7 +106,7 @@ export const createPlanService = (
 			typeof stored === "string" && isPlanName(stored) ? stored : null,
 		load: async (key) => {
 			const plan = await source.load(orgIdFromPlanKey(key));
-			return plan === "pro" ? "pro" : "free";
+			return isPlanName(plan) ? plan : "free";
 		},
 	});
 

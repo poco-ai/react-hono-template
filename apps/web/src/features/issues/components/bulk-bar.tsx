@@ -133,6 +133,7 @@ export function BulkActionBar({
 					<SheetContent
 						side="bottom"
 						className="max-h-[85svh] gap-0 pb-[env(safe-area-inset-bottom)]"
+						closeLabel={t("common.close")}
 					>
 						<SheetHeader className="border-b">
 							<SheetTitle>

@@ -15,6 +15,7 @@ import {
 import type { MemberDao } from "../../../core/dao/member.dao";
 import type { BackgroundFn } from "../../../core/lib/background";
 import { excerptOf } from "../../../core/lib/excerpt";
+import { logger } from "../../../core/lib/logger";
 import type { AttachmentFileLookup } from "../../../core/lib/ports/attachments";
 import {
 	bestEffortNotification,
@@ -411,15 +412,31 @@ export const createCommentService = ({
 						])
 					: await commentDao.delete(orgId, commentId);
 			if (deleted) {
+				// Residual window: a concurrent attachment uploaded between reading
+				// `threadObjects` and committing the delete would be removed by the
+				// batch without appearing in `keys`/`totalBytes`. Storage usage
+				// reconciliation and orphan cleanup recover the rare race; refund
+				// failures must never skip object removal or fail the committed delete.
 				if (storageUsage && threadObjects.totalBytes > 0) {
-					const after = await storageUsage.getOrgUsage(orgId);
-					await storageUsage.refundGauge(
-						orgId,
-						after.total + threadObjects.totalBytes,
-						after.total,
-						comment.id,
-						userId,
-					);
+					try {
+						const after = await storageUsage.getOrgUsage(orgId);
+						await storageUsage.refundGauge(
+							orgId,
+							after.total + threadObjects.totalBytes,
+							after.total,
+							comment.id,
+							userId,
+						);
+					} catch (error) {
+						logger.error("comment attachment storage refund failed", {
+							component: "comment",
+							orgId,
+							commentId: comment.id,
+							bytes: threadObjects.totalBytes,
+							keys: threadObjects.keys,
+							err: error,
+						});
+					}
 				}
 				if (threadObjects.keys.length > 0) {
 					await files?.removeObjects(threadObjects.keys);
@@ -475,13 +492,19 @@ export const createCommentService = ({
 						newValue: activityExcerpt(comment.body),
 					}
 				: undefined;
-			await commentDao.setResolution(
+			const didUpdate = await commentDao.setResolution(
 				orgId,
 				comment.id,
 				resolved ? new Date() : null,
 				resolved ? userId : null,
 				activity,
 			);
+			if (!didUpdate) {
+				throw new ApiError(
+					ApiErrorCode.COMMENT_NOT_FOUND,
+					`Comment ${commentId} not found`,
+				);
+			}
 			const updated = await commentDao.findById(orgId, comment.id);
 			if (!updated) {
 				throw new ApiError(

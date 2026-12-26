@@ -50,7 +50,7 @@ export function buildOtpEmail({
 	const text = `Your code to ${purpose} is ${otp}. It expires in ${expiresInMinutes} minutes. If you did not request this code, you can ignore this email.`;
 	const html = `<div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
   <p>Your code to ${purpose} is:</p>
-  <p style="font-size: 32px; font-weight: 600; letter-spacing: 8px; margin: 24px 0;">${otp}</p>
+  <p style="font-size: 32px; font-weight: 600; letter-spacing: 8px; margin: 24px 0;">${escapeHtml(otp)}</p>
   <p>This code expires in ${expiresInMinutes} minutes. If you did not request it, you can ignore this email.</p>
 </div>`;
 

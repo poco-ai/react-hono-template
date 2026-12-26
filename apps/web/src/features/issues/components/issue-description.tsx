@@ -2,7 +2,7 @@ import { Button } from "@workspace/ui/components/button";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { Pencil } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MarkdownContent } from "@/components/markdown";
 import { useUnsavedChangesGuard } from "@/lib/use-unsaved-changes-guard";
@@ -23,11 +23,10 @@ export function IssueDescription({
 	const dirty = editing && draft !== (description ?? "");
 	useUnsavedChangesGuard(dirty);
 
-	useEffect(() => {
-		if (editing) {
-			setDraft(description ?? "");
-		}
-	}, [editing, description]);
+	const startEditing = () => {
+		setDraft(description ?? "");
+		setEditing(true);
+	};
 
 	const save = async () => {
 		setPending(true);
@@ -76,7 +75,7 @@ export function IssueDescription({
 				variant="ghost"
 				className="text-muted-foreground hover:text-foreground min-h-16 h-auto w-full justify-start rounded-md border border-dashed p-3 text-left text-sm font-normal"
 				disabled={disabled}
-				onClick={() => setEditing(true)}
+				onClick={startEditing}
 			>
 				{t("issues.descriptionEmpty")}
 			</Button>
@@ -94,7 +93,7 @@ export function IssueDescription({
 					size="icon-sm"
 					aria-label={t("common.edit")}
 					className="text-muted-foreground hover:text-foreground absolute top-0 right-0 opacity-0 transition-opacity group-hover/description:opacity-100 group-focus-within/description:opacity-100 pointer-coarse:opacity-100 max-sm:opacity-100"
-					onClick={() => setEditing(true)}
+					onClick={startEditing}
 				>
 					<Pencil />
 				</Button>

@@ -71,7 +71,10 @@ export const redactAuditValue = (value: unknown, depth = 0): unknown => {
 		}
 		return redacted;
 	}
-	if (typeof value === "string" && SECRET_TEXT.test(value)) return "[redacted]";
+	if (typeof value === "string") {
+		if (SECRET_TEXT.test(value)) return "[redacted]";
+		return value.replace(CREDENTIAL_URL_GLOBAL, "$1[REDACTED]@");
+	}
 	return value;
 };
 

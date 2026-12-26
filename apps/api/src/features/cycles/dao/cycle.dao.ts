@@ -21,6 +21,7 @@ import {
 	cycleDetachActivityStatement,
 	cycleRolloverActivityStatement,
 } from "../../../core/dao/activity.dao";
+import { queryInChunks } from "../../../core/dao/chunk";
 import { terminalIssueCountSql } from "../../../core/dao/progress-sql";
 import { isUniqueConstraintViolation } from "../../../core/lib/db-errors";
 import { runBatch } from "../../../db/run-batch";
@@ -179,7 +180,7 @@ export const createCycleDao = (db: Database) => {
 
 		maxNumber,
 
-		/** Issue totals/terminal counts for the given cycles (single query). */
+		/** Issue totals/terminal counts for the given cycles (chunked for D1's param limit). */
 		progressByCycle: async (
 			orgId: string,
 			cycleIds: string[],
@@ -188,24 +189,26 @@ export const createCycleDao = (db: Database) => {
 			if (cycleIds.length === 0) {
 				return progress;
 			}
-			const rows = await db
-				.select({
-					cycleId: issues.cycleId,
-					total: count(),
-					terminal: terminalIssueCountSql().as("terminal_count"),
-				})
-				.from(issues)
-				.innerJoin(issueStatuses, eq(issueStatuses.id, issues.statusId))
-				.where(
-					and(
-						eq(issues.orgId, orgId),
-						inArray(issues.cycleId, cycleIds),
-						isNull(issues.deletedAt),
-						// Archived issues do not count toward cycle progress.
-						isNull(issues.archivedAt),
-					),
-				)
-				.groupBy(issues.cycleId);
+			const rows = await queryInChunks(cycleIds, (chunk) =>
+				db
+					.select({
+						cycleId: issues.cycleId,
+						total: count(),
+						terminal: terminalIssueCountSql().as("terminal_count"),
+					})
+					.from(issues)
+					.innerJoin(issueStatuses, eq(issueStatuses.id, issues.statusId))
+					.where(
+						and(
+							eq(issues.orgId, orgId),
+							inArray(issues.cycleId, chunk),
+							isNull(issues.deletedAt),
+							// Archived issues do not count toward cycle progress.
+							isNull(issues.archivedAt),
+						),
+					)
+					.groupBy(issues.cycleId),
+			);
 			for (const row of rows) {
 				if (!row.cycleId) {
 					continue;

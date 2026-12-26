@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ISSUE_PRIORITY, ISSUE_STATUSES } from "../constants";
 import { ISSUE_CSV_MAX_IMPORT_ROWS, parseCsv } from "../csv";
 import {
+	ISSUE_FILTER_MAX_LIST_LENGTH,
 	ISSUE_LEGACY_SORT_FIELDS,
 	ISSUE_QUERY_GROUP_BY,
 	type IssueQuerySort,
@@ -131,9 +132,13 @@ export const updateIssueSchema = createIssueSchema.partial().extend({
  */
 export const issueFilterShape = {
 	projectId: z.string().min(1).optional(),
-	statusId: z.array(z.string().min(1)).optional(),
+	statusId: z
+		.array(z.string().min(1))
+		.max(ISSUE_FILTER_MAX_LIST_LENGTH)
+		.optional(),
 	priority: z
 		.array(z.number().int().min(ISSUE_PRIORITY.none).max(ISSUE_PRIORITY.low))
+		.max(ISSUE_FILTER_MAX_LIST_LENGTH)
 		.optional(),
 	assigneeId: z.string().min(1).optional(),
 	labelId: z.string().min(1).optional(),

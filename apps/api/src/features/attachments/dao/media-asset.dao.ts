@@ -9,7 +9,7 @@ import {
 	notInArray,
 	sql,
 } from "drizzle-orm";
-import { sqlNow } from "../../../core/lib/sql-dialect";
+import { sqlCast, sqlNow } from "../../../core/lib/sql-dialect";
 import { uploadNotPendingError } from "../../../core/lib/storage/upload-flow";
 import { mediaAssets } from "../../../db/schema";
 import type { Database } from "../../../db/types";
@@ -86,11 +86,23 @@ export const createMediaAssetDao = (db: Database) => ({
 		// Insert, supersede the previous asset and drop the reservation in one
 		// atomic batch so cleanup can never race a half-applied register.
 		await registerPendingUpload(db, pendingKey, (tx, claimed) => [
-			tx.insert(mediaAssets).select(sql`
-				SELECT ${asset.id}, ${asset.orgId}, ${asset.ownerUserId}, ${asset.kind}, ${asset.key},
-					${asset.filename}, ${asset.contentType}, ${asset.size}, NULL, ${sqlNow()}
-				WHERE ${claimed}
-			`),
+			tx.insert(mediaAssets).select(
+				tx
+					.select({
+						id: sqlCast(asset.id, "text").as("id"),
+						orgId: sqlCast(asset.orgId, "text").as("org_id"),
+						ownerUserId: sqlCast(asset.ownerUserId, "text").as("owner_user_id"),
+						kind: sqlCast(asset.kind, "text").as("kind"),
+						key: sqlCast(asset.key, "text").as("key"),
+						filename: sqlCast(asset.filename, "text").as("filename"),
+						contentType: sqlCast(asset.contentType, "text").as("content_type"),
+						size: sqlCast(asset.size, "integer").as("size"),
+						supersededAt: sqlCast(null, "bigint").as("superseded_at"),
+						createdAt: sqlNow().as("created_at"),
+					})
+					.from(sql`(select 1) as _`)
+					.where(claimed),
+			),
 			tx
 				.update(mediaAssets)
 				.set({ supersededAt: now })

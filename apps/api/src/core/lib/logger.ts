@@ -248,13 +248,13 @@ export const createLogger = ({
 			? (sanitizeValue(fields, seen, 0) as LogFields)
 			: undefined;
 		const entry: LogFields = {
+			...safeBindings,
+			...safeFields,
+			...correlationFields(),
 			timestamp: new Date().toISOString(),
 			level,
 			service,
 			msg: redactSecretText(msg),
-			...correlationFields(),
-			...safeBindings,
-			...safeFields,
 		};
 		sink(level, JSON.stringify(entry));
 	};

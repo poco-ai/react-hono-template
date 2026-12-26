@@ -85,7 +85,10 @@ export function RecurrencesSheet({
 
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
-			<SheetContent className="w-full gap-0 sm:max-w-md">
+			<SheetContent
+				className="w-full gap-0 sm:max-w-md"
+				closeLabel={t("common.close")}
+			>
 				<SheetHeader className="border-b">
 					<SheetTitle className="flex items-center gap-2">
 						<CalendarClock className="size-4" />

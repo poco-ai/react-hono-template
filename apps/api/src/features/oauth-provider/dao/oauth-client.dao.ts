@@ -83,7 +83,11 @@ export const createOauthClientDao = (db: Database) => ({
 		const rows = await db
 			.select(safeClientSelection)
 			.from(oauthClient)
-			.orderBy(desc(oauthClient.createdAt), desc(oauthClient.id));
+			.orderBy(
+				sql`case when ${oauthClient.createdAt} is null then 1 else 0 end`,
+				desc(oauthClient.createdAt),
+				desc(oauthClient.id),
+			);
 		return rows.map(toDto);
 	},
 

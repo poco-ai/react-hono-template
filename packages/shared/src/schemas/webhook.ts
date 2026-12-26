@@ -84,6 +84,7 @@ const isInIpv6Prefix = (
 const BLOCKED_IPV6_PREFIXES: ReadonlyArray<readonly [string, number]> = [
 	["::", 96], // unspecified (::), loopback (::1), deprecated IPv4-compatible (::a.b.c.d)
 	["::ffff:0:0", 96], // IPv4-mapped IPv6
+	["::ffff:0:0:0", 96], // IPv4-translated IPv6 (SIIT, RFC 2765)
 	["64:ff9b::", 96], // NAT64 well-known
 	["64:ff9b:1::", 48], // NAT64 local-use
 	["100::", 64], // discard-only

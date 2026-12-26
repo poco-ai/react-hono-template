@@ -170,6 +170,7 @@ export function StatusesSettingsPage({ orgId }: { orgId: string }) {
 					canManage && (
 						<Button
 							onClick={() => {
+								saveMutation.reset();
 								setEditing(null);
 								setDialogOpen(true);
 							}}
@@ -295,6 +296,7 @@ export function StatusesSettingsPage({ orgId }: { orgId: string }) {
 														aria-label={t("statuses.edit")}
 														disabled={busy}
 														onClick={() => {
+															saveMutation.reset();
 															setEditing(status);
 															setDialogOpen(true);
 														}}
@@ -314,7 +316,10 @@ export function StatusesSettingsPage({ orgId }: { orgId: string }) {
 														className="text-destructive hover:text-destructive"
 														aria-label={t("common.delete")}
 														disabled={busy || list.length <= 1}
-														onClick={() => setDeleteTarget(status)}
+														onClick={() => {
+															deleteMutation.reset();
+															setDeleteTarget(status);
+														}}
 													>
 														<Trash2 />
 													</Button>
@@ -337,10 +342,18 @@ export function StatusesSettingsPage({ orgId }: { orgId: string }) {
 			{reorderMutation.isError && (
 				<MutationError error={reorderMutation.error} />
 			)}
+			{defaultMutation.isError && (
+				<MutationError error={defaultMutation.error} />
+			)}
 
 			<StatusDialog
 				open={dialogOpen}
-				onOpenChange={setDialogOpen}
+				onOpenChange={(open) => {
+					setDialogOpen(open);
+					if (!open) {
+						saveMutation.reset();
+					}
+				}}
 				status={editing}
 				pending={saveMutation.isPending}
 				error={saveMutation.error}
@@ -356,6 +369,7 @@ export function StatusesSettingsPage({ orgId }: { orgId: string }) {
 				onOpenChange={(open) => {
 					if (!open) {
 						setDeleteTarget(null);
+						deleteMutation.reset();
 					}
 				}}
 				onConfirm={(migrateToStatusId) => {
