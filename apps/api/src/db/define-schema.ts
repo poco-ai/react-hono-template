@@ -10,10 +10,13 @@ import { defineIssuesTables } from "../features/issues/schema";
 import { defineLabelsTables } from "../features/labels/schema";
 import { defineNotificationsTables } from "../features/notifications/schema";
 import { defineOauthProviderTables } from "../features/oauth-provider/schema";
+import { defineOpsAlertsTables } from "../features/ops-alerts/schema";
+import { defineOpsSettingsTables } from "../features/ops-settings/schema";
 import { defineProjectUpdatesTables } from "../features/project-updates/schema";
 import { defineProjectsTables } from "../features/projects/schema";
 import { defineRecurrencesTables } from "../features/recurrences/schema";
 import { defineStatusesTables } from "../features/statuses/schema";
+import { defineSupportViewTables } from "../features/support-view/schema";
 import { defineTemplatesTables } from "../features/templates/schema";
 import { defineViewsTables } from "../features/views/schema";
 import { defineWebhooksTables } from "../features/webhooks/schema";
@@ -51,6 +54,9 @@ export const defineSchema = (dialect: SqlDialect) => {
 		...defineFavoritesTables(kit),
 		...defineTemplatesTables(kit),
 		...defineRecurrencesTables(kit),
+		...defineSupportViewTables(kit),
+		...defineOpsAlertsTables(kit),
+		...defineOpsSettingsTables(kit),
 	};
 };
 
