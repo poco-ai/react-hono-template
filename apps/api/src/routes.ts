@@ -16,6 +16,7 @@ import { createOAuthRoutes } from "./core/routes/oauth";
 import type { Dependencies } from "./dependencies";
 import { createActivitiesRoutes } from "./features/activities/routes/activities";
 import { createAiRoutes } from "./features/ai/routes";
+import { createGrowthRoutes } from "./features/analytics/routes/growth";
 import { createApiKeysRoutes } from "./features/api-keys/routes/api-keys";
 import { createAttachmentsRoutes } from "./features/attachments/routes/attachments";
 import {
@@ -35,6 +36,12 @@ import { createMcpRoutes } from "./features/mcp/routes";
 import { createIssueSubscriptionsRoutes } from "./features/notifications/routes/issue-subscriptions";
 import { createNotificationsRoutes } from "./features/notifications/routes/notifications";
 import { createAdminOauthClientRoutes } from "./features/oauth-provider/routes/admin-oauth-clients";
+import {
+	createOpsAlertIngress,
+	createOpsAlertsRoutes,
+} from "./features/ops-alerts/routes";
+import { createOpsConsoleRoutes } from "./features/ops-console/routes";
+import { createOpsSettingsRoutes } from "./features/ops-settings/routes";
 import { createProjectUpdatesRoutes } from "./features/project-updates/routes/project-updates";
 import { createProjectsRoutes } from "./features/projects/routes/projects";
 import { createRecurrencesRoutes } from "./features/recurrences/routes/recurrences";
@@ -42,6 +49,7 @@ import { createRelationsRoutes } from "./features/relations/routes/relations";
 import { createRoadmapRoutes } from "./features/roadmap/routes/roadmap";
 import { createSearchRoutes } from "./features/search/routes/search";
 import { createStatusesRoutes } from "./features/statuses/routes/statuses";
+import { createSupportViewRoutes } from "./features/support-view/routes";
 import { createIssueTemplatesRoutes } from "./features/templates/routes/issue-templates";
 import { createViewsRoutes } from "./features/views/routes/views";
 import { createWebhooksRoutes } from "./features/webhooks/routes/webhooks";
@@ -91,6 +99,7 @@ export const createRoutes = ({
 			.route("/", createConfigRoutes(dependencies.services.configService))
 			.route("/", createOAuthRoutes(social, authMode))
 			.route("/", createCaptchaRoutes(turnstile))
+			.route("/", createOpsAlertIngress(dependencies.services.opsAlertsService))
 			.use("/api/me/*", requireAuth(auth))
 			.route(
 				"/",
@@ -124,6 +133,20 @@ export const createRoutes = ({
 					auth,
 				}),
 			)
+			.route(
+				"/",
+				createOpsConsoleRoutes(dependencies.services.opsConsoleService),
+			)
+			.route(
+				"/",
+				createOpsSettingsRoutes(dependencies.services.opsSettingsService),
+			)
+			.route("/", createOpsAlertsRoutes(dependencies.services.opsAlertsService))
+			.route(
+				"/",
+				createSupportViewRoutes(dependencies.services.supportViewService),
+			)
+			.route("/", createGrowthRoutes(dependencies.services.growthService))
 			// The authenticated org wildcard prefix is mounted before the resource
 			// routes: any new resource path must live under /api/orgs/:orgId.
 			// Frozen organizations keep the write paths the features exempt.
@@ -146,7 +169,10 @@ export const createRoutes = ({
 				createRecurrencesRoutes(dependencies.services.recurrenceService),
 			)
 			.route("/", createRoadmapRoutes(dependencies.services.roadmapService))
-			.route("/", createIssuesRoutes(dependencies.services.issueService))
+			.route(
+				"/",
+				createIssuesRoutes(dependencies.services.issueService, analytics),
+			)
 			.route("/", createFavoritesRoutes(dependencies.services.favoriteService))
 			.route(
 				"/",

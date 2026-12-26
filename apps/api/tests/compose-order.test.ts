@@ -53,6 +53,11 @@ const LEGACY_SERVICE_KEYS = [
 	"aiConversationService",
 	"aiUsageService",
 	"analyticsService",
+	"growthService",
+	"opsAlertsService",
+	"opsConsoleService",
+	"opsSettingsService",
+	"supportViewService",
 	"apiKeyService",
 	"attachmentService",
 	"auditService",
@@ -123,7 +128,7 @@ test("manifest lists every module once and ENABLED_FEATURES stays in sync", () =
 		[...ENABLED_FEATURES],
 		"ENABLED_FEATURES must mirror FEATURE_MODULES order",
 	);
-	assert.equal(ids.length, 26);
+	assert.equal(ids.length, 30);
 });
 
 test("composed services match the former dependencies.ts key set", () => {
@@ -176,17 +181,16 @@ test("route contributions cover every resource mount per phase", () => {
 	for (const contribution of routeContributions) {
 		phases[contribution.phase] += 1;
 	}
-	// Former routes.ts mounts: media (public), me-media (me), admin quota +
-	// admin oauth-clients (admin), and 24 org routers (mcp + 22 resources + org logo).
-	assert.deepEqual(phases, { public: 1, me: 1, admin: 2, org: 24, app: 0 });
-	assert.equal(routeContributions.length, 28);
+	// Public media + alert ingress, personal media, admin APIs and org routers.
+	assert.deepEqual(phases, { public: 2, me: 1, admin: 7, org: 24, app: 0 });
+	assert.equal(routeContributions.length, 34);
 });
 
 test("lifecycle contributions fold in the historical order", () => {
 	const composed = setup();
 	assert.deepEqual(
 		composed.scheduledJobs.map((job) => job.name),
-		["cleanup", "recurrences"],
+		["cleanup", "recurrences", "ops-alerts"],
 	);
 	assert.deepEqual(
 		composed.queueConsumers.map((c) => c.queue),

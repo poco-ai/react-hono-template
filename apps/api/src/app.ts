@@ -32,6 +32,9 @@ import {
 import { fail } from "./core/lib/response";
 import type { AppPlatform } from "./core/platform/types";
 import type { McpConfig } from "./features/mcp/config";
+// @feature:support-view:start
+import { supportGuard } from "./features/support-view/guard";
+// @feature:support-view:end
 import { FEATURE_MODULES } from "./manifest";
 import { createRoutes } from "./routes";
 import { handleScheduled } from "./scheduled";
@@ -69,6 +72,12 @@ const READINESS_TIMEOUT_MS = 2_000;
 
 const classifyChannel = (path: string): string | null => {
 	if (path === "/healthz" || path === "/readyz" || path === "/") return null;
+	if (
+		path.startsWith("/api/admin/ops/") ||
+		path.startsWith("/api/ops/") ||
+		path.startsWith("/api/admin/alerts")
+	)
+		return null;
 	if (path.startsWith("/api/v1")) return "public-api";
 	if (path === "/mcp" || path.startsWith("/mcp/")) return "mcp";
 	if (path.startsWith("/api/auth")) return "auth";
@@ -265,7 +274,7 @@ export const createApp = (platform: AppPlatform) => {
 					} else {
 						logger.info("http request", logFields);
 					}
-					if (analytics.enabled) {
+					if (analytics.enabled && !currentRequestMeta()?.supportBlocked) {
 						const channel = classifyChannel(c.req.path);
 						const shouldSample =
 							channel !== null &&
@@ -356,6 +365,17 @@ export const createApp = (platform: AppPlatform) => {
 		"/.well-known/*",
 		cors({ origin: platform.trustedOrigins, credentials: false }),
 	);
+
+	app.use("/api/admin/*", async (c, next) => {
+		c.header("Cache-Control", "private, no-store");
+		await next();
+	});
+	// @feature:support-view:start
+	app.use(
+		"/api/*",
+		supportGuard(dependencies.services.supportViewService, auth),
+	);
+	// @feature:support-view:end
 
 	app.route(
 		"/",

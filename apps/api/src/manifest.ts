@@ -13,6 +13,9 @@ import { labelsModule } from "./features/labels/module";
 import { mcpModule } from "./features/mcp/module";
 import { notificationsModule } from "./features/notifications/module";
 import { oauthProviderModule } from "./features/oauth-provider/module";
+import { opsAlertsModule } from "./features/ops-alerts/module";
+import { opsConsoleModule } from "./features/ops-console/module";
+import { opsSettingsModule } from "./features/ops-settings/module";
 import { projectUpdatesModule } from "./features/project-updates/module";
 import { projectsModule } from "./features/projects/module";
 import { publicApiModule } from "./features/public-api/module";
@@ -21,6 +24,7 @@ import { relationsModule } from "./features/relations/module";
 import { roadmapModule } from "./features/roadmap/module";
 import { searchModule } from "./features/search/module";
 import { statusesModule } from "./features/statuses/module";
+import { supportViewModule } from "./features/support-view/module";
 import { templatesModule } from "./features/templates/module";
 import { viewsModule } from "./features/views/module";
 import { webhooksModule } from "./features/webhooks/module";
@@ -70,6 +74,10 @@ export const FEATURE_MODULES = [
 	aiModule,
 	publicApiModule,
 	mcpModule,
+	opsConsoleModule,
+	opsSettingsModule,
+	opsAlertsModule,
+	supportViewModule,
 ];
 
 /** Enabled feature ids, in registration order (kept in sync with the modules). */
@@ -100,4 +108,8 @@ export const ENABLED_FEATURES = [
 	"ai",
 	"public-api",
 	"mcp",
+	"ops-console",
+	"ops-settings",
+	"ops-alerts",
+	"support-view",
 ] as const;

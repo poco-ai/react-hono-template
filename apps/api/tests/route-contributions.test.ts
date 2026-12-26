@@ -68,14 +68,13 @@ test("routes.ts static chain mounts every module route contribution", () => {
 		}
 	}
 
-	// Phase distribution pins the mount composition
-	// (media, me-media, admin quota + admin oauth-clients, mcp + 22 resources + org logo).
+	// Pin the complete route distribution, including the isolated alert ingress.
 	const phases: Record<string, number> = {};
 	for (const contribution of composed.routeContributions) {
 		phases[contribution.phase] = (phases[contribution.phase] ?? 0) + 1;
 	}
-	assert.deepEqual(phases, { public: 1, me: 1, admin: 2, org: 24 });
-	assert.equal(composed.routeContributions.length, 28);
+	assert.deepEqual(phases, { public: 2, me: 1, admin: 7, org: 24 });
+	assert.equal(composed.routeContributions.length, 34);
 });
 
 test("core routers stay mounted outside the contribution fold", () => {
