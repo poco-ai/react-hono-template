@@ -111,3 +111,4 @@ jobs:
             !**/node_modules
             !**/node_modules/**
           retention-days: 3
+          if-no-files-found: ignore

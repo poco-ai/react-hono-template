@@ -535,6 +535,8 @@ const TEST_REQUIREMENTS: Record<string, string[]> = {
 	"apps/api/tests/redis-ports.test.ts": ["webhooks"],
 	"apps/api/tests/remote-auth.test.ts": ["oauth-provider"],
 	"apps/api/tests/shared-billing.test.ts": ["billing"],
+	// Tests /api/orgs/:orgId/mcp/info and /mcp body limits via createApp({ mcpEnv }).
+	"apps/api/tests/phase2-security.test.ts": ["mcp"],
 	"apps/web/tests/feature-cache.test.ts": [
 		"attachments",
 		"webhooks",
