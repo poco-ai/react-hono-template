@@ -1,0 +1,65 @@
+presets/features/ops-settings.json
+  s_0f4d755e1593fa::t_956a4ca02c9397 10
+  s_0f4d755e1593fa::t_41e16352009289 1-5,7-9,12-13,16-24
+  s_0f4d755e1593fa::t_5f79c958eac2d5 6,14-15
+  s_0f4d755e1593fa::t_41cfbf62af7b5f 11
+presets/presets/full.json
+  s_0f4d755e1593fa::t_443b89678b5a24 46
+  s_0f4d755e1593fa::t_41e16352009289 7-10
+  s_0f4d755e1593fa::t_10bcef470d8641 45
+apps/api/env.sqlite.example
+  s_0f4d755e1593fa::t_23419ce8115016 22-23
+packages/create-app/src/generate.ts
+  s_0f4d755e1593fa::t_41cfbf62af7b5f 116
+packages/create-app/src/rewrite.ts
+  s_0f4d755e1593fa::t_c76c55de761bd6 469-471,676
+  s_0f4d755e1593fa::t_2686155108b513 455-468
+presets/features/analytics.json
+  s_0f4d755e1593fa::t_c76c55de761bd6 15
+  s_0f4d755e1593fa::t_5f79c958eac2d5 27,29
+  s_0f4d755e1593fa::t_e9f17a3bc4a30a 4,14,16-19,22-26,30
+  s_0f4d755e1593fa::t_8b4c1c39305db8 28
+apps/api/.dev.vars.example
+  s_0f4d755e1593fa::t_23419ce8115016 159,163,166,170,173-174,186
+  s_0f4d755e1593fa::t_e9f17a3bc4a30a 154-158
+  s_0f4d755e1593fa::t_41e16352009289 161-162,164-165,167-169,171-172,175-185,187-188
+presets/features/support-view.json
+  s_0f4d755e1593fa::t_5f79c958eac2d5 6,11-12
+  s_0f4d755e1593fa::t_41e16352009289 1-5,7-10,15-19
+  s_0f4d755e1593fa::t_c4902118daa162 13-14
+packages/create-app/tests/rewrite.test.ts
+  s_0f4d755e1593fa::t_c76c55de761bd6 19,49,84-85
+  s_0f4d755e1593fa::t_2686155108b513 50-83
+  s_0f4d755e1593fa::t_52c6b56d89ef9a 86-87
+apps/api/tests/architecture.test.ts
+  s_0f4d755e1593fa::t_d8479821eb8b7d 364-365
+presets/features/ops-console.json
+  s_0f4d755e1593fa::t_5f79c958eac2d5 14
+  s_0f4d755e1593fa::t_41e16352009289 1-13,17-18
+  s_0f4d755e1593fa::t_79317b083f878d 15-16
+docker-compose.yml
+  s_0f4d755e1593fa::t_23419ce8115016 150-185
+apps/api/env.server.example
+  s_0f4d755e1593fa::t_e9f17a3bc4a30a 110-114
+  s_0f4d755e1593fa::t_23419ce8115016 99-101,105,107,116-144
+presets/features/ops-alerts.json
+  s_0f4d755e1593fa::t_5f79c958eac2d5 12
+  s_0f4d755e1593fa::t_41e16352009289 1-11,17-33
+  s_0f4d755e1593fa::t_4f7065ce8ddf52 13-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "33b1b9ca7d8113d1b9cf1e37d3fa2c8bf9888d59",
+  "prompts": {},
+  "sessions": {
+    "s_0f4d755e1593fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b1ef-8835-7f93-80ef-ac21e0e213f5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
