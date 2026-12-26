@@ -27,6 +27,21 @@
 
 - **组织与账号**：多租户工作区，owner / admin / member，邮件邀请；邮箱密码、邮箱验证码，可选 Google、GitHub 登录与 Cloudflare Turnstile 防刷
 - **任务协作**：项目内编号（`PROJ-123`）、状态、优先级、标签、负责人、截止日期；列表筛选、拖拽看板、批量编辑、CSV 导入导出，Markdown 描述与评论，活动时间线
+<!-- @feature:ops-console:start -->
+- **运营后台** 支持增长趋势、用户与组织时间线、审计筛选和脱敏导出
+<!-- @feature:ops-console:end -->
+<!-- @feature:analytics:start -->
+- **PostHog** 提供服务端采集、注册激活漏斗和次周留存
+<!-- @feature:analytics:end -->
+<!-- @feature:ops-alerts:start -->
+- **告警中心** 支持飞书、企业微信、Telegram 和 Discord，默认只记录站内事件
+<!-- @feature:ops-alerts:end -->
+<!-- @feature:ops-settings:start -->
+- **运营设置** 支持渠道凭据加密、测试、版本恢复和公开公告
+<!-- @feature:ops-settings:end -->
+<!-- @feature:support-view:start -->
+- **只读代看** 为管理员提供限时、限定组织的支持摘要
+<!-- @feature:support-view:end -->
 <!-- @feature:attachments:start -->
 - **附件与对象存储**：走 S3 协议（R2 / RustFS / MinIO）的预签名直传
 <!-- @feature:attachments:end -->
@@ -120,6 +135,8 @@ docs               部署、环境变量和生产说明
 | --- | --- |
 | [本地开发](docs/本地开发.md) | 附件、邮件、社交登录、AI |
 | [环境变量](docs/环境变量.md) | 全部配置项，本地和生产怎么放 |
+| [运营后台](docs/运营后台.md) | 总览、增长、用户和组织排查、私有设置与只读代看 |
+| [运营告警](docs/运营告警.md) | 多渠道投递、PostHog 接入、复核、重试与日报 |
 | [部署](docs/部署.md) | 首次上线、CI、发布前检查 |
 | [自建部署](docs/自建部署.md) | Bun、SQLite / PostgreSQL、Redis、Docker Compose |
 | [AI 与 MCP](docs/AI与MCP.md) | 对话、工具调用、远程 MCP |
