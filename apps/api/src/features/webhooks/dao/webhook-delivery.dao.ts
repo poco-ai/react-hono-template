@@ -1,4 +1,15 @@
-import { and, count, desc, eq, inArray, isNull, lt, ne, or } from "drizzle-orm";
+import {
+	and,
+	count,
+	desc,
+	eq,
+	gte,
+	inArray,
+	isNull,
+	lt,
+	ne,
+	or,
+} from "drizzle-orm";
 import { ABANDONED_DELIVERY_AGE_MS } from "../../../core/lib/ports/webhooks";
 import { runBatch } from "../../../db/run-batch";
 import { webhookDeliveries } from "../../../db/schema";
@@ -39,6 +50,25 @@ export type WebhookDeliveryAttemptPatch = {
 };
 
 export const createWebhookDeliveryDao = (db: Database) => ({
+	/** Aggregated health signal only. Never expose customer payloads or destinations. */
+	countStalled: async (since: Date, pendingBefore: Date) => {
+		const [row] = await db
+			.select({ value: count() })
+			.from(webhookDeliveries)
+			.where(
+				or(
+					and(
+						eq(webhookDeliveries.status, "failed"),
+						gte(webhookDeliveries.updatedAt, since),
+					),
+					and(
+						eq(webhookDeliveries.status, "pending"),
+						lt(webhookDeliveries.updatedAt, pendingBefore),
+					),
+				),
+			);
+		return row?.value ?? 0;
+	},
 	create: async (data: WebhookDeliveryInsert): Promise<WebhookDeliveryDto> => {
 		const [row] = await db.insert(webhookDeliveries).values(data).returning();
 		return toDeliveryDto(row);
