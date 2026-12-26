@@ -10,6 +10,7 @@ import {
 	createActivityRow,
 } from "../../../core/dao/activity.dao";
 import type { BackgroundFn } from "../../../core/lib/background";
+import { logger } from "../../../core/lib/logger";
 import type { CleanupHandler } from "../../../core/lib/ports/cleanup";
 import type { PlanLimitsSource } from "../../../core/lib/ports/plan";
 import type { StorageAdapter } from "../../../core/lib/ports/platform";
@@ -105,8 +106,9 @@ export const createStorageCleanupHandler =
 					(await mediaAssetDao.existsByKey(row.key));
 				if (!registered) {
 					if (!storage) {
-						console.warn(
-							`[cleanup] pending upload ${row.key} expired without configured storage adapter; leaving pinned until storage is available`,
+						logger.warn(
+							"pending upload expired without configured storage adapter; leaving pinned until storage is available",
+							{ component: "cleanup", key: row.key },
 						);
 						continue;
 					}
@@ -121,11 +123,11 @@ export const createStorageCleanupHandler =
 				if (await pendingUploadDao.deleteByKeyIfExpired(row.key, now))
 					expiredPendingUploads += 1;
 			} catch (error) {
-				console.error(
-					"[cleanup] pending upload delete failed:",
-					row.key,
-					error,
-				);
+				logger.error("pending upload delete failed", {
+					component: "cleanup",
+					key: row.key,
+					err: error,
+				});
 			}
 		}
 		let supersededMedia = 0;
@@ -142,11 +144,11 @@ export const createStorageCleanupHandler =
 				await mediaAssetDao.deleteById(asset.id);
 				supersededMedia += 1;
 			} catch (error) {
-				console.error(
-					"[cleanup] superseded media delete failed:",
-					asset.key,
-					error,
-				);
+				logger.error("superseded media delete failed", {
+					component: "cleanup",
+					key: asset.key,
+					err: error,
+				});
 			}
 		}
 		return { expiredPendingUploads, supersededMedia };
@@ -533,7 +535,11 @@ export const createAttachmentService = ({
 				try {
 					await storage.remove(deleted.key);
 				} catch (e) {
-					console.error("[attachment] storage delete failed:", e);
+					logger.error("attachment storage delete failed", {
+						component: "attachment",
+						key: deleted.key,
+						err: e,
+					});
 				}
 			}
 			return { deleted: true };
@@ -770,7 +776,11 @@ export const createAttachmentService = ({
 				try {
 					await storage.remove(deleted.key);
 				} catch (error) {
-					console.error("[attachment] storage delete failed:", error);
+					logger.error("attachment storage delete failed", {
+						component: "attachment",
+						key: deleted.key,
+						err: error,
+					});
 				}
 			}
 			return { deleted: true };
@@ -820,11 +830,11 @@ export const createAttachmentService = ({
 				try {
 					await storage.remove(key);
 				} catch (error) {
-					console.error(
-						"[attachment] comment attachment delete failed:",
+					logger.error("comment attachment delete failed", {
+						component: "attachment",
 						key,
-						error,
-					);
+						err: error,
+					});
 				}
 			}
 		},

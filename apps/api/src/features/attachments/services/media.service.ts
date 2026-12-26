@@ -6,6 +6,7 @@ import {
 	MEDIA_MAX_SIZE,
 	type MediaRegisterInput,
 } from "@workspace/shared";
+import { logger } from "../../../core/lib/logger";
 import type { StorageAdapter } from "../../../core/lib/ports/platform";
 import {
 	assertStoredContentType,
@@ -247,7 +248,11 @@ export const createMediaService = ({
 				try {
 					await storage.remove(asset.key);
 				} catch (error) {
-					console.error("[media] avatar delete failed:", error);
+					logger.error("avatar delete failed", {
+						component: "media",
+						key: asset.key,
+						err: error,
+					});
 				}
 			}
 			return { deleted };
@@ -306,7 +311,11 @@ export const createMediaService = ({
 				try {
 					await storage.remove(asset.key);
 				} catch (error) {
-					console.error("[media] logo delete failed:", error);
+					logger.error("logo delete failed", {
+						component: "media",
+						key: asset.key,
+						err: error,
+					});
 				}
 			}
 			return { deleted };

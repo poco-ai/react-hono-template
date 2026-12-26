@@ -1,4 +1,5 @@
 import { sha256Hex } from "../../core/lib/crypto";
+import { logger } from "../../core/lib/logger";
 import type { AiToolCallDao } from "../ai/dao/ai-tool-call.dao";
 import type { CapabilityEffect } from "../capabilities/types";
 
@@ -67,7 +68,11 @@ export const createMcpAudit = ({
 					durationMs: event.durationMs,
 				});
 			} catch (error) {
-				console.error("[mcp] failed to record tool call:", error);
+				logger.error("failed to record MCP tool call", {
+					component: "mcp",
+					toolName: event.toolName,
+					err: error,
+				});
 			}
 		});
 	};

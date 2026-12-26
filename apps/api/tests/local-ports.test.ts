@@ -27,10 +27,15 @@ test("createMemoryCache supports get/set/delete, TTL expiry, and structuredClone
 	assert.equal(await cache.delete("item"), true);
 	assert.equal(await cache.get("item"), null);
 
-	await cache.set("expiring", { ok: true }, { ttlSeconds: 0.02 });
-	assert.deepEqual(await cache.get("expiring"), { ok: true });
+	await cache.set("clamped-ttl", { ok: true }, { ttlSeconds: 0.02 });
 	await delay(30);
-	assert.equal(await cache.get("expiring"), null);
+	assert.deepEqual(await cache.get("clamped-ttl"), { ok: true });
+
+	const shortCache = createMemoryCache(10, { minTtlSeconds: 0 });
+	await shortCache.set("expiring", { ok: true }, { ttlSeconds: 0.02 });
+	assert.deepEqual(await shortCache.get("expiring"), { ok: true });
+	await delay(30);
+	assert.equal(await shortCache.get("expiring"), null);
 
 	await cache.set("immediate-expiry", { ok: true }, { ttlSeconds: 0 });
 	assert.equal(await cache.get("immediate-expiry"), null);

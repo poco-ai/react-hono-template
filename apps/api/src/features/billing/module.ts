@@ -146,6 +146,7 @@ export const billingModule = {
 					plans: ctx.core.planService,
 					quota: quotaService,
 					storageUsage: storageUsageService,
+					analytics: ctx.analytics,
 				});
 		return {
 			services: { billingService, quotaService },

@@ -13,6 +13,7 @@ import {
 	periodKeyFor,
 	planDraw,
 } from "@workspace/shared";
+import { logger } from "../../../core/lib/logger";
 import type { CleanupHandler } from "../../../core/lib/ports/cleanup";
 import type { PlanNameSource } from "../../../core/lib/ports/plan";
 import type {
@@ -111,17 +112,17 @@ export const createQuotaCleanupHandler =
 					if (reconciled) {
 						reconciledReservations += 1;
 					} else {
-						console.warn(
-							"[cleanup] stale quota reservation skipped (precondition failed or already finalized):",
-							reservation.id,
+						logger.warn(
+							"stale quota reservation skipped (precondition failed or already finalized)",
+							{ component: "cleanup", reservationId: reservation.id },
 						);
 					}
 				} catch (error) {
-					console.error(
-						"[cleanup] stale quota reservation reconcile failed:",
-						reservation.id,
-						error,
-					);
+					logger.error("stale quota reservation reconcile failed", {
+						component: "cleanup",
+						reservationId: reservation.id,
+						err: error,
+					});
 				}
 			}
 			if (stale.length < STALE_RESERVATION_CLEANUP_LIMIT) break;

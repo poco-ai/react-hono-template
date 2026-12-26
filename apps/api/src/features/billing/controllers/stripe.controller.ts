@@ -1,6 +1,7 @@
 import { ApiError, ApiErrorCode } from "@workspace/shared";
 import type { Context } from "hono";
 import type Stripe from "stripe";
+import { logger } from "../../../core/lib/logger";
 import { fail, ok } from "../../../core/lib/response";
 import {
 	isStripeConfigured,
@@ -35,7 +36,10 @@ export const createStripeController = ({
 				stripeSetup.context.webhookSecret,
 			);
 		} catch (err) {
-			console.error("[stripe] webhook signature verification failed:", err);
+			logger.error("stripe webhook signature verification failed", {
+				component: "stripe",
+				err,
+			});
 			// Signature failures are malformed webhook input, not billing errors.
 			throw new ApiError(
 				ApiErrorCode.VALIDATION,

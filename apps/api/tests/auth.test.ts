@@ -24,8 +24,12 @@ const authFor = (extra?: {
 
 test("password reset links are only logged when insecure logging is enabled", async () => {
 	const logged: string[] = [];
-	const original = console.log;
-	console.log = (...args: unknown[]) => {
+	const originalInfo = console.info;
+	const originalWarn = console.warn;
+	console.info = (...args: unknown[]) => {
+		logged.push(args.join(" "));
+	};
+	console.warn = (...args: unknown[]) => {
 		logged.push(args.join(" "));
 	};
 	try {
@@ -34,12 +38,17 @@ test("password reset links are only logged when insecure logging is enabled", as
 			url: "http://localhost:8787/api/auth/reset-password/token?callbackURL=http%3A%2F%2Flocalhost%3A5173%2Freset-password",
 		});
 	} finally {
-		console.log = original;
+		console.info = originalInfo;
+		console.warn = originalWarn;
 	}
 	assert.equal(logged.length, 2);
-	assert.match(logged[0], /person@example\.com/);
-	assert.match(logged[0], /reset-password\/token/);
-	assert.match(logged[1], /never enable it in production/i);
+	const first = JSON.parse(logged[0]) as { msg: string; level: string };
+	const second = JSON.parse(logged[1]) as { msg: string; level: string };
+	assert.equal(first.level, "info");
+	assert.match(first.msg, /person@example\.com/);
+	assert.match(first.msg, /reset-password\/token/);
+	assert.equal(second.level, "warn");
+	assert.match(second.msg, /never enable it in production/i);
 
 	await assert.rejects(
 		createResetPasswordSender({ allowInsecureLogging: false })({

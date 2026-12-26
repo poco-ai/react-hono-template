@@ -11,6 +11,7 @@ import type {
 	WebhookJobQueuePort,
 } from "./core/lib/ports/platform";
 import type { PlanRateLimiters } from "./core/lib/rate-limit";
+import type { ResolvedBillingModeConfig } from "./core/lib/remote-billing";
 import type { Database } from "./db/types";
 import { FEATURE_MODULES } from "./manifest";
 
@@ -28,6 +29,7 @@ export const createDependencies = ({
 	cache,
 	stripeSetup,
 	billingMockEnabled,
+	billingMode,
 	webhookQueue = null,
 	aiConfig = {},
 	aiRateLimiters,
@@ -45,6 +47,7 @@ export const createDependencies = ({
 	cache: CacheStore;
 	stripeSetup: StripeSetupPort;
 	billingMockEnabled: boolean;
+	billingMode?: ResolvedBillingModeConfig;
 	webhookQueue?: WebhookJobQueuePort | null;
 	aiConfig?: AiProviderConfigPort;
 	aiRateLimiters?: AiRateLimitersPort;
@@ -64,6 +67,7 @@ export const createDependencies = ({
 			cache,
 			stripeSetup,
 			billingMockEnabled,
+			billingMode,
 			webhookQueue,
 			aiConfig,
 			aiRateLimiters,

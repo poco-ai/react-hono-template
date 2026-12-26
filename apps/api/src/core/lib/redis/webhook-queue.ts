@@ -1,4 +1,5 @@
 import { handleWebhookQueue } from "../../../queue";
+import { logger } from "../logger";
 import {
 	WEBHOOK_MAX_ATTEMPTS,
 	WEBHOOK_RETRY_DELAY_MS,
@@ -19,7 +20,7 @@ const MAX_RETRY_BACKOFF_MS = 5 * 60_000;
 const lastStaleCheck = new WeakMap<RedisLike, number>();
 
 const pushDlq = async (redis: RedisLike, reason: string, raw: string) => {
-	console.warn("[webhook] moving job to DLQ:", reason);
+	logger.warn("moving webhook job to DLQ", { component: "webhook", reason });
 	await redis.lpush(
 		DLQ_KEY,
 		JSON.stringify({ reason, raw, failedAt: new Date().toISOString() }),
@@ -211,7 +212,10 @@ export const drainWebhookQueue = async (
 			DLQ_MAX_ENTRIES - 1,
 		);
 		if (Array.isArray(claimed) && claimed[0] === "malformed") {
-			console.warn("[webhook] moving job to DLQ: malformed");
+			logger.warn("moving webhook job to DLQ", {
+				component: "webhook",
+				reason: "malformed",
+			});
 			processed += 1;
 			continue;
 		}
@@ -233,6 +237,7 @@ export const startWebhookLoop = (
 	redis: RedisLike,
 	deliveries: WebhookDeliveryQueueTarget,
 	intervalMs = 500,
+	shutdownTimeoutMs = 10_000,
 ) => {
 	let stopping = false;
 	let activeDrain: Promise<void> | undefined;
@@ -242,7 +247,10 @@ export const startWebhookLoop = (
 				shouldStop: () => stopping,
 			});
 		} catch (error) {
-			console.error("[webhook] redis consumer failed:", error);
+			logger.error("redis webhook consumer failed", {
+				component: "webhook",
+				err: error,
+			});
 		}
 	};
 	const timer = setInterval(() => {
@@ -256,6 +264,17 @@ export const startWebhookLoop = (
 	return async () => {
 		stopping = true;
 		clearInterval(timer);
-		await activeDrain;
+		if (!activeDrain) return;
+		let deadline: ReturnType<typeof setTimeout> | undefined;
+		try {
+			await Promise.race([
+				activeDrain,
+				new Promise<void>((resolve) => {
+					deadline = setTimeout(resolve, shutdownTimeoutMs);
+				}),
+			]);
+		} finally {
+			if (deadline !== undefined) clearTimeout(deadline);
+		}
 	};
 };

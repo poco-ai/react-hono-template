@@ -38,10 +38,8 @@ export const isTerminalStatusCategory = (
 ): category is (typeof TERMINAL_STATUS_CATEGORIES)[number] =>
 	(TERMINAL_STATUS_CATEGORIES as readonly string[]).includes(category);
 
-/** Hex colors used by the default statuses and new-status suggestions. */ export const STATUS_CATEGORY_COLORS: Record<
-	StatusCategory,
-	string
-> = {
+/** Hex colors used by the default statuses and new-status suggestions. */
+export const STATUS_CATEGORY_COLORS: Record<StatusCategory, string> = {
 	backlog: "#64748b",
 	unstarted: "#3b82f6",
 	started: "#f59e0b",

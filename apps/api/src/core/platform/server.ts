@@ -5,6 +5,7 @@ import { openSqliteDatabase } from "../../db/sqlite";
 import { createMemoryCache } from "../lib/local/cache";
 import { createBoundedRateLimiters } from "../lib/local/rate-limit";
 import { startLocalScheduledLoop } from "../lib/local/scheduler";
+import { logger } from "../lib/logger";
 import type { PlatformEnv } from "../lib/ports/platform";
 import type { WebhookDeliveryQueueTarget } from "../lib/ports/webhooks";
 import { createRedisCache } from "../lib/redis/cache";
@@ -74,8 +75,9 @@ const createServerInfra = (env: ServerEnv) => {
 		};
 	}
 
-	console.info(
-		"[server] REDIS_URL not set — running in single-instance mode (in-memory cache, in-memory rate limiting, in-process webhooks)",
+	logger.info(
+		"REDIS_URL not set — running in single-instance mode (in-memory cache, in-memory rate limiting, in-process webhooks)",
+		{ component: "server" },
 	);
 	const limiters = createBoundedRateLimiters();
 	return {
@@ -133,6 +135,29 @@ export const platformFromProcess = (
 			aiRateLimiters: infra.aiRateLimiters,
 			apiRateLimiters: infra.apiRateLimiters,
 			resolveWebhookHost,
+			readinessCheck: async () => {
+				const checks: Record<string, boolean> = {};
+				try {
+					await database.ping();
+					checks.db = true;
+				} catch {
+					checks.db = false;
+				}
+				if (infra.redis) {
+					try {
+						if (infra.redis.ping) {
+							const reply = await infra.redis.ping();
+							checks.redis = reply.toUpperCase() === "PONG";
+						} else {
+							await infra.redis.get("healthz:ping");
+							checks.redis = true;
+						}
+					} catch {
+						checks.redis = false;
+					}
+				}
+				return checks;
+			},
 			authSecret,
 			...sharedConfig,
 		},

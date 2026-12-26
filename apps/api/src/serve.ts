@@ -1,8 +1,15 @@
 import { createApp } from "./app";
-import { detachBackground } from "./core/lib/background";
+import {
+	detachBackground,
+	drainBackground,
+	hasInflightBackground,
+} from "./core/lib/background";
+import { logger } from "./core/lib/logger";
 import type { WebhookDeliveryQueueTarget } from "./core/lib/ports/webhooks";
 import { platformFromProcess } from "./core/platform/server";
 import { FEATURE_MODULES } from "./manifest";
+
+const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 type BunServer = {
 	port: number;
@@ -12,7 +19,7 @@ type BunServer = {
 export const listen = async () => {
 	const rawPort = process.env.PORT?.trim();
 	const port = rawPort ? Number(rawPort) : 8787;
-	if (!Number.isInteger(port) || port <= 0) {
+	if (!Number.isInteger(port) || port <= 0 || port > 65535) {
 		throw new Error(`Invalid PORT "${process.env.PORT}"`);
 	}
 	const hostname = process.env.HOST?.trim() || "0.0.0.0";
@@ -54,20 +61,37 @@ export const listen = async () => {
 		await runtime.close().catch(() => {});
 		throw error;
 	}
-	console.log(`[api] listening on http://${hostname}:${server.port}`);
+	logger.info("api server listening", {
+		component: "server",
+		url: `http://${hostname}:${server.port}`,
+	});
 
 	let stopping = false;
 	const shutdown = async () => {
 		if (stopping) return;
 		stopping = true;
+		const forceExit = setTimeout(() => {
+			logger.error("shutdown timed out; forcing exit", {
+				component: "server",
+				timeoutMs: SHUTDOWN_TIMEOUT_MS,
+			});
+			process.exit(1);
+		}, SHUTDOWN_TIMEOUT_MS);
+		forceExit.unref?.();
+		const deadline = Date.now() + SHUTDOWN_TIMEOUT_MS;
+		const remainingMs = () => Math.max(0, deadline - Date.now());
 		try {
 			await Promise.all([stopBackground(), Promise.resolve(server.stop())]);
+			while (hasInflightBackground() && remainingMs() > 0) {
+				await drainBackground(remainingMs());
+			}
 			await analytics?.shutdown();
 			await runtime.close();
 		} catch (error) {
-			console.error("[api] shutdown failed:", error);
+			logger.error("shutdown failed", { component: "server", err: error });
 			process.exitCode = 1;
 		} finally {
+			clearTimeout(forceExit);
 			process.exit();
 		}
 	};

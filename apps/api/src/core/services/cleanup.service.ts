@@ -1,4 +1,5 @@
 import type { MemberDao } from "../dao/member.dao";
+import { logger } from "../lib/logger";
 import type { CleanupHandler } from "../lib/ports/cleanup";
 
 /**
@@ -24,7 +25,10 @@ export const createCleanupService = ({
 			try {
 				counts.expiredInvitations = await memberDao.deleteExpiredPending(now);
 			} catch (error) {
-				console.error("[cleanup] expiredInvitations failed:", error);
+				logger.error("expiredInvitations cleanup failed", {
+					component: "cleanup",
+					err: error,
+				});
 			}
 			if (memberDao.deleteExpiredAuthRecords) {
 				counts.expiredSessions = 0;
@@ -32,14 +36,20 @@ export const createCleanupService = ({
 				try {
 					Object.assign(counts, await memberDao.deleteExpiredAuthRecords(now));
 				} catch (error) {
-					console.error("[cleanup] expiredAuthRecords failed:", error);
+					logger.error("expiredAuthRecords cleanup failed", {
+						component: "cleanup",
+						err: error,
+					});
 				}
 			}
 			for (const handler of handlers) {
 				try {
 					Object.assign(counts, await handler(now));
 				} catch (error) {
-					console.error("[cleanup] handler failed:", error);
+					logger.error("cleanup handler failed", {
+						component: "cleanup",
+						err: error,
+					});
 				}
 			}
 			return counts;

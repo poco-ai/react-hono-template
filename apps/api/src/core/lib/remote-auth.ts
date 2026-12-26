@@ -1,3 +1,5 @@
+import { validateStrictHttpUrl } from "./url";
+
 export type AuthMode = "local" | "remote";
 
 export type RemoteAuthEnv = {
@@ -93,46 +95,17 @@ export const isLocalAuthPathDisabled = (path: string): boolean => {
 	);
 };
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 const PROVIDER_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
 const validateHttpUrl = (
 	raw: string,
 	label: string,
 	{ allowSearch = false }: { allowSearch?: boolean } = {},
-): string => {
-	const trimmed = raw.trim();
-	if (!trimmed) {
-		throw new Error(`${label} must not be empty when AUTH_MODE=remote.`);
-	}
-	if (trimmed.includes("*")) {
-		throw new Error(`${label} must not contain wildcard characters.`);
-	}
-	let url: URL;
-	try {
-		url = new URL(trimmed);
-	} catch {
-		throw new Error(`${label} must be a valid URL.`);
-	}
-	const isHttps = url.protocol === "https:";
-	const isLoopbackHttp =
-		url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname);
-	if (!isHttps && !isLoopbackHttp) {
-		throw new Error(
-			`${label} must use https:// (or http:// only for loopback hosts).`,
-		);
-	}
-	if (url.username || url.password) {
-		throw new Error(`${label} must not include embedded credentials.`);
-	}
-	if (!allowSearch && url.search) {
-		throw new Error(`${label} must not include query parameters.`);
-	}
-	if (url.hash) {
-		throw new Error(`${label} must not include a URL fragment.`);
-	}
-	return url.toString().replace(/\/+$/, "");
-};
+): string =>
+	validateStrictHttpUrl(raw, label, {
+		emptyMessage: `${label} must not be empty when AUTH_MODE=remote.`,
+		allowSearch,
+	});
 
 const parseScopes = (raw: string | undefined): readonly string[] => {
 	const trimmed = raw?.trim();

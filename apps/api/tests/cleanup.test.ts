@@ -184,15 +184,15 @@ const recurrencesStub = {
 };
 
 test("scheduled handler logs cleanup counts and swallows failures", async () => {
-	const logs: unknown[][] = [];
-	const errors: unknown[][] = [];
-	const originalLog = console.log;
+	const logs: string[] = [];
+	const errors: string[] = [];
+	const originalInfo = console.info;
 	const originalError = console.error;
-	console.log = (...args: unknown[]) => {
-		logs.push(args);
+	console.info = (...args: unknown[]) => {
+		logs.push(args.join(" "));
 	};
 	console.error = (...args: unknown[]) => {
-		errors.push(args);
+		errors.push(args.join(" "));
 	};
 	try {
 		await handleScheduled([
@@ -208,11 +208,15 @@ test("scheduled handler logs cleanup counts and swallows failures", async () => 
 			}),
 			createRecurrenceScheduledJob(recurrencesStub),
 		]);
+		const parsedLogs = logs.map(
+			(line) => JSON.parse(line) as { component?: string; msg?: string },
+		);
 		assert.ok(
-			logs.some(
-				(args) =>
-					args[0] ===
-					"[cron] cleanup expiredInvitations=2 failedDeliveries=1 deletedConversations=3 deletedNotifications=6 expiredPendingUploads=4 supersededMedia=5",
+			parsedLogs.some(
+				(entry) =>
+					entry.component === "cron" &&
+					entry.msg ===
+						"cleanup expiredInvitations=2 failedDeliveries=1 deletedConversations=3 deletedNotifications=6 expiredPendingUploads=4 supersededMedia=5",
 			),
 		);
 		await handleScheduled([
@@ -223,11 +227,17 @@ test("scheduled handler logs cleanup counts and swallows failures", async () => 
 			}),
 			createRecurrenceScheduledJob(recurrencesStub),
 		]);
-		const failure = errors.find((args) => args[0] === "[cron] cleanup failed:");
+		const parsedErrors = errors.map(
+			(line) =>
+				JSON.parse(line) as { msg?: string; err?: { message?: string } },
+		);
+		const failure = parsedErrors.find(
+			(entry) => entry.msg === "[cron] cleanup failed:",
+		);
 		assert.ok(failure);
-		assert.equal((failure[1] as Error).message, "db down");
+		assert.equal(failure.err?.message, "db down");
 	} finally {
-		console.log = originalLog;
+		console.info = originalInfo;
 		console.error = originalError;
 	}
 });

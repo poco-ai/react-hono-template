@@ -1,4 +1,5 @@
 import { DEFAULT_OAUTH_CLIENT_SCOPES } from "@workspace/shared";
+import { logger } from "../../core/lib/logger";
 
 /**
  * Static configuration for the standalone OAuth 2.1 / OIDC identity provider.
@@ -56,8 +57,9 @@ export const resolveOauthProviderConfig = (
 	const enabled = isEnabled(env.OAUTH_PROVIDER_ENABLED);
 	const dcrEnabled = isEnabled(env.OAUTH_DCR_ENABLED);
 	if (enabled && dcrEnabled) {
-		console.warn(
-			"[oauth-provider] OAUTH_DCR_ENABLED=true enables unauthenticated dynamic client registration (local/dev only).",
+		logger.warn(
+			"OAUTH_DCR_ENABLED=true enables unauthenticated dynamic client registration (local/dev only).",
+			{ component: "oauth-provider" },
 		);
 	}
 	return {

@@ -64,7 +64,7 @@ export const ERROR_STATUS = {
 	AI_RATE_LIMITED: 429,
 	AI_CONVERSATION_NOT_FOUND: 404,
 	AI_MESSAGE_INVALID: 400,
-	AI_APPROVAL_NOT_FOUND: 400,
+	AI_APPROVAL_NOT_FOUND: 404,
 	AI_TOOL_FAILED: 500,
 	MCP_UNAUTHORIZED: 401,
 	MCP_FORBIDDEN_SCOPE: 403,
@@ -80,17 +80,16 @@ export const ApiErrorCode = Object.fromEntries(
 
 export class ApiError extends Error {
 	readonly status: number;
-	readonly code: ApiErrorCode | string;
+	readonly code: ApiErrorCode;
 
 	/**
 	 * The status defaults to the registry value for `code`; pass one only when
 	 * the same code intentionally needs a different status somewhere.
 	 */
-	constructor(code: ApiErrorCode | string, message: string, status?: number) {
+	constructor(code: ApiErrorCode, message: string, status?: number) {
 		super(message);
 		this.name = "ApiError";
 		this.code = code;
-		this.status =
-			status ?? (ERROR_STATUS as Record<string, number>)[code] ?? 500;
+		this.status = status ?? ERROR_STATUS[code];
 	}
 }

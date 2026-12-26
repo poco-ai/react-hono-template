@@ -1,3 +1,5 @@
+import { logger } from "./logger";
+
 /** Matches the Worker cron that runs every 15 minutes. */
 export const SCHEDULED_INTERVAL_MS = 15 * 60 * 1000;
 
@@ -17,7 +19,10 @@ export const startIntervalLoop = (
 		activeRun = Promise.resolve()
 			.then(run)
 			.catch((error) => {
-				console.error("[cron] scheduled pass failed:", error);
+				logger.error("scheduled pass failed", {
+					component: "cron",
+					err: error,
+				});
 			})
 			.finally(() => {
 				activeRun = undefined;

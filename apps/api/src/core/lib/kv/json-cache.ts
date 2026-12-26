@@ -1,13 +1,14 @@
+import { logger } from "../logger";
 import type { CacheGetOptions, CacheSetOptions, CacheStore } from "./types";
 
 const DEFAULT_CACHE_TTL_SECONDS = 60;
-const MIN_TTL_SECONDS = 30;
+export const MIN_CACHE_TTL_SECONDS = 30;
 
-/** One TTL policy for KV's edge cache and Redis `EX`. Values below 30s are raised. */
+/** One TTL policy for KV's edge cache, Redis `EX`, and in-memory cache. Values below 30s are raised. */
 export const clampCacheTtl = (
 	seconds: number | undefined,
 	fallback = DEFAULT_CACHE_TTL_SECONDS,
-) => Math.max(seconds ?? fallback, MIN_TTL_SECONDS);
+) => Math.max(seconds ?? fallback, MIN_CACHE_TTL_SECONDS);
 
 export type JsonCacheIo = {
 	label: string;
@@ -32,7 +33,7 @@ export const createJsonCache = (io: JsonCacheIo): CacheStore => ({
 			const raw = await io.read(key, clampCacheTtl(options?.cacheTtl));
 			return parseStored<T>(raw);
 		} catch (error) {
-			console.warn(`[${io.label}] get failed`, key, error);
+			logger.warn("cache get failed", { component: io.label, key, err: error });
 			return null;
 		}
 	},
@@ -40,6 +41,16 @@ export const createJsonCache = (io: JsonCacheIo): CacheStore => ({
 	set: async <T>(key: string, value: T, options?: CacheSetOptions) => {
 		try {
 			const ttl = options?.ttlSeconds;
+			if (ttl !== undefined) {
+				if (!Number.isFinite(ttl)) {
+					logger.warn("invalid ttlSeconds", { component: io.label, key });
+					return false;
+				}
+				if (ttl <= 0) {
+					await io.remove(key);
+					return true;
+				}
+			}
 			await io.write(
 				key,
 				JSON.stringify(value),
@@ -47,7 +58,7 @@ export const createJsonCache = (io: JsonCacheIo): CacheStore => ({
 			);
 			return true;
 		} catch (error) {
-			console.warn(`[${io.label}] set failed`, key, error);
+			logger.warn("cache set failed", { component: io.label, key, err: error });
 			return false;
 		}
 	},
@@ -57,7 +68,11 @@ export const createJsonCache = (io: JsonCacheIo): CacheStore => ({
 			await io.remove(key);
 			return true;
 		} catch (error) {
-			console.warn(`[${io.label}] delete failed`, key, error);
+			logger.warn("cache delete failed", {
+				component: io.label,
+				key,
+				err: error,
+			});
 			return false;
 		}
 	},

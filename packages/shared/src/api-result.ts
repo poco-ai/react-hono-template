@@ -8,6 +8,7 @@ export interface ApiErr {
 	error: {
 		code: string;
 		message: string;
+		requestId?: string;
 	};
 }
 

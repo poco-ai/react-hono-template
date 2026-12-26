@@ -1,6 +1,7 @@
 import type { NotificationType } from "@workspace/shared";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Database } from "../../../db/types";
+import { logger } from "../logger";
 
 /**
  * Ports: notification fan-out shapes consumed by issue/comment/recurrence
@@ -98,6 +99,10 @@ export const bestEffortNotification = async (
 	try {
 		await run();
 	} catch (error) {
-		console.error(`[notifications] ${label} failed`, error);
+		logger.error("notification fan-out failed", {
+			component: "notifications",
+			label,
+			err: error,
+		});
 	}
 };

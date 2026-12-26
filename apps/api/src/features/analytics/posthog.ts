@@ -1,4 +1,5 @@
 import { PostHog } from "posthog-node";
+import { logger } from "../../core/lib/logger";
 import {
 	type AnalyticsCaptureInput,
 	type AnalyticsExceptionInput,
@@ -70,7 +71,11 @@ const enrichWithRequestMeta = (
 };
 
 const warnAnalyticsError = (action: string, error: unknown) => {
-	console.warn(`[analytics] ${action} failed:`, error);
+	logger.warn("analytics call failed", {
+		component: "analytics",
+		action,
+		err: error,
+	});
 };
 
 export type CreatePostHogAnalyticsOptions = {

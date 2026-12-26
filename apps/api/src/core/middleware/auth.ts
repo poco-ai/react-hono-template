@@ -19,7 +19,7 @@ export const requireAuth = (auth: Auth) =>
 			throw new ApiError(ApiErrorCode.UNAUTHORIZED, "Authentication required");
 		}
 		c.set("session", session);
-		patchRequestMeta({ userId: session.user.id });
+		patchRequestMeta({ userId: session.user.id, authMethod: "session" });
 		await next();
 	});
 

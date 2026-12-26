@@ -1,6 +1,7 @@
 import {
 	ApiError,
 	ApiErrorCode,
+	isPlanName,
 	PLANS,
 	type PlanLimits,
 	type PlanName,
@@ -25,9 +26,6 @@ const PLAN_KEY_PREFIX = "cache:v1:plan:";
 export type QuotaKind = PlanQuotaKind;
 
 const limitsFor = (plan: PlanName): PlanLimits => PLANS[plan];
-
-const isPlanName = (value: unknown): value is PlanName =>
-	value === "free" || value === "pro";
 
 export const planCacheKey = (orgId: string) =>
 	`${PLAN_KEY_PREFIX}${encodeURIComponent(orgId)}`;
@@ -104,7 +102,8 @@ export const createPlanService = (
 		l1TtlMs: PLAN_CACHE_TTL_MS,
 		ttlSeconds: PLAN_KV_TTL_SECONDS,
 		cacheTtlSeconds: PLAN_KV_CACHE_TTL_SECONDS,
-		parse: (stored) => (isPlanName(stored) ? stored : null),
+		parse: (stored) =>
+			typeof stored === "string" && isPlanName(stored) ? stored : null,
 		load: async (key) => {
 			const plan = await source.load(orgIdFromPlanKey(key));
 			return plan === "pro" ? "pro" : "free";

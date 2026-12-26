@@ -19,7 +19,9 @@ import {
 	QUOTA_MODES,
 } from "@workspace/shared";
 import { z } from "zod";
+import { logger } from "./logger";
 import type { PlanSource } from "./ports/plan";
+import { validateStrictHttpUrl } from "./url";
 
 const planNameSchema = z.enum(
 	Object.keys(PLANS) as [keyof typeof PLANS, ...(keyof typeof PLANS)[]],
@@ -108,45 +110,11 @@ export const DEFAULT_LOCAL_BILLING_CONFIG: ResolvedBillingModeConfig = {
 	remote: null,
 };
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
-
-const validateRemoteBillingUrl = (raw: string): string => {
-	const trimmed = raw.trim();
-	if (!trimmed) {
-		throw new Error(
+const validateRemoteBillingUrl = (raw: string): string =>
+	validateStrictHttpUrl(raw, "BILLING_REMOTE_URL", {
+		emptyMessage:
 			"BILLING_REMOTE_URL must not be empty when BILLING_MODE=remote.",
-		);
-	}
-	if (trimmed.includes("*")) {
-		throw new Error("BILLING_REMOTE_URL must not contain wildcard characters.");
-	}
-	let url: URL;
-	try {
-		url = new URL(trimmed);
-	} catch {
-		throw new Error("BILLING_REMOTE_URL must be a valid URL.");
-	}
-	const isHttps = url.protocol === "https:";
-	const isLoopbackHttp =
-		url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname);
-	if (!isHttps && !isLoopbackHttp) {
-		throw new Error(
-			"BILLING_REMOTE_URL must use https:// (or http:// only for loopback hosts).",
-		);
-	}
-	if (url.username || url.password) {
-		throw new Error(
-			"BILLING_REMOTE_URL must not include embedded credentials.",
-		);
-	}
-	if (url.search) {
-		throw new Error("BILLING_REMOTE_URL must not include query parameters.");
-	}
-	if (url.hash) {
-		throw new Error("BILLING_REMOTE_URL must not include a URL fragment.");
-	}
-	return url.toString().replace(/\/+$/, "");
-};
+	});
 
 const parseTimeoutMs = (raw: string | undefined): number => {
 	const trimmed = raw?.trim();
@@ -259,6 +227,26 @@ const unavailableError = () =>
 		"Remote billing service unavailable.",
 	);
 
+const parseRemotePayload = <T>(
+	schema: z.ZodType<T>,
+	data: unknown,
+	path: string,
+	errorMessage?: string,
+): T => {
+	const parsed = schema.safeParse(data);
+	if (!parsed.success) {
+		logger.warn("remote billing returned invalid payload", {
+			component: "remote-billing",
+			path,
+			issueCount: parsed.error.issues.length,
+		});
+		throw errorMessage
+			? new ApiError(ApiErrorCode.SERVICE_UNAVAILABLE, errorMessage)
+			: unavailableError();
+	}
+	return parsed.data;
+};
+
 export const withStorageUsageOverride = (
 	overview: InternalQuotaOverviewDto,
 	storageBytes?: number,
@@ -299,14 +287,27 @@ export const createRemoteBillingClient = (config: RemoteBillingConfig) => {
 				body: body !== undefined ? JSON.stringify(body) : undefined,
 				signal: AbortSignal.timeout(config.timeoutMs),
 			});
-		} catch {
+		} catch (err) {
+			logger.warn("remote billing request failed", {
+				component: "remote-billing",
+				method,
+				path,
+				err,
+			});
 			throw unavailableError();
 		}
 
 		let payload: unknown;
 		try {
 			payload = await response.json();
-		} catch {
+		} catch (err) {
+			logger.warn("remote billing response was not valid json", {
+				component: "remote-billing",
+				method,
+				path,
+				status: response.status,
+				err,
+			});
 			throw unavailableError();
 		}
 
@@ -322,6 +323,12 @@ export const createRemoteBillingClient = (config: RemoteBillingConfig) => {
 			(payload as { ok: unknown }).ok !== true ||
 			!("data" in payload)
 		) {
+			logger.warn("remote billing returned unexpected response", {
+				component: "remote-billing",
+				method,
+				path,
+				status: response.status,
+			});
 			throw unavailableError();
 		}
 		return (payload as { data: T }).data;
@@ -338,14 +345,12 @@ export const createRemoteBillingClient = (config: RemoteBillingConfig) => {
 			"GET",
 			`/orgs/${encodeURIComponent(normalizedOrgId)}/entitlements`,
 		);
-		const parsed = internalEntitlementsSchema.safeParse(data);
-		if (!parsed.success) {
-			throw new ApiError(
-				ApiErrorCode.SERVICE_UNAVAILABLE,
-				"Remote billing service returned invalid entitlements.",
-			);
-		}
-		return parsed.data as InternalEntitlementsDto;
+		return parseRemotePayload(
+			internalEntitlementsSchema,
+			data,
+			"/orgs/:orgId/entitlements",
+			"Remote billing service returned invalid entitlements.",
+		) as InternalEntitlementsDto;
 	};
 
 	const planSource: PlanSource = {
@@ -371,11 +376,11 @@ export const createRemoteBillingClient = (config: RemoteBillingConfig) => {
 				...input,
 				quantity: nonNegativeInt(input.quantity),
 			});
-			const parsed = internalQuotaAuthorizeResultSchema.safeParse(data);
-			if (!parsed.success) {
-				throw unavailableError();
-			}
-			return parsed.data;
+			return parseRemotePayload(
+				internalQuotaAuthorizeResultSchema,
+				data,
+				"/quota/authorize",
+			);
 		},
 
 		authorizeStorage: async (
@@ -386,11 +391,11 @@ export const createRemoteBillingClient = (config: RemoteBillingConfig) => {
 				currentBytes: nonNegativeInt(input.currentBytes),
 				incomingBytes: nonNegativeInt(input.incomingBytes),
 			});
-			const parsed = internalQuotaAuthorizeStorageResultSchema.safeParse(data);
-			if (!parsed.success) {
-				throw unavailableError();
-			}
-			return parsed.data as InternalQuotaAuthorizeStorageResultDto;
+			return parseRemotePayload(
+				internalQuotaAuthorizeStorageResultSchema,
+				data,
+				"/quota/authorize-storage",
+			) as InternalQuotaAuthorizeStorageResultDto;
 		},
 
 		settle: async (
@@ -410,22 +415,22 @@ export const createRemoteBillingClient = (config: RemoteBillingConfig) => {
 						}
 					: {}),
 			});
-			const parsed = internalQuotaSettleResultSchema.safeParse(data);
-			if (!parsed.success) {
-				throw unavailableError();
-			}
-			return parsed.data;
+			return parseRemotePayload(
+				internalQuotaSettleResultSchema,
+				data,
+				"/quota/settle",
+			);
 		},
 
 		release: async (
 			input: InternalQuotaReleaseInput,
 		): Promise<InternalQuotaReleaseResultDto> => {
 			const data = await request<unknown>("POST", "/quota/release", input);
-			const parsed = internalQuotaReleaseResultSchema.safeParse(data);
-			if (!parsed.success) {
-				throw unavailableError();
-			}
-			return parsed.data;
+			return parseRemotePayload(
+				internalQuotaReleaseResultSchema,
+				data,
+				"/quota/release",
+			);
 		},
 
 		reconcileGauge: async (
@@ -436,11 +441,11 @@ export const createRemoteBillingClient = (config: RemoteBillingConfig) => {
 				previousBytes: nonNegativeInt(input.previousBytes),
 				nextBytes: nonNegativeInt(input.nextBytes),
 			});
-			const parsed = internalQuotaReconcileGaugeResultSchema.safeParse(data);
-			if (!parsed.success) {
-				throw unavailableError();
-			}
-			return parsed.data;
+			return parseRemotePayload(
+				internalQuotaReconcileGaugeResultSchema,
+				data,
+				"/quota/reconcile-gauge",
+			);
 		},
 	};
 };

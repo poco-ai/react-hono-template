@@ -11,6 +11,7 @@ import {
 } from "../../../core/dao/activity.dao";
 import type { MemberDao } from "../../../core/dao/member.dao";
 import type { BackgroundFn } from "../../../core/lib/background";
+import { logger } from "../../../core/lib/logger";
 import {
 	bestEffortNotification,
 	type RecurrenceNotifications,
@@ -437,17 +438,19 @@ export const createRecurrenceService = ({
 							background,
 						);
 					} catch (err) {
-						console.error(
-							`[recurrence] webhook dispatch failed for ${recurrence.id}:`,
+						logger.error("recurrence webhook dispatch failed", {
+							component: "recurrence",
+							recurrenceId: recurrence.id,
 							err,
-						);
+						});
 					}
 				} catch (err) {
 					result.failed++;
-					console.error(
-						`[recurrence] failed to process ${recurrence.id}:`,
+					logger.error("recurrence processing failed", {
+						component: "recurrence",
+						recurrenceId: recurrence.id,
 						err,
-					);
+					});
 				}
 			}
 			return result;

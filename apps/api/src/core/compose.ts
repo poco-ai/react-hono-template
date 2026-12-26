@@ -68,7 +68,7 @@ export type StripeWebhookHandler = (c: Context) => Response | Promise<Response>;
 export type ScheduledJob = {
 	name: string;
 	run: (now: Date, background?: BackgroundFn) => Promise<void>;
-	/** Historical `console.error` prefix emitted when `run` rejects. */
+	/** Log prefix emitted when `run` rejects. */
 	failureMessage: string;
 };
 
@@ -291,7 +291,7 @@ type OauthProviderConfigOf<Modules extends readonly FeatureModule[]> =
 
 type V1AppOf<Modules extends readonly FeatureModule[]> =
 	ExtrasOf<Modules> extends {
-		publicApi: { createApp: (deps: never) => infer R };
+		publicApi: { createApp: (deps: never, analytics?: never) => infer R };
 	}
 		? R
 		: null;
@@ -543,7 +543,9 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 		| { config?: unknown }
 		| undefined;
 	const publicApiExtras = extras.publicApi as
-		| { createApp?: (deps: never) => unknown }
+		| {
+				createApp?: (deps: never, analytics?: AnalyticsPort) => unknown;
+		  }
 		| undefined;
 
 	const dependencies = {
@@ -555,7 +557,11 @@ export const composeModules = <const Modules extends readonly FeatureModule[]>(
 	const endpoints = {
 		mcpConfig: mcpExtras?.config ?? { enabled: false },
 		oauthProviderConfig: oauthProviderExtras?.config ?? { enabled: false },
-		v1App: publicApiExtras?.createApp?.(dependencies as never) ?? null,
+		v1App:
+			publicApiExtras?.createApp?.(
+				dependencies as never,
+				analyticsHolder.analytics,
+			) ?? null,
 		mcpEndpoint: mcpExtras?.createEndpoint
 			? (auth: Auth) => mcpExtras.createEndpoint?.(dependencies as never, auth)
 			: null,

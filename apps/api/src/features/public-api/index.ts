@@ -2,6 +2,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { ApiErrorCode } from "@workspace/shared";
 import { backgroundFromContext } from "../../core/lib/background";
 import { createErrorHandler } from "../../core/lib/on-error";
+import type { AnalyticsPort } from "../../core/lib/ports/analytics";
 import { fail, ok } from "../../core/lib/response";
 import { formatZodError } from "../../core/lib/validation";
 import type { Dependencies } from "../../dependencies";
@@ -30,7 +31,10 @@ type V1Env = {
 	Variables: ApiKeyEnv["Variables"];
 };
 
-export const createV1App = (dependencies: Dependencies) => {
+export const createV1App = (
+	dependencies: Dependencies,
+	analytics?: AnalyticsPort,
+) => {
 	const { apiKeyDao, memberDao } = dependencies.daos;
 	const { planService, projectService, issueService, labelService } =
 		dependencies.services;
@@ -174,7 +178,7 @@ export const createV1App = (dependencies: Dependencies) => {
 		return c.body(documentJson, 200, { "Content-Type": "application/json" });
 	});
 
-	app.onError(createErrorHandler("v1"));
+	app.onError(createErrorHandler("v1", analytics));
 
 	return app;
 };

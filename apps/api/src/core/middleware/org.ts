@@ -36,7 +36,7 @@ export const requireOrgMember = (
 		}
 		if (membership.frozen) {
 			const method = c.req.method.toUpperCase();
-			const suffix = c.req.path.slice(`/api/orgs/${orgId}`.length);
+			const suffix = c.req.path.replace(/^\/api\/orgs\/[^/]+/, "");
 			const exempt = freezeWriteExempt.some(
 				(prefix) => suffix === prefix || suffix.startsWith(`${prefix}/`),
 			);

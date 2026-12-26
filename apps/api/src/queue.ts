@@ -1,4 +1,5 @@
 import type { QueueConsumer } from "./core/compose";
+import { logger } from "./core/lib/logger";
 import type { WebhookDeliveryQueueTarget } from "./core/lib/ports/webhooks";
 
 export type WebhookQueueMessage = {
@@ -29,7 +30,12 @@ export const handleWebhookQueue = async (
 				message.ack();
 			}
 		} catch (err) {
-			console.error("[webhook] queue delivery failed:", err);
+			logger.error("webhook queue delivery failed", {
+				component: "webhook",
+				deliveryId: message.body.deliveryId,
+				attempts: message.attempts,
+				err,
+			});
 			message.retry();
 		}
 	}

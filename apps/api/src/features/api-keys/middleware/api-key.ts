@@ -12,6 +12,7 @@ import { backgroundFromContext } from "../../../core/lib/background";
 import { sha256Hex } from "../../../core/lib/crypto";
 import type { PlanNameSource } from "../../../core/lib/ports/plan";
 import type { PlanRateLimiters } from "../../../core/lib/rate-limit";
+import { patchRequestMeta } from "../../../core/lib/request-context";
 import { fail } from "../../../core/lib/response";
 import type { ApiKeyDao } from "../dao/api-key.dao";
 
@@ -74,6 +75,11 @@ export const requireApiKey = (apiKeyDao: ApiKeyDao) =>
 			keyId: apiKey.id,
 			keyHash,
 			scopes: normalizeApiKeyScopes(apiKey.scopes),
+		});
+		patchRequestMeta({
+			orgId: apiKey.orgId,
+			authMethod: "api_key",
+			apiKeyId: apiKey.id,
 		});
 		const lastUsedMs = apiKey.lastUsedAt
 			? new Date(apiKey.lastUsedAt).getTime()

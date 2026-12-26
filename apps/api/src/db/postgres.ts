@@ -15,6 +15,9 @@ export const openPostgresDatabase = (databaseUrl: string) => {
 	}) as unknown as Database;
 	return {
 		db,
+		ping: async () => {
+			await client`SELECT 1`;
+		},
 		close: () => client.end({ timeout: 5 }),
 	};
 };

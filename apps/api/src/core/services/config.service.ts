@@ -9,6 +9,7 @@ import {
 } from "@workspace/shared";
 import { createResourceCache } from "../lib/kv/resource-cache";
 import type { CacheStore } from "../lib/kv/types";
+import { logger } from "../lib/logger";
 
 export const CONFIG_KEY = "config:global";
 const L1_TTL_MS = 60_000;
@@ -25,10 +26,10 @@ const parseStoredConfig = (stored: unknown): RuntimeConfig | null => {
 	}
 	const parsed = runtimeConfigSchema.safeParse(stored);
 	if (!parsed.success) {
-		console.warn(
-			"[config] Invalid config payload, using defaults",
-			parsed.error.message,
-		);
+		logger.warn("invalid config payload, using defaults", {
+			component: "config",
+			err: parsed.error,
+		});
 		return structuredClone(DEFAULT_RUNTIME_CONFIG);
 	}
 	return parsed.data;

@@ -57,4 +57,6 @@ export type AppPlatform = {
 	trustProxyHeaders?: boolean;
 	posthogSendPii?: boolean;
 	resolveWebhookHost?: (hostname: string) => Promise<string[]>;
+	/** Optional lightweight dependency probe invoked by `GET /readyz`. */
+	readinessCheck?: () => Promise<Record<string, boolean>>;
 };

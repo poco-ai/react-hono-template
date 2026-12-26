@@ -1,4 +1,5 @@
 import type { FeatureModule, ScheduledJob } from "../../core/compose";
+import { logger } from "../../core/lib/logger";
 import type { WebhooksFeaturePort } from "../../core/lib/ports/feature-services";
 import type { IssuesContribution } from "../issues/module";
 import type { LabelsContribution } from "../labels/module";
@@ -23,8 +24,9 @@ export const createRecurrenceScheduledJob = (
 	name: "recurrences",
 	run: async (now, background) => {
 		const counts = await recurrences.processDue(now, background);
-		console.log(
-			`[cron] recurrences created=${counts.created} skipped=${counts.skipped} failed=${counts.failed}`,
+		logger.info(
+			`recurrences created=${counts.created} skipped=${counts.skipped} failed=${counts.failed}`,
+			{ component: "cron", job: "recurrences", counts },
 		);
 	},
 	failureMessage: "[cron] recurrence processing failed:",

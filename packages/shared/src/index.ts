@@ -1,6 +1,7 @@
 export * from "./api-error";
 export * from "./api-key-scopes";
 export * from "./api-result";
+export * from "./audit";
 export * from "./constants";
 export * from "./csv";
 export * from "./notifications";

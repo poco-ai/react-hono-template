@@ -1,5 +1,6 @@
 import type { ScheduledJob } from "./core/compose";
 import type { BackgroundFn } from "./core/lib/background";
+import { logger } from "./core/lib/logger";
 
 export const handleScheduled = async (
 	jobs: readonly ScheduledJob[],
@@ -13,7 +14,11 @@ export const handleScheduled = async (
 		try {
 			await job.run(now, background);
 		} catch (err) {
-			console.error(job.failureMessage, err);
+			logger.error(job.failureMessage, {
+				component: "cron",
+				job: job.name,
+				err,
+			});
 		}
 	}
 };

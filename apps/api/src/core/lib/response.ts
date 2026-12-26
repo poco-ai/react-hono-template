@@ -1,6 +1,7 @@
 import type { ApiErr, ApiOk } from "@workspace/shared";
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { currentRequestMeta } from "./request-context";
 
 export const ok = <T, S extends ContentfulStatusCode = 200>(
 	c: Context,
@@ -13,4 +14,13 @@ export const fail = (
 	code: string,
 	message: string,
 	status: ContentfulStatusCode,
-) => c.json<ApiErr>({ ok: false, error: { code, message } }, status);
+) => {
+	const requestId = currentRequestMeta()?.requestId;
+	return c.json<ApiErr>(
+		{
+			ok: false,
+			error: requestId ? { code, message, requestId } : { code, message },
+		},
+		status,
+	);
+};

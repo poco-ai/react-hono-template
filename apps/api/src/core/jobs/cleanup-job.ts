@@ -1,10 +1,11 @@
 import type { ScheduledJob } from "../compose";
+import { logger } from "../lib/logger";
 import type { CleanupService } from "../services/cleanup.service";
 
 /**
  * Core cleanup cron: expired invitations plus every handler the features
- * contributed. The log line keeps the historical key layout so existing
- * alerting rules survive the composition refactor.
+ * contributed. Formats counts dynamically so trimmed presets never emit
+ * `undefined` keys.
  */
 export const createCleanupScheduledJob = (
 	cleanup: Pick<CleanupService, "cleanup">,
@@ -12,9 +13,14 @@ export const createCleanupScheduledJob = (
 	name: "cleanup",
 	run: async () => {
 		const counts = await cleanup.cleanup();
-		console.log(
-			`[cron] cleanup expiredInvitations=${counts.expiredInvitations} failedDeliveries=${counts.failedDeliveries} deletedConversations=${counts.deletedConversations} deletedNotifications=${counts.deletedNotifications} expiredPendingUploads=${counts.expiredPendingUploads} supersededMedia=${counts.supersededMedia}`,
-		);
+		const summary = Object.entries(counts)
+			.map(([key, value]) => `${key}=${value}`)
+			.join(" ");
+		logger.info(summary ? `cleanup ${summary}` : "cleanup complete", {
+			component: "cron",
+			job: "cleanup",
+			counts,
+		});
 	},
 	failureMessage: "[cron] cleanup failed:",
 });

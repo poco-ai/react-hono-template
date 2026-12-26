@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import type { Auth } from "../../core/lib/auth";
 import { backgroundFromContext } from "../../core/lib/background";
 import { sha256Hex } from "../../core/lib/crypto";
+import { patchRequestMeta } from "../../core/lib/request-context";
 import { fail, ok } from "../../core/lib/response";
 import type { SessionEnv } from "../../core/middleware/auth";
 import type { OrgEnv } from "../../core/middleware/org";
@@ -65,6 +66,12 @@ export const createMcpEndpoint = ({
 		if ("response" in resolved) return resolved.response;
 
 		const principal = resolved.principal;
+		patchRequestMeta({
+			orgId: principal.orgId ?? null,
+			userId: principal.userId ?? null,
+			authMethod: principal.method,
+			apiKeyId: principal.keyId ?? null,
+		});
 		// API keys are pinned to one org and inherit that org's tier.
 		// OAuth callers select orgs per call, so rate limiting uses the free
 		// tier rather than borrowing Pro limits across unrelated orgs.

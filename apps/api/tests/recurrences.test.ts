@@ -429,14 +429,26 @@ test("notification and webhook failures do not fail or block the tick", async ()
 		console.error = originalError;
 	}
 	assert.equal(dispatches, 2);
+	const parsedErrors = errors.map(
+		(args) =>
+			JSON.parse(String(args[0])) as {
+				component?: string;
+				label?: string;
+				msg?: string;
+			},
+	);
 	assert.ok(
-		errors.some((args) =>
-			String(args[0]).includes("[notifications] recurrence.created failed"),
+		parsedErrors.some(
+			(entry) =>
+				entry.component === "notifications" &&
+				entry.label === "recurrence.created",
 		),
 	);
 	assert.ok(
-		errors.some((args) =>
-			String(args[0]).includes("[recurrence] webhook dispatch failed"),
+		parsedErrors.some(
+			(entry) =>
+				entry.component === "recurrence" &&
+				entry.msg === "recurrence webhook dispatch failed",
 		),
 	);
 	const created = sqlite
@@ -777,7 +789,13 @@ test("a failing recurrence does not abort the remaining due rows", async () => {
 	} finally {
 		console.error = originalError;
 	}
-	assert.ok(errors.some((args) => String(args[0]).includes("[recurrence]")));
+	assert.ok(
+		errors.some(
+			(args) =>
+				(JSON.parse(String(args[0])) as { component?: string }).component ===
+				"recurrence",
+		),
+	);
 	const titles = (
 		sqlite.query("SELECT title FROM issues").all() as { title: string }[]
 	)
@@ -831,7 +849,13 @@ test("a failed issue creation rolls the claim back so the next tick retries", as
 	} finally {
 		console.error = originalError;
 	}
-	assert.ok(errors.some((args) => String(args[0]).includes("[recurrence]")));
+	assert.ok(
+		errors.some(
+			(args) =>
+				(JSON.parse(String(args[0])) as { component?: string }).component ===
+				"recurrence",
+		),
+	);
 	const created = sqlite
 		.query("SELECT count(*) AS value FROM issues WHERE title = 'Retry me'")
 		.get() as { value: number };

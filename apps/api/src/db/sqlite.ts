@@ -88,6 +88,9 @@ export const openSqliteDatabase = (
 			client,
 			sqlite,
 			filename,
+			ping: async () => {
+				sqlite.query("SELECT 1").get();
+			},
 			close: async () => {
 				sqlite.close();
 			},

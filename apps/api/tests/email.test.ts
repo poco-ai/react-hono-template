@@ -58,8 +58,12 @@ test("sendOtpEmail posts the code to Resend", async () => {
 
 test("sendOtpEmail logs to the console only with the insecure local flag", async () => {
 	const logged: string[] = [];
-	const original = console.log;
-	console.log = (...args: unknown[]) => {
+	const originalInfo = console.info;
+	const originalWarn = console.warn;
+	console.info = (...args: unknown[]) => {
+		logged.push(args.join(" "));
+	};
+	console.warn = (...args: unknown[]) => {
 		logged.push(args.join(" "));
 	};
 	try {
@@ -68,7 +72,8 @@ test("sendOtpEmail logs to the console only with the insecure local flag", async
 			{ allowInsecureLogging: true } satisfies EmailDeliveryConfig,
 		);
 	} finally {
-		console.log = original;
+		console.info = originalInfo;
+		console.warn = originalWarn;
 	}
 
 	assert.ok(logged.some((line) => line.includes("111111")));

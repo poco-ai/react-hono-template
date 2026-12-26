@@ -16,48 +16,17 @@ import {
 import type { AppPlatform } from "./types";
 
 /**
- * Env fields both the Worker bindings and the Bun process already share.
- * Runtime-specific pieces (database, cache, queue, rate limiters) stay in
- * the adapters. Feature slices read the same object through their
- * `FeatureModule.platform` contribution.
+ * Core env fields shared across Worker bindings and the Bun process, composed
+ * with feature env ports so field definitions live in one place.
  */
 export type SharedEnv = {
-	STRIPE_SECRET_KEY?: string;
-	STRIPE_PRICE_ID?: string;
-	STRIPE_WEBHOOK_SECRET?: string;
 	BILLING_MOCK_MODE?: string;
-	AI_ENABLED?: string;
-	AI_PROVIDER?: string;
-	AI_BASE_URL?: string;
-	AI_API_KEY?: string;
-	AI_MODEL?: string;
-	AI_MODEL_ALLOWLIST?: string;
-	AI_MAX_STEPS?: string;
-	AI_MAX_OUTPUT_TOKENS?: string;
-	APP_WEB_URL?: string;
 	PUBLIC_API_URL?: string;
-	BETTER_AUTH_URL?: string;
 	TRUSTED_ORIGINS?: string;
 	GITHUB_CLIENT_ID?: string;
 	GITHUB_CLIENT_SECRET?: string;
 	GOOGLE_CLIENT_ID?: string;
 	GOOGLE_CLIENT_SECRET?: string;
-	MCP_ENABLED?: string;
-	MCP_RESOURCE?: string;
-	MCP_LOGIN_PAGE?: string;
-	MCP_CONSENT_PAGE?: string;
-	MCP_DCR_ENABLED?: string;
-	OAUTH_PROVIDER_ENABLED?: string;
-	OAUTH_LOGIN_PAGE?: string;
-	OAUTH_CONSENT_PAGE?: string;
-	OAUTH_DCR_ENABLED?: string;
-	OAUTH_SCOPES?: string;
-	POSTHOG_ENABLED?: string;
-	POSTHOG_API_KEY?: string;
-	POSTHOG_HOST?: string;
-	POSTHOG_PERSONAL_API_KEY?: string;
-	POSTHOG_API_SAMPLE_RATE?: string;
-	POSTHOG_SLOW_REQUEST_MS?: string;
 	RESEND_API_KEY?: string;
 	EMAIL_FROM?: string;
 	TURNSTILE_SITE_KEY?: string;
@@ -209,19 +178,31 @@ export const featurePlatform = (
 	env: SharedEnv,
 	modules: readonly PlatformContributor[],
 ): Required<FeaturePlatformPieces> => {
-	const pieces: FeaturePlatformPieces = {};
+	const pieces: Record<string, unknown> = {};
+	const owners = new Map<string, string>();
 	for (const module of modules) {
-		Object.assign(pieces, module.platform?.(env) ?? {});
+		const contributed = module.platform?.(env) ?? {};
+		for (const [key, value] of Object.entries(contributed)) {
+			if (value === undefined) continue;
+			if (Object.hasOwn(pieces, key)) {
+				throw new Error(
+					`[platform] "${key}" contributed by both ${owners.get(key)} and ${module.id}`,
+				);
+			}
+			pieces[key] = value;
+			owners.set(key, module.id);
+		}
 	}
+	const typed = pieces as FeaturePlatformPieces;
 	return {
-		aiRateLimiters: pieces.aiRateLimiters ?? {},
+		aiRateLimiters: typed.aiRateLimiters ?? {},
 		storage:
-			pieces.storage !== undefined ? pieces.storage : s3ClientFromConfig(env),
-		webhookQueue: pieces.webhookQueue ?? null,
-		stripeSetup: pieces.stripeSetup ?? { status: "disabled", context: null },
-		aiConfig: pieces.aiConfig ?? {},
-		mcpEnv: pieces.mcpEnv ?? {},
-		oauthProviderEnv: pieces.oauthProviderEnv ?? {},
-		analyticsConfig: pieces.analyticsConfig ?? {},
+			typed.storage !== undefined ? typed.storage : s3ClientFromConfig(env),
+		webhookQueue: typed.webhookQueue ?? null,
+		stripeSetup: typed.stripeSetup ?? { status: "disabled", context: null },
+		aiConfig: typed.aiConfig ?? {},
+		mcpEnv: typed.mcpEnv ?? {},
+		oauthProviderEnv: typed.oauthProviderEnv ?? {},
+		analyticsConfig: typed.analyticsConfig ?? {},
 	};
 };

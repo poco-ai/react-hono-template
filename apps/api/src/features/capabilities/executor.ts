@@ -5,6 +5,7 @@ import {
 	scopeSatisfies,
 } from "@workspace/shared";
 import type { MemberDao } from "../../core/dao/member.dao";
+import { logger } from "../../core/lib/logger";
 import { roleSatisfies } from "./access";
 import type {
 	CapabilityContext,
@@ -179,7 +180,11 @@ export const createCapabilityExecutor = ({
 			if (err instanceof ApiError) {
 				throw err;
 			}
-			console.error(`[capabilities] ${name} failed:`, err);
+			logger.error("capability execution failed", {
+				component: "capabilities",
+				capability: name,
+				err,
+			});
 			throw new ApiError(
 				ApiErrorCode.AI_TOOL_FAILED,
 				`Capability "${name}" failed.`,
@@ -189,10 +194,11 @@ export const createCapabilityExecutor = ({
 		if (capability.output) {
 			const parsedOutput = capability.output.safeParse(result.data);
 			if (!parsedOutput.success) {
-				console.error(
-					`[capabilities] ${name} returned an invalid payload:`,
-					parsedOutput.error.message,
-				);
+				logger.error("capability returned invalid payload", {
+					component: "capabilities",
+					capability: name,
+					err: parsedOutput.error,
+				});
 				throw new ApiError(
 					ApiErrorCode.AI_TOOL_FAILED,
 					`Capability "${name}" returned an invalid payload.`,

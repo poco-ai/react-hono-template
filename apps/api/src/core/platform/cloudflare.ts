@@ -28,6 +28,14 @@ export const platformFromBindings = (
 			free: env.RATE_LIMITER_FREE,
 			pro: env.RATE_LIMITER_PRO,
 		},
+		readinessCheck: async () => {
+			try {
+				await env.DB.prepare("SELECT 1").first();
+				return { db: true };
+			} catch {
+				return { db: false };
+			}
+		},
 		authSecret: env.BETTER_AUTH_SECRET,
 		...featurePlatform(platformEnv, modules),
 		...sharedPlatformConfig(platformEnv),

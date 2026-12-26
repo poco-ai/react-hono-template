@@ -11,17 +11,17 @@ import {
 	internalQuotaReconcileGaugeSchema,
 	internalQuotaReleaseSchema,
 	internalQuotaSettleSchema,
+	PLANS,
 } from "@workspace/shared";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { timingSafeEqualString } from "../../../core/lib/crypto";
 import { createErrorHandler } from "../../../core/lib/on-error";
 import { adminOrgParams } from "../../../core/lib/params";
-import type {
-	PlanLimitsSource,
-	PlanNameSource,
-} from "../../../core/lib/ports/plan";
+import type { AnalyticsPort } from "../../../core/lib/ports/analytics";
+import type { PlanNameSource } from "../../../core/lib/ports/plan";
 import type { StorageUsage } from "../../../core/lib/ports/storage-usage";
+import { patchRequestMeta } from "../../../core/lib/request-context";
 import { fail, ok } from "../../../core/lib/response";
 import { validate } from "../../../core/lib/validation";
 import type { QuotaService } from "../services/quota.service";
@@ -42,9 +42,10 @@ export const createInternalBillingRoutes = ({
 	plans,
 	quota,
 	storageUsage,
+	analytics,
 }: {
 	internalServiceToken: string | null;
-	plans: PlanNameSource & PlanLimitsSource;
+	plans: PlanNameSource;
 	quota: Pick<
 		QuotaService,
 		| "overview"
@@ -55,9 +56,10 @@ export const createInternalBillingRoutes = ({
 		| "reconcileGauge"
 	>;
 	storageUsage?: Pick<StorageUsage, "getOrgUsage">;
+	analytics?: AnalyticsPort;
 }) => {
 	const app = new Hono();
-	app.onError(createErrorHandler("api"));
+	app.onError(createErrorHandler("internal-billing", analytics));
 	app.notFound((c) => fail(c, ApiErrorCode.NOT_FOUND, "Not found", 404));
 
 	app.use("*", async (c, next) => {
@@ -89,16 +91,16 @@ export const createInternalBillingRoutes = ({
 		validate(adminOrgParams, "param"),
 		async (c) => {
 			const { orgId } = c.req.valid("param");
-			const [plan, limits, storage] = await Promise.all([
+			patchRequestMeta({ orgId });
+			const [plan, storage] = await Promise.all([
 				plans.getPlanForOrg(orgId),
-				plans.getLimitsForOrg(orgId),
 				storageUsage ? storageUsage.getOrgUsage(orgId) : Promise.resolve(null),
 			]);
 			const overview = await quota.overview(orgId, storage?.total ?? 0);
 			return ok<InternalEntitlementsDto>(c, {
 				orgId,
 				plan,
-				limits,
+				limits: PLANS[plan],
 				quota: overview,
 			});
 		},
@@ -109,6 +111,7 @@ export const createInternalBillingRoutes = ({
 		validate(internalQuotaAuthorizeSchema, "json"),
 		async (c) => {
 			const body = c.req.valid("json");
+			patchRequestMeta({ orgId: body.orgId });
 			const row = await quota.authorize(body);
 			return ok<InternalQuotaAuthorizeResultDto>(c, {
 				reserved: true,
@@ -123,6 +126,7 @@ export const createInternalBillingRoutes = ({
 		validate(internalQuotaAuthorizeStorageSchema, "json"),
 		async (c) => {
 			const body = c.req.valid("json");
+			patchRequestMeta({ orgId: body.orgId });
 			const row = await quota.authorizeStorage(body);
 			return ok<InternalQuotaAuthorizeStorageResultDto>(c, {
 				reserved: Boolean(row),
@@ -138,6 +142,7 @@ export const createInternalBillingRoutes = ({
 			// meter/credit accounting without touching its own `ai_usage_daily`
 			// table (child apps run their local usage sink when `won === true`).
 			const { aiUsage: _clientAiUsage, ...settleInput } = c.req.valid("json");
+			patchRequestMeta({ orgId: settleInput.orgId });
 			const won = await quota.settleWithOutcome(settleInput);
 			return ok<InternalQuotaSettleResultDto>(c, {
 				settled: true,
@@ -151,6 +156,7 @@ export const createInternalBillingRoutes = ({
 		validate(internalQuotaReleaseSchema, "json"),
 		async (c) => {
 			const body = c.req.valid("json");
+			patchRequestMeta({ orgId: body.orgId });
 			await quota.release(body);
 			return ok<InternalQuotaReleaseResultDto>(c, {
 				released: true,
@@ -163,6 +169,7 @@ export const createInternalBillingRoutes = ({
 		validate(internalQuotaReconcileGaugeSchema, "json"),
 		async (c) => {
 			const body = c.req.valid("json");
+			patchRequestMeta({ orgId: body.orgId });
 			await quota.reconcileGauge(body);
 			return ok<InternalQuotaReconcileGaugeResultDto>(c, {
 				reconciled: true,

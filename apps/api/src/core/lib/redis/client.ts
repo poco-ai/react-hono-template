@@ -1,4 +1,5 @@
 import Redis from "ioredis";
+import { logger } from "../logger";
 
 /**
  * Structural Redis surface used by cache, rate limits and the webhook queue.
@@ -32,6 +33,7 @@ export type RedisLike = {
 	): Promise<unknown>;
 	hgetall(key: string): Promise<Record<string, string>>;
 	hdel(key: string, field: string): Promise<number>;
+	ping?: () => Promise<string>;
 	quit(): Promise<unknown>;
 };
 
@@ -41,7 +43,7 @@ export const createRedisClient = (url: string): RedisLike => {
 		enableReadyCheck: true,
 	});
 	client.on("error", (err) => {
-		console.warn("[redis] error:", err.message);
+		logger.warn("redis error", { component: "redis", err });
 	});
 	return client as unknown as RedisLike;
 };

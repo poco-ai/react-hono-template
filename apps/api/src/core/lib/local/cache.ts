@@ -1,4 +1,6 @@
+import { MIN_CACHE_TTL_SECONDS } from "../kv/json-cache";
 import type { CacheSetOptions, CacheStore } from "../kv/types";
+import { logger } from "../logger";
 
 type CacheEntry = {
 	value: unknown;
@@ -10,7 +12,9 @@ const DEFAULT_MAX_ENTRIES = 1000;
 /** Bounded in-memory cache store for single-instance deployments without Redis. */
 export const createMemoryCache = (
 	maxEntries = DEFAULT_MAX_ENTRIES,
+	options?: { minTtlSeconds?: number },
 ): CacheStore => {
+	const minTtlSeconds = options?.minTtlSeconds ?? MIN_CACHE_TTL_SECONDS;
 	const store = new Map<string, CacheEntry>();
 
 	const isExpired = (entry: CacheEntry, now: number) =>
@@ -45,21 +49,26 @@ export const createMemoryCache = (
 			let expiresAt: number | null = null;
 			if (options?.ttlSeconds !== undefined) {
 				if (!Number.isFinite(options.ttlSeconds)) {
-					console.warn("[cache:memory] invalid ttlSeconds");
+					logger.warn("invalid ttlSeconds", { component: "cache:memory", key });
 					return false;
 				}
 				if (options.ttlSeconds <= 0) {
 					store.delete(key);
 					return true;
 				}
-				expiresAt = Date.now() + options.ttlSeconds * 1000;
+				const ttlSeconds = Math.max(options.ttlSeconds, minTtlSeconds);
+				expiresAt = Date.now() + ttlSeconds * 1000;
 			}
 
 			let cloned: unknown;
 			try {
 				cloned = structuredClone(value);
 			} catch (error) {
-				console.warn("[cache:memory] clone failed:", error);
+				logger.warn("clone failed", {
+					component: "cache:memory",
+					key,
+					err: error,
+				});
 				return false;
 			}
 

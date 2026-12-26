@@ -49,6 +49,7 @@
 		"apps/web/src/features/organizations/**",
 		"packages/shared/src/api-error.ts",
 		"packages/shared/src/api-result.ts",
+		"packages/shared/src/audit.ts",
 		"packages/shared/src/constants.ts",
 		"packages/shared/src/csv.ts",
 		"packages/shared/src/index.ts",

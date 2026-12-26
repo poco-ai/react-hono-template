@@ -1,4 +1,5 @@
 import type { FeatureModule } from "../../core/compose";
+import type { AnalyticsPort } from "../../core/lib/ports/analytics";
 import { createV1App } from "./index";
 
 /**
@@ -12,7 +13,8 @@ export const publicApiModule = {
 	register: () => ({
 		extras: {
 			publicApi: {
-				createApp: (deps: never) => createV1App(deps),
+				createApp: (deps: never, analytics?: AnalyticsPort) =>
+					createV1App(deps, analytics),
 			},
 		},
 	}),

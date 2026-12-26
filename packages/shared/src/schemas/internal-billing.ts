@@ -1,11 +1,7 @@
 import { z } from "zod";
+import { AUDIT_ACTOR_TYPES } from "../audit";
 import type { PlanLimits, PlanName } from "../plans";
-import {
-	AUDIT_ACTOR_TYPES,
-	METER_IDS,
-	type MeterId,
-	type QuotaMode,
-} from "../quota";
+import { METER_IDS, type MeterId, type QuotaMode } from "../quota";
 
 /**
  * Internal service-to-service billing & quota protocol schemas shared between

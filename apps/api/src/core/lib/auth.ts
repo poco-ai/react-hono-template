@@ -47,6 +47,7 @@ import {
 	TURNSTILE_PROTECTED_AUTH_ENDPOINTS,
 	type TurnstileConfig,
 } from "./turnstile";
+import { isLoopbackHost } from "./url";
 
 /**
  * Password-reset delivery: Resend when configured, otherwise the explicit
@@ -80,9 +81,30 @@ export const createResetPasswordSender = ({
 	};
 };
 
+export const authStatusFor = (status: number) => {
+	switch (status) {
+		case 400:
+			return "BAD_REQUEST";
+		case 401:
+			return "UNAUTHORIZED";
+		case 403:
+			return "FORBIDDEN";
+		case 404:
+			return "NOT_FOUND";
+		case 409:
+			return "CONFLICT";
+		case 429:
+			return "TOO_MANY_REQUESTS";
+		case 503:
+			return "SERVICE_UNAVAILABLE";
+		default:
+			return status >= 500 ? "INTERNAL_SERVER_ERROR" : "BAD_REQUEST";
+	}
+};
+
 const rethrowAsAuthError = (error: unknown): never => {
 	if (error instanceof ApiError)
-		throw new APIError("FORBIDDEN", {
+		throw new APIError(authStatusFor(error.status), {
 			message: error.message,
 			code: error.code,
 		});
@@ -155,8 +177,6 @@ const mergeOauthScopes = (
 	return [...merged];
 };
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
-
 const isOauthAdmin = ({ user }: { user?: Record<string, unknown> }) =>
 	hasAdminRole(typeof user?.role === "string" ? user.role : null);
 
@@ -164,7 +184,7 @@ const allowLoopbackRedirectUri = (url: URL) =>
 	url.protocol === "http:" &&
 	!url.username &&
 	!url.password &&
-	LOOPBACK_HOSTS.has(url.hostname);
+	isLoopbackHost(url.hostname);
 
 export type OauthProviderAuthConfig = {
 	enabled: boolean;

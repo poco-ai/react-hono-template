@@ -6,6 +6,7 @@ import {
 	isPrivateOrBlockedHost,
 } from "@workspace/shared";
 import type { BackgroundFn } from "../../../core/lib/background";
+import { logger } from "../../../core/lib/logger";
 import type { CleanupHandler } from "../../../core/lib/ports/cleanup";
 import {
 	ABANDONED_DELIVERY_AGE_MS,
@@ -237,7 +238,9 @@ export const createWebhookDeliveryService = ({
 			background(fn);
 			return;
 		}
-		fn().catch((err) => console.error("[webhook] delivery failed:", err));
+		fn().catch((err) =>
+			logger.error("webhook delivery failed", { component: "webhook", err }),
+		);
 	};
 
 	const scheduleDelivery = async (
@@ -250,10 +253,11 @@ export const createWebhookDeliveryService = ({
 				await queue.send({ deliveryId });
 				return;
 			} catch (err) {
-				console.error(
-					"[webhook] queue send failed, delivering in-process:",
+				logger.error("webhook queue send failed, delivering in-process", {
+					component: "webhook",
+					deliveryId,
 					err,
-				);
+				});
 			}
 		}
 		runInBackground(
@@ -346,17 +350,22 @@ export const createWebhookDeliveryService = ({
 					try {
 						await enqueue(hook, orgId, event, data, background);
 					} catch (err) {
-						console.error(
-							`[webhook] enqueue failed org=${orgId} event=${event} hook=${hook.id}:`,
+						logger.error("webhook enqueue failed", {
+							component: "webhook",
+							orgId,
+							event,
+							hookId: hook.id,
 							err,
-						);
+						});
 					}
 				}
 			} catch (err) {
-				console.error(
-					`[webhook] subscriber lookup failed org=${orgId} event=${event}:`,
+				logger.error("webhook subscriber lookup failed", {
+					component: "webhook",
+					orgId,
+					event,
 					err,
-				);
+				});
 			}
 		},
 

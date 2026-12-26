@@ -1,4 +1,5 @@
 import { ApiError, ApiErrorCode } from "@workspace/shared";
+import { logger } from "../logger";
 import type { StorageAdapter } from "../ports/platform";
 
 export const DEFAULT_PENDING_UPLOAD_TTL_MS = 60 * 60 * 1000;
@@ -83,10 +84,11 @@ export const reserveUpload = async <K extends string = string>({
 		return { key, uploadUrl, expiresIn };
 	} catch (error) {
 		await pendingUploadDao.deleteByKey(key).catch((deleteError) => {
-			console.error(
-				`[${logLabel}] failed to drop pending upload after presign error:`,
-				deleteError,
-			);
+			logger.error("failed to drop pending upload after presign error", {
+				component: logLabel,
+				key,
+				err: deleteError,
+			});
 		});
 		throw error;
 	}

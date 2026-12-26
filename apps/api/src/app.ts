@@ -1,17 +1,19 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { ApiErrorCode } from "@workspace/shared";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
-import { logger } from "hono/logger";
 import { secureHeaders } from "hono/secure-headers";
+import { timeout } from "hono/timeout";
 import { composeModules } from "./core/compose";
 import { createAuth } from "./core/lib/auth";
 import {
 	type BackgroundFn,
 	backgroundFromContext,
 } from "./core/lib/background";
-import { createErrorHandler } from "./core/lib/on-error";
+import { logger } from "./core/lib/logger";
+import { createErrorHandler, matchedRoutePath } from "./core/lib/on-error";
 import {
 	DEFAULT_LOCAL_AUTH_CONFIG,
 	isLocalAuthPathDisabled,
@@ -19,6 +21,8 @@ import {
 } from "./core/lib/remote-auth";
 import {
 	currentRequestMeta,
+	type RequestMeta,
+	registerRequestMetaStore,
 	runWithRequestMeta,
 } from "./core/lib/request-context";
 import { fail } from "./core/lib/response";
@@ -27,6 +31,25 @@ import type { McpConfig } from "./features/mcp/config";
 import { FEATURE_MODULES } from "./manifest";
 import { createRoutes } from "./routes";
 import { handleScheduled } from "./scheduled";
+
+registerRequestMetaStore(new AsyncLocalStorage<RequestMeta>());
+
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
+
+const resolveRequestId = (...candidates: (string | undefined)[]): string => {
+	for (const candidate of candidates) {
+		const trimmed = candidate?.trim();
+		if (trimmed && REQUEST_ID_PATTERN.test(trimmed)) {
+			return trimmed;
+		}
+	}
+	return crypto.randomUUID();
+};
+
+const AI_CHAT_STREAM_PATH_PATTERN = /^\/api\/orgs\/[^/]+\/ai\/chat\/?$/;
+
+export const isAiChatStreamRequest = (method: string, path: string): boolean =>
+	method === "POST" && AI_CHAT_STREAM_PATH_PATTERN.test(path);
 
 const csvExposeHeaders = [
 	"Content-Disposition",
@@ -37,6 +60,8 @@ const csvExposeHeaders = [
 ];
 
 const API_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
+const API_TIMEOUT_MS = 30_000;
+const READINESS_TIMEOUT_MS = 2_000;
 const DEFAULT_API_SAMPLE_RATE = 0.1;
 const DEFAULT_SLOW_REQUEST_MS = 1500;
 
@@ -61,13 +86,37 @@ const parseSamplingConfig = (config?: {
 };
 
 const classifyChannel = (path: string): string | null => {
-	if (path === "/healthz" || path === "/") return null;
+	if (path === "/healthz" || path === "/readyz" || path === "/") return null;
 	if (path.startsWith("/api/v1")) return "public-api";
 	if (path === "/mcp" || path.startsWith("/mcp/")) return "mcp";
 	if (path.startsWith("/api/auth")) return "auth";
 	if (path.startsWith("/api/stripe/webhook")) return "billing-webhook";
 	if (path.startsWith("/api/")) return "api";
 	return null;
+};
+
+const runReadinessCheck = async (
+	check?: () => Promise<Record<string, boolean>>,
+): Promise<{ ok: boolean; checks: Record<string, boolean> }> => {
+	if (!check) return { ok: true, checks: {} };
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		const checks = await Promise.race([
+			check(),
+			new Promise<never>((_, reject) => {
+				timer = setTimeout(
+					() => reject(new Error("readiness check timed out")),
+					READINESS_TIMEOUT_MS,
+				);
+			}),
+		]);
+		const ok = Object.values(checks).every(Boolean);
+		return { ok, checks };
+	} catch {
+		return { ok: false, checks: { readiness: false } };
+	} finally {
+		if (timer !== undefined) clearTimeout(timer);
+	}
 };
 
 export const createApp = (platform: AppPlatform) => {
@@ -174,6 +223,15 @@ export const createApp = (platform: AppPlatform) => {
 		secureHeaders({
 			xFrameOptions: "DENY",
 			referrerPolicy: "strict-origin-when-cross-origin",
+			contentSecurityPolicy: {
+				defaultSrc: ["'none'"],
+				frameAncestors: ["'none'"],
+			},
+			permissionsPolicy: {
+				camera: [],
+				microphone: [],
+				geolocation: [],
+			},
 		}),
 	);
 	app.use("*", async (c, next) => {
@@ -185,10 +243,10 @@ export const createApp = (platform: AppPlatform) => {
 				: platform.trustProxyHeaders
 					? (c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim() ?? null)
 					: null;
-		const requestId =
-			c.req.header("cf-ray") ??
-			c.req.header("x-request-id") ??
-			crypto.randomUUID();
+		const requestId = resolveRequestId(
+			c.req.header("cf-ray"),
+			c.req.header("x-request-id"),
+		);
 		c.header("X-Request-Id", requestId);
 		const startedAt = Date.now();
 		await runWithRequestMeta(
@@ -201,10 +259,27 @@ export const createApp = (platform: AppPlatform) => {
 				try {
 					await next();
 				} finally {
+					const status = c.res.status;
+					const durationMs = Date.now() - startedAt;
+					const route = matchedRoutePath(c);
+					const isProbe = c.req.path === "/healthz" || c.req.path === "/readyz";
+					const logFields = {
+						method: c.req.method,
+						route,
+						status,
+						durationMs,
+					};
+					if (isProbe) {
+						logger.debug("http request", logFields);
+					} else if (status >= 500) {
+						logger.error("http request", logFields);
+					} else if (status >= 400) {
+						logger.warn("http request", logFields);
+					} else {
+						logger.info("http request", logFields);
+					}
 					if (analytics.enabled) {
 						const channel = classifyChannel(c.req.path);
-						const status = c.res.status;
-						const durationMs = Date.now() - startedAt;
 						const shouldSample =
 							channel !== null &&
 							(status >= 400 ||
@@ -222,7 +297,7 @@ export const createApp = (platform: AppPlatform) => {
 								properties: {
 									channel,
 									method: c.req.method,
-									path: c.req.path,
+									path: route,
 									status,
 									duration_ms: durationMs,
 									slow: durationMs >= slowRequestMs,
@@ -235,7 +310,11 @@ export const createApp = (platform: AppPlatform) => {
 			},
 		);
 	});
-	app.use(logger());
+	const apiTimeout = timeout(API_TIMEOUT_MS);
+	app.use("/api/*", async (c, next) => {
+		if (isAiChatStreamRequest(c.req.method, c.req.path)) return next();
+		return apiTimeout(c, next);
+	});
 	app.use(
 		"/api/*",
 		bodyLimit({
@@ -340,9 +419,13 @@ export const createApp = (platform: AppPlatform) => {
 	if (internalBillingApp) {
 		app.route("/internal/billing", internalBillingApp);
 	}
-	app.notFound((c) => fail(c, ApiErrorCode.NOT_FOUND, "Route not found", 404));
 	app.get("/healthz", (c) => c.json({ ok: true }));
+	app.get("/readyz", async (c) => {
+		const result = await runReadinessCheck(platform.readinessCheck);
+		return c.json(result, result.ok ? 200 : 503);
+	});
 	app.get("/", (c) => c.text("Hello Hono!"));
+	app.notFound((c) => fail(c, ApiErrorCode.NOT_FOUND, "Route not found", 404));
 
 	const runScheduled = async (background?: BackgroundFn) => {
 		try {

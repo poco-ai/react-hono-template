@@ -1,4 +1,7 @@
 import { ApiError, ApiErrorCode } from "@workspace/shared";
+import { logger } from "./logger";
+
+const RESEND_TIMEOUT_MS = 10_000;
 
 export type EmailOtpType =
 	| "sign-in"
@@ -142,9 +145,10 @@ const logInsecureDelivery = (
 			"Email delivery is not configured.",
 		);
 	}
-	for (const line of lines) console.log(line);
-	console.log(
-		"[auth] Insecure logging is enabled for this environment - never enable it in production.",
+	for (const line of lines) logger.info(line, { component: "auth-email" });
+	logger.warn(
+		"Insecure logging is enabled for this environment - never enable it in production.",
+		{ component: "auth-email" },
 	);
 };
 
@@ -166,6 +170,7 @@ const postResendEmail = async (
 			text: message.text,
 			html: message.html,
 		}),
+		signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
 	});
 
 	if (!response.ok) {

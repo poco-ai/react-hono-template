@@ -46,11 +46,13 @@ export const createAdminRoutes = ({
 			"/api/admin/users",
 			requirePermission({ user: ["list"] }),
 			validate(adminUserListQuerySchema, "query"),
-			(c) =>
-				adminController.list(c, {
-					...c.req.valid("query"),
-					search: c.req.valid("query").search ?? "",
-				}),
+			(c) => {
+				const query = c.req.valid("query");
+				return adminController.list(c, {
+					...query,
+					search: query.search ?? "",
+				});
+			},
 		)
 		.patch(
 			"/api/admin/users/:id/role",

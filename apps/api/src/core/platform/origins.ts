@@ -1,6 +1,6 @@
-export const DEFAULT_TRUSTED_ORIGINS = ["http://localhost:5173"];
+import { isLoopbackHost } from "../lib/url";
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+export const DEFAULT_TRUSTED_ORIGINS = ["http://localhost:5173"];
 
 export const parseAuthBaseUrl = (
 	value: string | undefined,
@@ -21,7 +21,7 @@ export const parseAuthBaseUrl = (
 export const isNonLoopbackOrigin = (value: string | undefined): boolean => {
 	const { url } = parseAuthBaseUrl(value);
 	if (!url) return false;
-	return !LOOPBACK_HOSTS.has(url.hostname.toLowerCase().replace(/\.+$/, ""));
+	return !isLoopbackHost(url.hostname);
 };
 
 export const isNonLoopbackHttpsOrigin = (
@@ -29,10 +29,7 @@ export const isNonLoopbackHttpsOrigin = (
 ): boolean => {
 	const { url } = parseAuthBaseUrl(value);
 	if (!url) return false;
-	return (
-		url.protocol === "https:" &&
-		!LOOPBACK_HOSTS.has(url.hostname.toLowerCase().replace(/\.+$/, ""))
-	);
+	return url.protocol === "https:" && !isLoopbackHost(url.hostname);
 };
 
 /**
