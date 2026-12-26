@@ -6,6 +6,7 @@ export type RequestMeta = {
 	orgId?: string | null;
 	authMethod?: "session" | "api_key" | "oauth" | null;
 	apiKeyId?: string | null;
+	supportBlocked?: boolean;
 };
 
 export type RequestMetaStore = {

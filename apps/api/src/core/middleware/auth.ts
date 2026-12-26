@@ -12,9 +12,12 @@ export type SessionEnv = {
 
 export const requireAuth = (auth: Auth) =>
 	createMiddleware<SessionEnv>(async (c, next) => {
-		const session = await auth.api.getSession({
-			headers: c.req.raw.headers,
-		});
+		// A parent session guard may have already verified these request headers.
+		const session =
+			c.get("session") ??
+			(await auth.api.getSession({
+				headers: c.req.raw.headers,
+			}));
 		if (!session) {
 			throw new ApiError(ApiErrorCode.UNAUTHORIZED, "Authentication required");
 		}
