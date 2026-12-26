@@ -1,0 +1,110 @@
+apps/api/src/core/dao/activity.dao.ts
+  s_2af054ff8ab1fd::t_aa9a287896163f 74-92,110-117,120-121,124-134,161-168,171-172,175-189,205-212,215,219-229
+  s_2af054ff8ab1fd::t_14c80c43e9cef6 118-119,122-123,169-170,173-174,213-214,216-218
+packages/create-app/src/trim.ts
+  s_2af054ff8ab1fd::t_aa1f9428d75718 112
+apps/api/src/core/dao/audit.dao.ts
+  s_2af054ff8ab1fd::t_df401a79ed975c 5,64-89
+apps/api/drizzle/fts/search_fts.sql
+  s_2af054ff8ab1fd::t_dfa6c45bf8530f 5-9,20-21
+apps/api/src/features/issues/dao/issue.dao.ts
+  s_2af054ff8ab1fd::t_b14ee00c3c5343 623-631
+apps/web/src/main.tsx
+  s_2af054ff8ab1fd::t_e9f0e993a75cf0 40-46,48
+apps/web/src/pages/issue-detail.tsx
+  s_2af054ff8ab1fd::t_dd4af754cad035 537-540
+  s_2af054ff8ab1fd::t_cc722ce5e1cbd5 480-483,494-499
+apps/api/src/core/services/plan.service.ts
+  s_2af054ff8ab1fd::t_6ccbd607d8fdf5 109
+packages/shared/src/schemas/issue.ts
+  s_2af054ff8ab1fd::t_94e76ee2dac10d 5,141
+  s_2af054ff8ab1fd::t_41c2bc21caf1f8 135-138
+apps/api/src/features/comments/services/comment.service.ts
+  s_2af054ff8ab1fd::t_b7f8a6128bd7d9 18,415-419,421-439,495,502-507
+apps/api/src/features/oauth-provider/dao/oauth-client.dao.ts
+  s_2af054ff8ab1fd::t_7f1ace3e05dfd3 86-90
+apps/api/src/features/billing/routes/internal-billing.ts
+  s_2af054ff8ab1fd::t_d377be495a1b45 85
+apps/api/src/features/attachments/dao/media-asset.dao.ts
+  s_2af054ff8ab1fd::t_a62a57e0745d06 12,89-105
+apps/api/src/features/cycles/dao/cycle.dao.ts
+  s_2af054ff8ab1fd::t_5b4e7b4044b51d 24,183,192-211
+apps/web/src/features/issues/components/bulk-bar.tsx
+  s_2af054ff8ab1fd::t_5601f7df4a7a15 136
+apps/web/src/pages/org-settings/statuses.tsx
+  s_2af054ff8ab1fd::t_4ee6ebce92e087 173,299,319-322,345-347,351-356,372
+apps/web/src/features/issues/components/issue-properties-sheet.tsx
+  s_2af054ff8ab1fd::t_ea3c979eeb271f 34
+.github/workflows/preset-matrix.yml
+  s_2af054ff8ab1fd::t_16a3b7eb644b7a 109-112
+apps/api/src/core/platform/cloudflare.ts
+  s_2af054ff8ab1fd::t_32e1e825e26a7f 4,40-44
+apps/api/src/core/lib/logger.ts
+  s_2af054ff8ab1fd::t_26f81645d4e3c6 251-253
+.agents/skills/preflight-ship/references/d1.md
+  s_2af054ff8ab1fd::t_bee85d519d0bd7 74
+apps/api/src/core/lib/email.ts
+  s_2af054ff8ab1fd::t_0e381e3d466108 53
+apps/api/tests/architecture.test.ts
+  s_2af054ff8ab1fd::t_0abe021eda28fb 364-365
+apps/api/src/features/comments/dao/comment.dao.ts
+  s_2af054ff8ab1fd::t_c95ccdd17de924 1,7,9,19,152-166,172,174-176,178-194,256-269,273,275,277-278
+apps/web/src/features/issues/components/board-view.tsx
+  s_2af054ff8ab1fd::t_46fdc70a3b3178 105-107,122
+packages/shared/tests/audit.test.ts
+  s_2af054ff8ab1fd::t_ee0d10d7613c29 47,59
+apps/web/src/pages/project-issues.tsx
+  s_2af054ff8ab1fd::t_ca611a1b645041 646
+docs/部署.md
+  s_2af054ff8ab1fd::t_432b253661f0a0 22,25,29,57
+docs/自建部署.md
+  s_2af054ff8ab1fd::t_876c56cf27d367 65
+apps/api/src/features/attachments/dao/attachment.dao.ts
+  s_2af054ff8ab1fd::t_f923e273075596 19,122-140
+apps/api/src/features/attachments/services/attachment.service.ts
+  s_2af054ff8ab1fd::t_4eebce73ec1a30 526-544,778-796
+apps/web/src/features/recurrences/components/recurrences-sheet.tsx
+  s_2af054ff8ab1fd::t_3955a5d20957ec 88-91
+packages/shared/src/schemas/webhook.ts
+  s_2af054ff8ab1fd::t_40284b1bb4842a 87
+apps/api/tests/migration-upgrade.test.ts
+  s_2af054ff8ab1fd::t_626042fa6072c6 1-93
+apps/web/src/routes/verify-email.tsx
+  s_2af054ff8ab1fd::t_27d7299b6ecde0 22-26,28-34
+apps/api/src/env.d.ts
+  s_2af054ff8ab1fd::t_ae1120186e3dfc 73-74
+apps/web/tsconfig.node.json
+  s_2af054ff8ab1fd::t_6ea6d585f9eb63 20
+.github/workflows/ci.yml
+  s_2af054ff8ab1fd::t_cec7f256f954ce 68
+packages/shared/src/audit.ts
+  s_2af054ff8ab1fd::t_a648d10d44ced6 74-77
+apps/api/src/app.ts
+  s_2af054ff8ab1fd::t_e48769d6d954df 115-119,276,310,327,335
+packages/shared/tests/webhook-url.test.ts
+  s_2af054ff8ab1fd::t_02988cecac901f 59-61
+apps/api/src/core/dao/admin-user.dao.ts
+  s_2af054ff8ab1fd::t_7a74ec26d8bc83 48
+apps/api/src/core/platform/server.ts
+  s_2af054ff8ab1fd::t_1403f6c72f7c39 143-147,159-163
+apps/web/src/features/project-updates/components/project-updates-sheet.tsx
+  s_2af054ff8ab1fd::t_78fa84aa2aa067 147-150
+apps/web/src/features/issues/components/issue-description.tsx
+  s_2af054ff8ab1fd::t_dd72f726a21360 5,26-29,78,96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "e0ce17e493dc61961c90c2a8f756d8e40e8a7647",
+  "prompts": {},
+  "sessions": {
+    "s_2af054ff8ab1fd": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "fa909daa-2648-4847-bfcc-679458b27521",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  }
+}
