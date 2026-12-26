@@ -36,19 +36,29 @@ const addUser = (
 		row.image ?? null,
 	);
 
+const ensureOrg = (sqlite: Database, id: string) =>
+	sqlite.run(
+		"INSERT OR IGNORE INTO organization (id, name, slug, frozen) VALUES (?, ?, ?, 0)",
+		id,
+		`Org ${id}`,
+		id,
+	);
+
 const addMember = (
 	sqlite: Database,
 	orgId: string,
 	userId: string,
 	role = "member",
-) =>
-	sqlite.run(
+) => {
+	ensureOrg(sqlite, orgId);
+	return sqlite.run(
 		"INSERT INTO member (id, organization_id, user_id, role) VALUES (?, ?, ?, ?)",
 		`member-${orgId}-${userId}`,
 		orgId,
 		userId,
 		role,
 	);
+};
 
 const addProject = (
 	sqlite: Database,
@@ -60,11 +70,13 @@ const addProject = (
 		description?: string | null;
 		archived?: boolean;
 	},
-) =>
-	sqlite.run(
+) => {
+	const orgId = row.orgId ?? "org";
+	ensureOrg(sqlite, orgId);
+	return sqlite.run(
 		"INSERT INTO projects (id, org_id, name, key, description, color, archived, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
 		row.id,
-		row.orgId ?? "org",
+		orgId,
 		row.name,
 		row.key,
 		row.description ?? null,
@@ -72,12 +84,15 @@ const addProject = (
 		row.archived ? 1 : 0,
 		NOW,
 	);
+};
 
-const addStatus = (sqlite: Database, orgId = "org") =>
-	sqlite.run(
+const addStatus = (sqlite: Database, orgId = "org") => {
+	ensureOrg(sqlite, orgId);
+	return sqlite.run(
 		"INSERT INTO issue_statuses (id, org_id, name, category, color) VALUES ('status-1', ?, 'Todo', 'unstarted', '#3b82f6')",
 		orgId,
 	);
+};
 
 const addIssue = (
 	sqlite: Database,
@@ -92,12 +107,23 @@ const addIssue = (
 		deletedAt?: number | null;
 		updatedAt?: number;
 	},
-) =>
+) => {
+	const orgId = row.orgId ?? "org";
+	const projectId = row.projectId ?? "project-1";
+	ensureOrg(sqlite, orgId);
 	sqlite.run(
+		"INSERT OR IGNORE INTO projects (id, org_id, name, key, color, archived, updated_at) VALUES (?, ?, ?, ?, '#6366f1', 0, ?)",
+		projectId,
+		orgId,
+		`Project ${projectId}`,
+		projectId.toUpperCase(),
+		NOW,
+	);
+	return sqlite.run(
 		"INSERT INTO issues (id, org_id, project_id, number, title, description, status_id, priority, assignee_id, deleted_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'status-1', 2, ?, ?, ?)",
 		row.id,
-		row.orgId ?? "org",
-		row.projectId ?? "project-1",
+		orgId,
+		projectId,
 		row.number,
 		row.title,
 		row.description ?? null,
@@ -105,6 +131,7 @@ const addIssue = (
 		row.deletedAt ?? null,
 		row.updatedAt ?? NOW,
 	);
+};
 
 const addComment = (
 	sqlite: Database,

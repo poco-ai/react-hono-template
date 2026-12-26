@@ -1,5 +1,5 @@
 import { isPlanName } from "@workspace/shared";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import type { AuditEventInsert } from "../../../core/dao/audit.dao";
 import { isUniqueConstraintViolation } from "../../../core/lib/db-errors";
 import { runBatch } from "../../../db/run-batch";
@@ -121,6 +121,39 @@ export const createBillingDao = (db: Database) => ({
 		return row?.revision ?? 0;
 	},
 
+	// Bounded retention sweep: deletes only superseded events older than
+	// `before` while preserving each org's latest revision so `stripeRevision`
+	// stays monotonic.
+	deleteExpiredStripeEvents: async (
+		before: Date,
+		limit = 500,
+	): Promise<number> => {
+		const rows = await db
+			.delete(stripeWebhookEvents)
+			.where(
+				inArray(
+					stripeWebhookEvents.eventId,
+					db
+						.select({ eventId: stripeWebhookEvents.eventId })
+						.from(stripeWebhookEvents)
+						.where(
+							and(
+								isNotNull(stripeWebhookEvents.createdAt),
+								lt(stripeWebhookEvents.createdAt, before),
+								sql`${stripeWebhookEvents.revision} < (
+									select max(latest.revision)
+									from ${stripeWebhookEvents} as latest
+									where latest.org_id = ${stripeWebhookEvents.orgId}
+								)`,
+							),
+						)
+						.limit(limit),
+				),
+			)
+			.returning({ eventId: stripeWebhookEvents.eventId });
+		return rows.length;
+	},
+
 	// The unique (org, revision) guards the Stripe snapshot against any other
 	// reconciliation that committed while our HTTP request was in flight.
 	applyStripeEvent: async (
@@ -130,7 +163,9 @@ export const createBillingDao = (db: Database) => ({
 	) => {
 		try {
 			await runBatch(db, (tx) => [
-				tx.insert(stripeWebhookEvents).values(event),
+				tx
+					.insert(stripeWebhookEvents)
+					.values({ ...event, createdAt: event.createdAt ?? new Date() }),
 				...(patch ? [upsertSubscription(tx, event.orgId, patch)] : []),
 				...(audit ? [tx.insert(auditEvents).values(audit)] : []),
 			]);

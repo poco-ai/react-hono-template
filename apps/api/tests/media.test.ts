@@ -54,7 +54,9 @@ const harness = ({
 		existsByKey: async (key: string) => assets.some((row) => row.key === key),
 		deleteById: async (id: string) => {
 			const index = assets.findIndex((row) => row.id === id);
-			if (index >= 0) assets.splice(index, 1);
+			if (index < 0) return false;
+			assets.splice(index, 1);
+			return true;
 		},
 		sumActiveSizeByOrg: async () => 0,
 		register: async ({

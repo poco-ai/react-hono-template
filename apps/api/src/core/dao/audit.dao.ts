@@ -98,7 +98,7 @@ export const createAuditDao = (db: Database) => ({
 				.select()
 				.from(auditEvents)
 				.where(where)
-				.orderBy(desc(auditEvents.createdAt))
+				.orderBy(desc(auditEvents.createdAt), desc(auditEvents.id))
 				.limit(filter.pageSize)
 				.offset((filter.page - 1) * filter.pageSize),
 			db.select({ value: count() }).from(auditEvents).where(where),

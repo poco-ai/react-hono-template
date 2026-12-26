@@ -13,6 +13,7 @@ import {
 	periodKeyFor,
 	planDraw,
 } from "@workspace/shared";
+import type { CleanupHandler } from "../../../core/lib/ports/cleanup";
 import type { PlanNameSource } from "../../../core/lib/ports/plan";
 import type {
 	QuotaDimensionsPort,
@@ -20,7 +21,115 @@ import type {
 	QuotaUsageSink,
 } from "../../../core/lib/ports/quota";
 import type { AuditService } from "../../../core/services/audit.service";
-import type { QuotaDao, QuotaReservationRow } from "../dao/quota.dao";
+import type {
+	QuotaDao,
+	QuotaReservationRow,
+	SettleHoldBuilder,
+} from "../dao/quota.dao";
+
+/** Held reservations older than 2 hours are reconciled by the cleanup job. */
+export const STALE_RESERVATION_TTL_MS = 2 * 60 * 60 * 1000;
+const STALE_RESERVATION_CLEANUP_LIMIT = 100;
+const STALE_RESERVATION_MAX_PAGES = 10;
+
+/**
+ * Periodic cleanup contribution of the billing feature: reconciles orphaned
+ * `held` quota reservations whose owner crashed before settling or releasing.
+ * Storage holds settle if the object was registered, otherwise release.
+ * Walks pages with a `(updatedAt, id)` cursor so drifted rows cannot starve
+ * newer holds; counts only reservations that actually settled or released.
+ */
+export const createQuotaCleanupHandler =
+	({
+		quotaDao,
+		quotaService,
+		storageExists,
+	}: {
+		quotaDao: Pick<QuotaDao, "listStaleHeld">;
+		quotaService: Pick<QuotaService, "settle" | "release"> &
+			Partial<Pick<QuotaService, "settleWithOutcome" | "releaseWithOutcome">>;
+		storageExists?: (key: string) => Promise<boolean>;
+	}): CleanupHandler =>
+	async (now) => {
+		const cutoff = new Date(now.getTime() - STALE_RESERVATION_TTL_MS);
+		let reconciledReservations = 0;
+		let cursor: { updatedAt: Date; id: string } | undefined;
+		for (let page = 0; page < STALE_RESERVATION_MAX_PAGES; page++) {
+			const stale = await quotaDao.listStaleHeld(
+				cutoff,
+				STALE_RESERVATION_CLEANUP_LIMIT,
+				cursor,
+			);
+			if (stale.length === 0) break;
+			for (const reservation of stale) {
+				try {
+					let reconciled: boolean;
+					if (reservation.idempotencyKey.startsWith("storage:")) {
+						const key = reservation.idempotencyKey.slice("storage:".length);
+						const exists = storageExists ? await storageExists(key) : false;
+						if (exists) {
+							if (quotaService.settleWithOutcome) {
+								reconciled = await quotaService.settleWithOutcome({
+									orgId: reservation.orgId,
+									idempotencyKey: reservation.idempotencyKey,
+									actualQuantity: 0,
+									consumeAll: true,
+								});
+							} else {
+								await quotaService.settle({
+									orgId: reservation.orgId,
+									idempotencyKey: reservation.idempotencyKey,
+									actualQuantity: 0,
+									consumeAll: true,
+								});
+								reconciled = true;
+							}
+						} else if (quotaService.releaseWithOutcome) {
+							reconciled = await quotaService.releaseWithOutcome({
+								orgId: reservation.orgId,
+								idempotencyKey: reservation.idempotencyKey,
+							});
+						} else {
+							await quotaService.release({
+								orgId: reservation.orgId,
+								idempotencyKey: reservation.idempotencyKey,
+							});
+							reconciled = true;
+						}
+					} else if (quotaService.releaseWithOutcome) {
+						reconciled = await quotaService.releaseWithOutcome({
+							orgId: reservation.orgId,
+							idempotencyKey: reservation.idempotencyKey,
+						});
+					} else {
+						await quotaService.release({
+							orgId: reservation.orgId,
+							idempotencyKey: reservation.idempotencyKey,
+						});
+						reconciled = true;
+					}
+					if (reconciled) {
+						reconciledReservations += 1;
+					} else {
+						console.warn(
+							"[cleanup] stale quota reservation skipped (precondition failed or already finalized):",
+							reservation.id,
+						);
+					}
+				} catch (error) {
+					console.error(
+						"[cleanup] stale quota reservation reconcile failed:",
+						reservation.id,
+						error,
+					);
+				}
+			}
+			if (stale.length < STALE_RESERVATION_CLEANUP_LIMIT) break;
+			const last = stale[stale.length - 1];
+			cursor = { updatedAt: last.updatedAt, id: last.id };
+		}
+		return { reconciledReservations };
+	};
 
 export type QuotaActor = {
 	actorType: AuditActorType;
@@ -397,6 +506,37 @@ export const createQuotaService = ({
 			await settleWithOutcome(input);
 		},
 
+		/**
+		 * Prepares atomic settlement statements for a held reservation so
+		 * callers (e.g. attachment registration) can commit the hold settle in
+		 * the same `runBatch` as the business row insert.
+		 */
+		prepareSettleHoldStatements: (
+			orgId: string,
+			idempotencyKey: string,
+		): Promise<SettleHoldBuilder | null> =>
+			dao.prepareSettleHoldStatements(orgId, idempotencyKey),
+
+		releaseWithOutcome: async (input: {
+			orgId: string;
+			idempotencyKey: string;
+		}): Promise<boolean> => {
+			const reservation = await dao.findReservationByKey(
+				input.orgId,
+				input.idempotencyKey,
+			);
+			if (reservation?.status !== "held") return false;
+			return finalize(reservation, {
+				status: "released",
+				settled: null,
+				meterUsed: 0,
+				creditsUsed: 0,
+				sourceType: "release",
+				quantity: reservation.meterHeld,
+				creditsDelta: 0,
+			});
+		},
+
 		release: async (input: {
 			orgId: string;
 			idempotencyKey: string;
@@ -545,8 +685,13 @@ type LocalQuotaService = ReturnType<typeof createQuotaService>;
 
 export type QuotaService = Omit<
 	LocalQuotaService,
-	"authorize" | "authorizeStorage"
+	| "authorize"
+	| "authorizeStorage"
+	| "prepareSettleHoldStatements"
+	| "releaseWithOutcome"
 > & {
+	prepareSettleHoldStatements?: LocalQuotaService["prepareSettleHoldStatements"];
+	releaseWithOutcome?: LocalQuotaService["releaseWithOutcome"];
 	authorize: (input: {
 		orgId: string;
 		meter: MeterId;

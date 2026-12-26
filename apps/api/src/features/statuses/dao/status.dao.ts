@@ -1,4 +1,4 @@
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { statusMigrationActivityStatement } from "../../../core/dao/activity.dao";
 import { runBatch } from "../../../db/run-batch";
@@ -133,11 +133,16 @@ export const createStatusDao = (db: Database) => ({
 				statements.push(promoteDefault ? update : update.returning());
 			}
 			if (promoteDefault) {
+				const targetExists = sql`exists (
+					select 1 from ${issueStatuses}
+					where ${issueStatuses.orgId} = ${orgId}
+						and ${issueStatuses.id} = ${id}
+				)`;
 				statements.push(
 					tx
 						.update(issueStatuses)
 						.set({ isDefault: false })
-						.where(eq(issueStatuses.orgId, orgId)),
+						.where(and(eq(issueStatuses.orgId, orgId), targetExists)),
 				);
 				returningIndex = statements.length;
 				statements.push(

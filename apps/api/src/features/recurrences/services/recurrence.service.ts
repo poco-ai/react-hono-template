@@ -385,27 +385,6 @@ export const createRecurrenceService = ({
 			};
 			for (const recurrence of due) {
 				try {
-					const project = await projectDao.findById(
-						recurrence.orgId,
-						recurrence.projectId,
-					);
-					const frozen = project
-						? await memberDao.isOrgFrozen(recurrence.orgId)
-						: false;
-					if (!project || project.archived || frozen) {
-						console.log(
-							`[recurrence] skipped ${recurrence.id}: ${
-								!project
-									? "project missing"
-									: frozen
-										? "organization frozen"
-										: "project archived"
-							}`,
-						);
-						result.skipped++;
-						continue;
-					}
-
 					const observed = new Date(recurrence.nextRunAt);
 					const nextRunAt = advanceNextRunAt(
 						recurrence.cadence,

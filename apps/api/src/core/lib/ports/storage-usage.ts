@@ -1,3 +1,7 @@
+import type { SQL } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
+import type { Database } from "../../../db/types";
+
 /**
  * Ports: storage usage accounting consumed by attachment workflows, plus the
  * attachment/media/pending-upload read shapes the accounting itself needs.
@@ -24,6 +28,11 @@ export type OrgStorageUsage = {
 	total: number;
 };
 
+export type SettleHoldStatementsBuilder = (
+	tx: Database,
+	guard?: SQL,
+) => BatchItem<"sqlite">[];
+
 /** Byte-accounting surface used by attachment.service. */
 export type StorageUsage = {
 	getOrgUsage: (orgId: string, now?: Date) => Promise<OrgStorageUsage>;
@@ -35,6 +44,11 @@ export type StorageUsage = {
 		hold?: { idempotencyKey: string; actorId?: string },
 	) => Promise<void>;
 	settleHold: (orgId: string, idempotencyKey: string) => Promise<void>;
+	/** Optional atomic settlement builder for local billing mode. */
+	prepareSettleHoldStatements?: (
+		orgId: string,
+		idempotencyKey: string,
+	) => Promise<SettleHoldStatementsBuilder | null>;
 	releaseHold: (orgId: string, idempotencyKey: string) => Promise<void>;
 	refundGauge: (
 		orgId: string,

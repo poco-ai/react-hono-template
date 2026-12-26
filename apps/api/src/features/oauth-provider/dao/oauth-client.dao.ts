@@ -1,9 +1,10 @@
 import type { OauthClientDto } from "@workspace/shared";
-import { desc, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { runBatch } from "../../../db/run-batch";
 import {
 	oauthAccessToken,
 	oauthClient,
+	oauthClientAssertion,
 	oauthConsent,
 	oauthRefreshToken,
 } from "../../../db/schema";
@@ -166,6 +167,76 @@ export const createOauthClientDao = (db: Database) => ({
 		]);
 
 		return toDto(existing);
+	},
+
+	/** Bounded retention sweep for expired OAuth assertions and tokens. */
+	deleteExpiredOauthRecords: async (
+		now: Date,
+		limit = 500,
+	): Promise<{
+		expiredOauthAssertions: number;
+		expiredOauthAccessTokens: number;
+		expiredOauthRefreshTokens: number;
+	}> => {
+		const assertions = await db
+			.delete(oauthClientAssertion)
+			.where(
+				inArray(
+					oauthClientAssertion.id,
+					db
+						.select({ id: oauthClientAssertion.id })
+						.from(oauthClientAssertion)
+						.where(lt(oauthClientAssertion.expiresAt, now))
+						.limit(limit),
+				),
+			)
+			.returning({ id: oauthClientAssertion.id });
+		const accessTokens = await db
+			.delete(oauthAccessToken)
+			.where(
+				inArray(
+					oauthAccessToken.id,
+					db
+						.select({ id: oauthAccessToken.id })
+						.from(oauthAccessToken)
+						.where(
+							and(
+								isNotNull(oauthAccessToken.expiresAt),
+								lt(oauthAccessToken.expiresAt, now),
+							),
+						)
+						.limit(limit),
+				),
+			)
+			.returning({ id: oauthAccessToken.id });
+		const refreshTokens = await db
+			.delete(oauthRefreshToken)
+			.where(
+				inArray(
+					oauthRefreshToken.id,
+					db
+						.select({ id: oauthRefreshToken.id })
+						.from(oauthRefreshToken)
+						.where(
+							and(
+								isNotNull(oauthRefreshToken.expiresAt),
+								lt(oauthRefreshToken.expiresAt, now),
+								sql`not exists (
+									select 1 from ${oauthAccessToken}
+									where ${oauthAccessToken.refreshId} = ${oauthRefreshToken.id}
+										and (${oauthAccessToken.expiresAt} is null or ${oauthAccessToken.expiresAt} >= ${now.getTime()})
+								)`,
+							),
+						)
+						.limit(limit),
+				),
+			)
+			.returning({ id: oauthRefreshToken.id });
+		return {
+			expiredOauthAssertions: assertions.length,
+			expiredOauthAccessTokens: accessTokens.length,
+			expiredOauthRefreshTokens: refreshTokens.length,
+		};
 	},
 });
 

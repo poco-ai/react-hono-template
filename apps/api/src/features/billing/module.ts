@@ -21,6 +21,7 @@ import { createBillingRoutes } from "./routes/billing";
 import { createInternalBillingRoutes } from "./routes/internal-billing";
 import { createBillingService } from "./services/billing.service";
 import {
+	createQuotaCleanupHandler,
 	createQuotaService,
 	type QuotaService,
 } from "./services/quota.service";
@@ -56,6 +57,7 @@ export const billingModule = {
 		let remoteClient: ReturnType<typeof createRemoteBillingClient> | undefined;
 		let quotaService: QuotaService;
 
+		let quotaDao: ReturnType<typeof createQuotaDao> | undefined;
 		if (isRemote) {
 			if (!billingMode.remote) {
 				throw new Error(
@@ -75,8 +77,9 @@ export const billingModule = {
 					return subscription.plan === "pro" ? "pro" : "free";
 				},
 			});
+			quotaDao = createQuotaDao(ctx.db);
 			quotaService = createQuotaService({
-				dao: createQuotaDao(ctx.db),
+				dao: quotaDao,
 				plans: ctx.core.planService,
 				audit: ctx.core.auditService,
 				// Live array: ai appends its usage sink when it registers later
@@ -87,9 +90,13 @@ export const billingModule = {
 
 		const attachments = ctx.features.findDaos<{
 			daos: {
-				attachmentDao: AttachmentUsageDao;
+				attachmentDao: AttachmentUsageDao & {
+					existsByKey?: (key: string) => Promise<boolean>;
+				};
 				pendingUploadDao: PendingUploadUsageDao;
-				mediaAssetDao: MediaAssetUsageDao;
+				mediaAssetDao: MediaAssetUsageDao & {
+					existsByKey?: (key: string) => Promise<boolean>;
+				};
 			};
 		}>("attachments");
 		const storageUsageService = attachments
@@ -153,6 +160,34 @@ export const billingModule = {
 			// Frozen organizations keep this write path so the subscription
 			// can be managed or restored.
 			freezeWriteExempt: ["/billing"],
+			cleanupHandlers: [
+				...(quotaDao
+					? [
+							createQuotaCleanupHandler({
+								quotaDao,
+								quotaService,
+								storageExists: attachments
+									? async (key) =>
+											Boolean(
+												(await attachments.attachmentDao.existsByKey?.(key)) ||
+													(await attachments.mediaAssetDao.existsByKey?.(key)),
+											)
+									: undefined,
+							}),
+						]
+					: []),
+				...(isRemote
+					? []
+					: [
+							async (now: Date) => ({
+								deletedStripeEvents:
+									await ctx.daos.billingDao.deleteExpiredStripeEvents(
+										new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
+										500,
+									),
+							}),
+						]),
+			],
 			// Storage accounting is billing-internal (not part of the public
 			// service graph) but the attachments feature consumes it.
 			extras: {

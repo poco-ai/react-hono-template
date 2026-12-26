@@ -30,6 +30,13 @@ import {
 	createWebhookCleanupHandler,
 } from "../src/features/webhooks/services/webhook-delivery.service";
 import { handleScheduled } from "../src/scheduled";
+import {
+	seedIssue,
+	seedOrganization,
+	seedProject,
+	seedStatus,
+	seedUser,
+} from "./helpers/fixtures";
 import { createTestDb } from "./helpers/test-db";
 
 type InvitationRow = {
@@ -332,7 +339,7 @@ test("cleanup removes expired pending objects but keeps registered ones", async 
 				},
 				mediaAssetDao: {
 					findSupersededBefore: async () => [],
-					deleteById: async () => {},
+					deleteById: async () => true,
 					existsByKey: async () => false,
 				},
 				storage: {
@@ -415,7 +422,17 @@ test("superseded avatars and logos are deleted after the one-day grace period", 
 });
 
 test("an interrupted cleanup keeps its reservation until storage and quota both finish", async () => {
-	const { db } = createTestDb();
+	const { sqlite, db } = createTestDb();
+	seedOrganization(sqlite, { id: "org" });
+	seedUser(sqlite, { id: "user" });
+	seedProject(sqlite, { id: "p1", orgId: "org" });
+	seedStatus(sqlite, { id: "s1", orgId: "org" });
+	seedIssue(sqlite, {
+		id: "issue",
+		orgId: "org",
+		projectId: "p1",
+		statusId: "s1",
+	});
 	const pendingUploadDao = createPendingUploadDao(db);
 	const mediaAssetDao = createMediaAssetDao(db);
 	const attachmentDao = createAttachmentDao(db);

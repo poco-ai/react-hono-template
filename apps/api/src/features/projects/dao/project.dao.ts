@@ -1,5 +1,5 @@
 import { TERMINAL_STATUS_CATEGORIES } from "@workspace/shared";
-import { and, count, desc, eq, inArray, isNull, notInArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { issueStatuses, issues, projects } from "../../../db/schema";
 import type { Database } from "../../../db/types";
 import type { ProjectDto, ProjectIssueStats } from "../dto/project.dto";
@@ -83,44 +83,35 @@ export const createProjectDao = (db: Database) => ({
 	listIssueCountsByOrg: async (
 		orgId: string,
 	): Promise<Map<string, ProjectIssueStats>> => {
-		const notDeleted = and(
-			eq(issues.orgId, orgId),
-			isNull(issues.deletedAt),
-			// Archived issues are excluded from project statistics.
-			isNull(issues.archivedAt),
+		const terminalCategories = sql.join(
+			TERMINAL_STATUS_CATEGORIES.map((category) => sql`${category}`),
+			sql`, `,
 		);
-		const totals = await db
-			.select({ projectId: issues.projectId, value: count() })
-			.from(issues)
-			.where(notDeleted)
-			.groupBy(issues.projectId);
-		const open = await db
+		const rows = await db
 			.select({
-				// Joined table columns need unique SQL names — see drizzle-orm#6038.
 				projectId: issues.projectId.as("issue_project_id"),
-				value: count(),
+				total: count(),
+				open: sql<number>`coalesce(sum(case when ${issueStatuses.category} not in (${terminalCategories}) then 1 else 0 end), 0)`.as(
+					"open_count",
+				),
 			})
 			.from(issues)
 			.innerJoin(issueStatuses, eq(issueStatuses.id, issues.statusId))
 			.where(
 				and(
-					notDeleted,
-					notInArray(issueStatuses.category, [...TERMINAL_STATUS_CATEGORIES]),
+					eq(issues.orgId, orgId),
+					isNull(issues.deletedAt),
+					// Archived issues are excluded from project statistics.
+					isNull(issues.archivedAt),
 				),
 			)
 			.groupBy(issues.projectId);
 		const counts = new Map<string, ProjectIssueStats>();
-		for (const row of totals) {
+		for (const row of rows) {
 			counts.set(row.projectId, {
-				openIssueCount: 0,
-				totalIssueCount: row.value,
+				openIssueCount: Number(row.open ?? 0),
+				totalIssueCount: row.total,
 			});
-		}
-		for (const row of open) {
-			const entry = counts.get(row.projectId);
-			if (entry) {
-				entry.openIssueCount = row.value;
-			}
 		}
 		return counts;
 	},

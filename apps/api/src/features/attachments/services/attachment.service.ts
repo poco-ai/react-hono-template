@@ -104,7 +104,12 @@ export const createStorageCleanupHandler =
 					(await attachmentDao?.existsByKey(row.key)) ||
 					(await mediaAssetDao.existsByKey(row.key));
 				if (!registered) {
-					if (!storage) continue;
+					if (!storage) {
+						console.warn(
+							`[cleanup] pending upload ${row.key} expired without configured storage adapter; leaving pinned until storage is available`,
+						);
+						continue;
+					}
 					await storage.remove(row.key);
 				}
 				if (!registered && row.orgId) {
@@ -372,6 +377,10 @@ export const createAttachmentService = ({
 					"This object has already been registered",
 				);
 			}
+			const settleStatements = await storageUsage.prepareSettleHoldStatements?.(
+				orgId,
+				`storage:${input.key}`,
+			);
 			const attachment = await attachmentDao.create(
 				{
 					id: crypto.randomUUID(),
@@ -392,8 +401,13 @@ export const createAttachmentService = ({
 					input.filename,
 				),
 				input.key,
+				settleStatements
+					? (tx, claimed) => settleStatements(tx, claimed)
+					: undefined,
 			);
-			await storageUsage.settleHold(orgId, `storage:${input.key}`);
+			if (!settleStatements) {
+				await storageUsage.settleHold(orgId, `storage:${input.key}`);
+			}
 			const url = storage
 				? await storage.presignGet(
 						attachment.key,
@@ -445,15 +459,7 @@ export const createAttachmentService = ({
 					"Only the uploader or an organization admin can remove this attachment",
 				);
 			}
-			if (storage) {
-				try {
-					await storage.remove(attachment.key);
-				} catch (e) {
-					console.error("[attachment] storage delete failed:", e);
-				}
-			}
-			const before = await storageUsage.getOrgUsage(orgId);
-			await attachmentDao.delete(
+			const deleted = await attachmentDao.delete(
 				orgId,
 				attachmentId,
 				recordActivity(
@@ -465,14 +471,27 @@ export const createAttachmentService = ({
 					attachment.filename,
 				),
 			);
+			if (!deleted) {
+				throw new ApiError(
+					ApiErrorCode.ATTACHMENT_NOT_FOUND,
+					`Attachment ${attachmentId} not found`,
+				);
+			}
 			const after = await storageUsage.getOrgUsage(orgId);
 			await storageUsage.refundGauge(
 				orgId,
-				before.total,
+				after.total + deleted.size,
 				after.total,
-				attachment.id,
+				deleted.id,
 				actor.userId,
 			);
+			if (storage) {
+				try {
+					await storage.remove(deleted.key);
+				} catch (e) {
+					console.error("[attachment] storage delete failed:", e);
+				}
+			}
 			return { deleted: true };
 		},
 
@@ -579,6 +598,10 @@ export const createAttachmentService = ({
 					"This object has already been registered",
 				);
 			}
+			const settleStatements = await storageUsage.prepareSettleHoldStatements?.(
+				orgId,
+				`storage:${input.key}`,
+			);
 			const attachment = await attachmentDao.create(
 				{
 					id: crypto.randomUUID(),
@@ -601,8 +624,13 @@ export const createAttachmentService = ({
 					comment.id,
 				),
 				input.key,
+				settleStatements
+					? (tx, claimed) => settleStatements(tx, claimed)
+					: undefined,
 			);
-			await storageUsage.settleHold(orgId, `storage:${input.key}`);
+			if (!settleStatements) {
+				await storageUsage.settleHold(orgId, `storage:${input.key}`);
+			}
 			const [result] = await withUrls([attachment]);
 			await webhooks?.dispatch(
 				orgId,
@@ -659,15 +687,7 @@ export const createAttachmentService = ({
 					"Only the uploader, comment author, or an organization admin can remove this attachment",
 				);
 			}
-			if (storage) {
-				try {
-					await storage.remove(attachment.key);
-				} catch (error) {
-					console.error("[attachment] storage delete failed:", error);
-				}
-			}
-			const before = await storageUsage.getOrgUsage(orgId);
-			await attachmentDao.delete(
+			const deleted = await attachmentDao.delete(
 				orgId,
 				attachmentId,
 				recordActivity(
@@ -680,14 +700,27 @@ export const createAttachmentService = ({
 					comment.id,
 				),
 			);
+			if (!deleted) {
+				throw new ApiError(
+					ApiErrorCode.ATTACHMENT_NOT_FOUND,
+					`Attachment ${attachmentId} not found`,
+				);
+			}
 			const after = await storageUsage.getOrgUsage(orgId);
 			await storageUsage.refundGauge(
 				orgId,
-				before.total,
+				after.total + deleted.size,
 				after.total,
-				attachment.id,
+				deleted.id,
 				actor.userId,
 			);
+			if (storage) {
+				try {
+					await storage.remove(deleted.key);
+				} catch (error) {
+					console.error("[attachment] storage delete failed:", error);
+				}
+			}
 			return { deleted: true };
 		},
 
@@ -709,6 +742,10 @@ export const createAttachmentService = ({
 		keysForComment: async (orgId: string, commentId: string) =>
 			attachmentDao.listKeysForCommentThread(orgId, commentId),
 
+		/** Storage keys and total byte size for a comment thread. */
+		threadObjectsForComment: async (orgId: string, commentId: string) =>
+			attachmentDao.listObjectsForCommentThread(orgId, commentId),
+
 		/**
 		 * Deletes the attachment rows of a comment thread. The comments feature
 		 * calls this before removing the comments when the attachments slice is
@@ -717,6 +754,12 @@ export const createAttachmentService = ({
 		deleteCommentThreadRows: async (orgId: string, commentId: string) => {
 			await attachmentDao.deleteForCommentThread(orgId, commentId);
 		},
+
+		deleteCommentThreadStatements: (
+			tx: Parameters<typeof attachmentDao.deleteForCommentThreadStatement>[0],
+			orgId: string,
+			commentId: string,
+		) => [attachmentDao.deleteForCommentThreadStatement(tx, orgId, commentId)],
 
 		/** Best-effort object removal; call only after the rows are gone. */
 		removeObjects: async (keys: string[]) => {

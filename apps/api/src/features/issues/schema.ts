@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { SchemaKit } from "../../db/kit";
 
@@ -79,6 +80,21 @@ export const defineIssuesTables = (kit: SchemaKit) => {
 			index("issues_orgId_parentId_idx").on(table.orgId, table.parentId),
 			index("issues_orgId_cycleId_idx").on(table.orgId, table.cycleId),
 			index("issues_orgId_archivedAt_idx").on(table.orgId, table.archivedAt),
+			index("issues_org_project_active_updated_idx").on(
+				table.orgId,
+				table.projectId,
+				table.deletedAt,
+				table.archivedAt,
+				sql`${table.updatedAt} desc`,
+				sql`${table.id} asc`,
+			),
+			index("issues_org_active_updated_idx").on(
+				table.orgId,
+				table.deletedAt,
+				table.archivedAt,
+				sql`${table.updatedAt} desc`,
+				sql`${table.id} asc`,
+			),
 		],
 	);
 

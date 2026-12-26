@@ -4,7 +4,11 @@ import { authRelations } from "./auth-schema";
 import type { Database } from "./types";
 
 export const openPostgresDatabase = (databaseUrl: string) => {
-	const client = postgres(databaseUrl, { max: 10 });
+	const client = postgres(databaseUrl, {
+		max: 10,
+		idle_timeout: 20,
+		connect_timeout: 10,
+	});
 	const db = drizzle({
 		client,
 		relations: authRelations,

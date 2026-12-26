@@ -65,9 +65,7 @@ export const runBatch = async <const T extends readonly unknown[]>(
 			statements as unknown as readonly BatchItem[],
 		) as Promise<BatchResults<T>>;
 	}
-	const results: unknown[] = [];
-	for (const statement of statements) {
-		results.push(await statement);
-	}
-	return results as unknown as BatchResults<T>;
+	throw new Error(
+		"SQLite database does not expose batch(); refusing non-atomic multi-statement execution",
+	);
 };

@@ -208,7 +208,11 @@ export const createWebhookService = ({
 			}
 			const hook = await requireWebhook(orgId, delivery.webhookId);
 			await deliveries.redeliver(orgId, delivery, hook, background);
-			return { ...delivery, status: "pending", attempts: 0 };
+			return {
+				...delivery,
+				status: "pending",
+				attempts: 0,
+			};
 		},
 	};
 };

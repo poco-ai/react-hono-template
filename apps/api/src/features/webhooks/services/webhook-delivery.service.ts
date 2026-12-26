@@ -1,4 +1,4 @@
-import { isAllowedWebhookUrl } from "@workspace/shared";
+import { ApiError, ApiErrorCode, isAllowedWebhookUrl } from "@workspace/shared";
 import type { BackgroundFn } from "../../../core/lib/background";
 import type { CleanupHandler } from "../../../core/lib/ports/cleanup";
 import {
@@ -23,20 +23,32 @@ export {
 } from "../../../core/lib/ports/webhooks";
 
 const WEBHOOK_TIMEOUT_MS = 5_000;
+const WEBHOOK_DELIVERY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const WEBHOOK_DELIVERY_CLEANUP_LIMIT = 500;
 
 /**
  * Periodic cleanup contribution of the webhooks feature: fails abandoned
- * deliveries so queue retries cannot resurrect them later.
+ * deliveries so queue retries cannot resurrect them later, and prunes old logs.
  */
 export const createWebhookCleanupHandler =
-	(deliveryDao: Pick<WebhookDeliveryDao, "failAbandoned">): CleanupHandler =>
+	(
+		deliveryDao: Pick<WebhookDeliveryDao, "failAbandoned"> & {
+			deleteOlderThan?: WebhookDeliveryDao["deleteOlderThan"];
+		},
+	): CleanupHandler =>
 	async (now) => {
 		const failedDeliveries = await deliveryDao.failAbandoned(
 			new Date(now.getTime() - ABANDONED_DELIVERY_AGE_MS),
 			now,
 			ABANDONED_DELIVERY_ERROR,
 		);
-		return { failedDeliveries };
+		const deletedDeliveries = deliveryDao.deleteOlderThan
+			? await deliveryDao.deleteOlderThan(
+					new Date(now.getTime() - WEBHOOK_DELIVERY_RETENTION_MS),
+					WEBHOOK_DELIVERY_CLEANUP_LIMIT,
+				)
+			: 0;
+		return { failedDeliveries, deletedDeliveries };
 	};
 
 export type WebhookTarget = {
@@ -128,14 +140,16 @@ export const createWebhookDeliveryService = ({
 		event: string,
 		payload: string,
 	) => {
+		const attemptToken = crypto.randomUUID();
 		// The queue send may have committed even though it threw; claiming here
 		// makes the in-process fallback and the consumer mutually exclusive.
-		if (!(await deliveryDao.claimAttempt(deliveryId, 1))) {
+		if (!(await deliveryDao.claimAttempt(deliveryId, 1, attemptToken))) {
 			return;
 		}
 		const result = await postWebhook(deliveryId, url, secret, event, payload);
 		await deliveryDao.recordAttempt(deliveryId, {
 			attempts: 1,
+			attemptToken,
 			status: result.success ? "success" : "failed",
 			responseStatus: result.responseStatus,
 			lastError: result.lastError,
@@ -224,7 +238,13 @@ export const createWebhookDeliveryService = ({
 			hook: WebhookTarget,
 			background?: BackgroundFn,
 		) => {
-			await deliveryDao.resetForRedelivery(orgId, delivery.id);
+			const reset = await deliveryDao.resetForRedelivery(orgId, delivery.id);
+			if (!reset) {
+				throw new ApiError(
+					ApiErrorCode.CONFLICT,
+					"Webhook delivery attempt is currently in flight",
+				);
+			}
 			await scheduleDelivery(
 				delivery.id,
 				{
@@ -288,7 +308,12 @@ export const createWebhookDeliveryService = ({
 			// POST. A message re-delivered after an ack was lost, or a duplicate
 			// of an already-successful delivery, loses the claim and is acked
 			// without contacting the customer endpoint again.
-			const claimed = await deliveryDao.claimAttempt(delivery.id, attempts);
+			const attemptToken = crypto.randomUUID();
+			const claimed = await deliveryDao.claimAttempt(
+				delivery.id,
+				attempts,
+				attemptToken,
+			);
 			if (!claimed) {
 				return "duplicate";
 			}
@@ -301,6 +326,7 @@ export const createWebhookDeliveryService = ({
 			);
 			await deliveryDao.recordAttempt(delivery.id, {
 				attempts,
+				attemptToken,
 				status: result.success ? "success" : "failed",
 				responseStatus: result.responseStatus,
 				lastError: result.lastError,

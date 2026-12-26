@@ -1,4 +1,5 @@
-import { and, count, desc, eq, lt, ne } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, lt, ne, or } from "drizzle-orm";
+import { ABANDONED_DELIVERY_AGE_MS } from "../../../core/lib/ports/webhooks";
 import { runBatch } from "../../../db/run-batch";
 import { webhookDeliveries } from "../../../db/schema";
 import type { Database } from "../../../db/types";
@@ -9,12 +10,15 @@ import type {
 
 type WebhookDeliveryRow = typeof webhookDeliveries.$inferSelect;
 
-const toDeliveryDto = (row: WebhookDeliveryRow): WebhookDeliveryDto => ({
-	...row,
-	lastAttemptAt: row.lastAttemptAt ? row.lastAttemptAt.toISOString() : null,
-	createdAt: row.createdAt.toISOString(),
-	updatedAt: row.updatedAt.toISOString(),
-});
+const toDeliveryDto = (row: WebhookDeliveryRow): WebhookDeliveryDto => {
+	const { attemptToken: _attemptToken, ...rest } = row;
+	return {
+		...rest,
+		lastAttemptAt: row.lastAttemptAt ? row.lastAttemptAt.toISOString() : null,
+		createdAt: row.createdAt.toISOString(),
+		updatedAt: row.updatedAt.toISOString(),
+	};
+};
 
 export type WebhookDeliveryInsert = {
 	id: string;
@@ -27,6 +31,7 @@ export type WebhookDeliveryInsert = {
 
 export type WebhookDeliveryAttemptPatch = {
 	attempts: number;
+	attemptToken?: string | null;
 	status: string;
 	responseStatus: number | null;
 	lastError: string | null;
@@ -94,15 +99,19 @@ export const createWebhookDeliveryDao = (db: Database) => ({
 	 *
 	 * Returns false when the delivery already succeeded or when this attempt
 	 * number was already claimed (`attempts` is written first), i.e. the
-	 * message is a duplicate caused by at-least-once queue delivery. The
-	 * conditional UPDATE keeps the check-and-set in a single statement so two
-	 * concurrent consumers cannot both POST.
+	 * message is a duplicate caused by at-least-once queue delivery. Writing
+	 * `attemptToken` fences off stale workers across manual redeliveries.
 	 */
-	claimAttempt: async (id: string, attempt: number): Promise<boolean> => {
+	claimAttempt: async (
+		id: string,
+		attempt: number,
+		attemptToken?: string,
+	): Promise<boolean> => {
 		const rows = await db
 			.update(webhookDeliveries)
 			.set({
 				attempts: attempt,
+				attemptToken: attemptToken ?? crypto.randomUUID(),
 				status: "pending",
 				updatedAt: new Date(),
 			})
@@ -120,27 +129,77 @@ export const createWebhookDeliveryDao = (db: Database) => ({
 	recordAttempt: async (
 		id: string,
 		patch: WebhookDeliveryAttemptPatch,
-	): Promise<void> => {
-		await db
+	): Promise<boolean> => {
+		const { attemptToken, ...fields } = patch;
+		const rows = await db
 			.update(webhookDeliveries)
-			.set(patch)
+			.set(fields)
 			.where(
 				and(
 					eq(webhookDeliveries.id, id),
 					eq(webhookDeliveries.attempts, patch.attempts),
+					attemptToken !== undefined
+						? attemptToken === null
+							? isNull(webhookDeliveries.attemptToken)
+							: eq(webhookDeliveries.attemptToken, attemptToken)
+						: undefined,
 				),
-			);
-	},
-
-	resetForRedelivery: async (orgId: string, id: string): Promise<boolean> => {
-		const rows = await db
-			.update(webhookDeliveries)
-			.set({ status: "pending", attempts: 0, lastError: null })
-			.where(
-				and(eq(webhookDeliveries.orgId, orgId), eq(webhookDeliveries.id, id)),
 			)
 			.returning({ id: webhookDeliveries.id });
 		return rows.length > 0;
+	},
+
+	/**
+	 * Resets a delivery for manual redelivery and clears `attemptToken` so any
+	 * stale worker cannot overwrite the new run. Refuses while an attempt is
+	 * actively in flight (within the abandoned-delivery window).
+	 */
+	resetForRedelivery: async (
+		orgId: string,
+		id: string,
+		now: Date = new Date(),
+	): Promise<boolean> => {
+		const staleBefore = new Date(now.getTime() - ABANDONED_DELIVERY_AGE_MS);
+		const rows = await db
+			.update(webhookDeliveries)
+			.set({
+				status: "pending",
+				attempts: 0,
+				attemptToken: null,
+				lastError: null,
+				updatedAt: now,
+			})
+			.where(
+				and(
+					eq(webhookDeliveries.orgId, orgId),
+					eq(webhookDeliveries.id, id),
+					or(
+						ne(webhookDeliveries.status, "pending"),
+						eq(webhookDeliveries.attempts, 0),
+						lt(webhookDeliveries.updatedAt, staleBefore),
+					),
+				),
+			)
+			.returning({ id: webhookDeliveries.id });
+		return rows.length > 0;
+	},
+
+	/** Bounded retention delete for old webhook delivery logs. */
+	deleteOlderThan: async (before: Date, limit: number): Promise<number> => {
+		const rows = await db
+			.delete(webhookDeliveries)
+			.where(
+				inArray(
+					webhookDeliveries.id,
+					db
+						.select({ id: webhookDeliveries.id })
+						.from(webhookDeliveries)
+						.where(lt(webhookDeliveries.createdAt, before))
+						.limit(limit),
+				),
+			)
+			.returning({ id: webhookDeliveries.id });
+		return rows.length;
 	},
 
 	listByWebhook: async (
@@ -158,7 +217,7 @@ export const createWebhookDeliveryDao = (db: Database) => ({
 				.select()
 				.from(webhookDeliveries)
 				.where(where)
-				.orderBy(desc(webhookDeliveries.createdAt))
+				.orderBy(desc(webhookDeliveries.createdAt), desc(webhookDeliveries.id))
 				.limit(pageSize)
 				.offset((page - 1) * pageSize),
 			tx.select({ value: count() }).from(webhookDeliveries).where(where),
@@ -182,7 +241,7 @@ export const createWebhookDeliveryDao = (db: Database) => ({
 				.select()
 				.from(webhookDeliveries)
 				.where(where)
-				.orderBy(desc(webhookDeliveries.createdAt))
+				.orderBy(desc(webhookDeliveries.createdAt), desc(webhookDeliveries.id))
 				.limit(pageSize)
 				.offset((page - 1) * pageSize),
 			tx.select({ value: count() }).from(webhookDeliveries).where(where),

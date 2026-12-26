@@ -420,7 +420,7 @@ export const createIssueService = ({
 				);
 			}
 			assertProjectWritable(project);
-			const labelIds = input.labelIds ?? [];
+			const labelIds = [...new Set(input.labelIds ?? [])];
 			if (labelIds.length > 0) {
 				const found = await labelDao.findByIds(orgId, labelIds);
 				if (found.length !== labelIds.length) {
@@ -534,9 +534,12 @@ export const createIssueService = ({
 			}
 			const project = await projectDao.findById(orgId, issue.projectId);
 			assertProjectWritable(project);
-			if (input.labelIds) {
-				const found = await labelDao.findByIds(orgId, input.labelIds);
-				if (found.length !== input.labelIds.length) {
+			const uniqueLabelIds = input.labelIds
+				? [...new Set(input.labelIds)]
+				: undefined;
+			if (uniqueLabelIds) {
+				const found = await labelDao.findByIds(orgId, uniqueLabelIds);
+				if (found.length !== uniqueLabelIds.length) {
 					throw new ApiError(
 						ApiErrorCode.LABEL_NOT_FOUND,
 						"One or more labels do not exist in this organization",

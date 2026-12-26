@@ -184,26 +184,34 @@ export const createCommentDao = (db: Database) => ({
 	 * quota rows that outlive their comment. Storage objects are the caller's
 	 * concern and must be removed only after this commit succeeds.
 	 */
-	delete: async (orgId: string, id: string): Promise<boolean> => {
-		const replyIds = db
-			.select({ id: comments.id })
-			.from(comments)
-			.where(and(eq(comments.orgId, orgId), eq(comments.parentId, id)));
-		const threadComment = (column: AnySQLiteColumn) =>
-			or(eq(column, id), inArray(column, replyIds));
-		const results = await runBatch(db, (tx) => [
-			tx
-				.delete(commentReactions)
-				.where(threadComment(commentReactions.commentId)),
-			tx
-				.delete(commentMentions)
-				.where(threadComment(commentMentions.commentId)),
-			tx
-				.delete(comments)
-				.where(and(eq(comments.orgId, orgId), threadComment(comments.id)))
-				.returning({ id: comments.id }),
-		]);
-		const deleted = results[2] as { id: string }[];
+	delete: async (
+		orgId: string,
+		id: string,
+		extraStatements?: (tx: Database) => BatchItem<"sqlite">[],
+	): Promise<boolean> => {
+		const results = await runBatch(db, (tx) => {
+			const replyIds = tx
+				.select({ id: comments.id })
+				.from(comments)
+				.where(and(eq(comments.orgId, orgId), eq(comments.parentId, id)));
+			const threadComment = (column: AnySQLiteColumn) =>
+				or(eq(column, id), inArray(column, replyIds));
+			const extra = extraStatements ? extraStatements(tx) : [];
+			return [
+				...extra,
+				tx
+					.delete(commentReactions)
+					.where(threadComment(commentReactions.commentId)),
+				tx
+					.delete(commentMentions)
+					.where(threadComment(commentMentions.commentId)),
+				tx
+					.delete(comments)
+					.where(and(eq(comments.orgId, orgId), threadComment(comments.id)))
+					.returning({ id: comments.id }),
+			];
+		});
+		const deleted = results[results.length - 1] as { id: string }[];
 		return deleted.some((row) => row.id === id);
 	},
 

@@ -18,7 +18,7 @@ import { createStatusDao } from "../src/features/statuses/dao/status.dao";
 import { createIssueTemplateDao } from "../src/features/templates/dao/issue-template.dao";
 import { createIssueTemplateService } from "../src/features/templates/services/issue-template.service";
 import { createRoutes } from "../src/routes";
-import { seedProject, seedStatus } from "./helpers/fixtures";
+import { seedProject, seedStatus, seedUser } from "./helpers/fixtures";
 import { fullFreezeWriteExempt } from "./helpers/route-contributions";
 import { createTestDb } from "./helpers/test-db";
 
@@ -36,6 +36,7 @@ const USER = "user-1";
 
 const setup = () => {
 	const { sqlite, db } = createTestDb();
+	seedUser(sqlite, { id: USER });
 	for (const [id, orgId, key] of [
 		[PROJECT, ORG, "WEB"],
 		[OTHER_PROJECT, ORG, "API"],

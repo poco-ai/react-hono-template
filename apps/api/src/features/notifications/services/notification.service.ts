@@ -246,6 +246,15 @@ export const createNotificationService = ({
 			await notificationDao.clearCommentReferences(orgId, commentIds);
 		},
 
+		clearCommentReferencesStatements: (
+			tx: Parameters<
+				typeof notificationDao.clearCommentReferencesStatements
+			>[0],
+			orgId: string,
+			commentIds: string[],
+		) =>
+			notificationDao.clearCommentReferencesStatements(tx, orgId, commentIds),
+
 		onIssueCreated,
 
 		/**

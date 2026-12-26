@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createWebhookDeliveryDao } from "../src/features/webhooks/dao/webhook-delivery.dao";
+import { seedOrganization } from "./helpers/fixtures";
 import { createTestDb } from "./helpers/test-db";
 
 /**
@@ -9,7 +10,11 @@ import { createTestDb } from "./helpers/test-db";
  * real migrations so the column/index shape matches production D1.
  */
 const seedDelivery = async () => {
-	const { db } = createTestDb();
+	const { db, sqlite } = createTestDb();
+	seedOrganization(sqlite, { id: "org-1" });
+	sqlite.run(
+		"INSERT INTO webhooks (id, org_id, url, secret, events, active) VALUES ('hook-1', 'org-1', 'https://example.com/hook', 'secret', '[]', 1)",
+	);
 	const dao = createWebhookDeliveryDao(db);
 	await dao.create({
 		id: "del-1",

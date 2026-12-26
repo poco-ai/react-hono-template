@@ -1,3 +1,6 @@
+import type { BatchItem } from "drizzle-orm/batch";
+import type { Database } from "../../../db/types";
+
 /**
  * Port: attachment lookup surface consumed by comment workflows.
  *
@@ -40,12 +43,23 @@ export type AttachmentFileLookup = {
 	) => Promise<Map<string, AttachmentFileSummary[]>>;
 	/** Storage keys for a comment and its replies; read before deleting rows. */
 	keysForComment: (orgId: string, commentId: string) => Promise<string[]>;
+	/** Storage keys plus exact byte total for a comment thread (used for refunds). */
+	threadObjectsForComment?: (
+		orgId: string,
+		commentId: string,
+	) => Promise<{ keys: string[]; totalBytes: number }>;
 	/**
 	 * Deletes the attachment rows of a comment thread. Comments call this
 	 * before removing the comments so D1's explicit child deletes still happen
 	 * when the attachments slice is enabled.
 	 */
 	deleteCommentThreadRows: (orgId: string, commentId: string) => Promise<void>;
+	/** Composable batch statements so comment deletion runs atomically. */
+	deleteCommentThreadStatements?: (
+		tx: Database,
+		orgId: string,
+		commentId: string,
+	) => BatchItem<"sqlite">[];
 	/** Best-effort object removal; call only after the rows are gone. */
 	removeObjects: (keys: string[]) => Promise<void>;
 };

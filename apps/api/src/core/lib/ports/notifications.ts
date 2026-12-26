@@ -1,4 +1,6 @@
 import type { NotificationType } from "@workspace/shared";
+import type { BatchItem } from "drizzle-orm/batch";
+import type { Database } from "../../../db/types";
 
 /**
  * Ports: notification fan-out shapes consumed by issue/comment/recurrence
@@ -68,6 +70,12 @@ export type CommentNotifications = {
 		orgId: string,
 		commentIds: string[],
 	) => Promise<void>;
+	/** Composable batch statements so comment deletion clears refs atomically. */
+	clearCommentReferencesStatements?: (
+		tx: Database,
+		orgId: string,
+		commentIds: string[],
+	) => BatchItem<"sqlite">[];
 };
 
 /** Shape used by the recurrence cron. */

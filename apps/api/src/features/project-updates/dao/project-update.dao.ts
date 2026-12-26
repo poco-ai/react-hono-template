@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { user } from "../../../db/auth-schema";
 import { runBatch } from "../../../db/run-batch";
@@ -53,18 +53,42 @@ export const createProjectUpdateDao = (db: Database) => {
 		);
 
 	/**
-	 * Rollup write kept in the same batch as the update row: the report being
-	 * written is the newest health signal, so it wins on projects.health.
+	 * Rollup write kept in the same batch as the update row: only updates
+	 * `projects.health` when `updateId` still exists and is the newest update
+	 * with a non-null health (by `created_at, id`).
 	 */
 	const syncProjectHealthStatement = (
+		tx: Database,
 		orgId: string,
 		projectId: string,
 		health: string,
+		updateId: string,
 	): BatchItem<"sqlite"> =>
-		db
+		tx
 			.update(projects)
 			.set({ health })
-			.where(and(eq(projects.orgId, orgId), eq(projects.id, projectId)));
+			.where(
+				and(
+					eq(projects.orgId, orgId),
+					eq(projects.id, projectId),
+					sql`exists (
+						select 1 from ${projectUpdates} as target
+						where target.org_id = ${orgId}
+							and target.project_id = ${projectId}
+							and target.id = ${updateId}
+							and not exists (
+								select 1 from ${projectUpdates} as newer
+								where newer.org_id = ${orgId}
+									and newer.project_id = ${projectId}
+									and newer.health is not null
+									and (
+										newer.created_at > target.created_at
+										or (newer.created_at = target.created_at and newer.id > target.id)
+									)
+							)
+					)`,
+				),
+			);
 
 	return {
 		listByProject: async (
@@ -120,7 +144,13 @@ export const createProjectUpdateDao = (db: Database) => {
 				];
 				if (data.health !== null) {
 					statements.push(
-						syncProjectHealthStatement(data.orgId, data.projectId, data.health),
+						syncProjectHealthStatement(
+							tx,
+							data.orgId,
+							data.projectId,
+							data.health,
+							data.id,
+						),
 					);
 				}
 				return statements;
@@ -166,7 +196,7 @@ export const createProjectUpdateDao = (db: Database) => {
 				}
 				if (typeof patch.health === "string") {
 					statements.push(
-						syncProjectHealthStatement(orgId, projectId, patch.health),
+						syncProjectHealthStatement(tx, orgId, projectId, patch.health, id),
 					);
 				}
 				return statements;

@@ -1,4 +1,5 @@
 import { and, count, eq, inArray, isNull } from "drizzle-orm";
+import { queryInChunks } from "../../../core/dao/chunk";
 import { issueLabels, issues, labels } from "../../../db/schema";
 import type { Database } from "../../../db/types";
 import type { LabelDto } from "../dto/label.dto";
@@ -36,13 +37,12 @@ export const createLabelDao = (db: Database) => ({
 	},
 
 	findByIds: async (orgId: string, ids: string[]): Promise<LabelDto[]> => {
-		if (ids.length === 0) {
-			return [];
-		}
-		const rows = await db
-			.select()
-			.from(labels)
-			.where(and(eq(labels.orgId, orgId), inArray(labels.id, ids)));
+		const rows = await queryInChunks(ids, (chunk) =>
+			db
+				.select()
+				.from(labels)
+				.where(and(eq(labels.orgId, orgId), inArray(labels.id, chunk))),
+		);
 		return rows.map(toLabelDto);
 	},
 

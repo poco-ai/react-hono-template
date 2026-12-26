@@ -1,10 +1,11 @@
 import type { PlanName } from "@workspace/shared";
-import { count, desc, eq, or, type SQL, sql } from "drizzle-orm";
+import { count, desc, eq, isNull, type SQL, sql } from "drizzle-orm";
 import { organization, user as userTable } from "../../db/auth-schema";
 import { runBatch } from "../../db/run-batch";
 import { issues, subscriptions } from "../../db/schema";
 import type { Database } from "../../db/types";
 import type { AdminStatsDto, ListAdminOrgsDto } from "../dto/admin-org.dto";
+import { instrMatch } from "./search-sql";
 
 /**
  * Truthful single-org projection: the real plan from the subscription join.
@@ -56,13 +57,8 @@ export const createOrganizationDao = (db: Database) => ({
 		pageSize: number;
 		search: string;
 	}): Promise<ListAdminOrgsDto> => {
-		const escapeLike = (value: string) =>
-			value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 		const where: SQL | undefined = search
-			? or(
-					sql`${organization.name} like ${`%${escapeLike(search)}%`} escape '\\'`,
-					sql`${organization.slug} like ${`%${escapeLike(search)}%`} escape '\\'`,
-				)
+			? instrMatch(search, organization.name, organization.slug)
 			: undefined;
 		const [rows, totals] = await runBatch(db, (tx) => [
 			tx
@@ -79,14 +75,14 @@ export const createOrganizationDao = (db: Database) => ({
 							Number,
 						),
 					issues:
-						sql`(select count(*) from issues where issues.org_id = ${organization.id})`.mapWith(
+						sql`(select count(*) from issues where issues.org_id = ${organization.id} and issues.deleted_at is null)`.mapWith(
 							Number,
 						),
 				})
 				.from(organization)
 				.leftJoin(subscriptions, eq(subscriptions.orgId, organization.id))
 				.where(where)
-				.orderBy(desc(organization.createdAt))
+				.orderBy(desc(organization.createdAt), desc(organization.id))
 				.limit(pageSize)
 				.offset((page - 1) * pageSize),
 			tx.select({ value: count() }).from(organization).where(where),
@@ -122,7 +118,10 @@ export const createOrganizationDao = (db: Database) => ({
 		const [users, orgs, issueRows, proOrgs] = await runBatch(db, (tx) => [
 			tx.select({ value: count() }).from(userTable),
 			tx.select({ value: count() }).from(organization),
-			tx.select({ value: count() }).from(issues),
+			tx
+				.select({ value: count() })
+				.from(issues)
+				.where(isNull(issues.deletedAt)),
 			tx
 				.select({ value: count() })
 				.from(subscriptions)

@@ -96,7 +96,7 @@ export const createApiKeyDao = (db: Database) => ({
 				.select(LIST_COLUMNS)
 				.from(apiKeys)
 				.where(where)
-				.orderBy(desc(apiKeys.createdAt))
+				.orderBy(desc(apiKeys.createdAt), desc(apiKeys.id))
 				.limit(pageSize)
 				.offset((page - 1) * pageSize),
 			tx.select({ value: count() }).from(apiKeys).where(where),

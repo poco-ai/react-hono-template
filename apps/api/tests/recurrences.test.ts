@@ -27,6 +27,7 @@ import {
 	seedOrganization,
 	seedProject,
 	seedStatus,
+	seedUser,
 } from "./helpers/fixtures";
 import { createTestDb } from "./helpers/test-db";
 
@@ -54,6 +55,7 @@ const setup = (
 	} = {},
 ) => {
 	const { sqlite, db } = createTestDb();
+	seedUser(sqlite, { id: USER });
 	seedOrganization(sqlite, { id: ORG, frozen: options.frozen });
 	seedOrganization(sqlite, { id: OTHER_ORG });
 	for (const [id, orgId, key, archived] of [
@@ -76,6 +78,17 @@ const setup = (
 		["s-other", OTHER_ORG, "Other", true],
 	] as const) {
 		seedStatus(sqlite, { id, orgId, name, isDefault });
+	}
+	for (const [id, name] of [
+		["label-1", "Label 1"],
+		["label-2", "Label 2"],
+	] as const) {
+		sqlite.run(
+			"INSERT INTO labels (id, org_id, name) VALUES (?, ?, ?)",
+			id,
+			ORG,
+			name,
+		);
 	}
 	const addIssue = (
 		id: string,
@@ -119,7 +132,10 @@ const setup = (
 	};
 	const statusService = {
 		resolveStatus: async (orgId: string, input: { statusId?: string }) => {
-			if (input.statusId === "missing-status") {
+			if (
+				input.statusId === "missing-status" ||
+				input.statusId === "s-broken"
+			) {
 				throw new ApiError(ApiErrorCode.STATUS_NOT_FOUND, "Status not found");
 			}
 			return {
@@ -737,9 +753,10 @@ test("a failing recurrence does not abort the remaining due rows", async () => {
 		cadence: "daily",
 		nextRunAt: "2026-06-01T00:00:00.000Z",
 	});
-	// Simulate a status deleted after the recurrence was created.
+	// Simulate a status rejected during issue creation while keeping valid FKs.
+	seedStatus(sqlite, { id: "s-broken", orgId: ORG, name: "Broken" });
 	sqlite.run(
-		"UPDATE issue_recurrences SET status_id = 'missing-status' WHERE id = ?",
+		"UPDATE issue_recurrences SET status_id = 's-broken' WHERE id = ?",
 		broken.id,
 	);
 	await createRecurrence(service, {
@@ -776,9 +793,10 @@ test("a failed issue creation rolls the claim back so the next tick retries", as
 		cadence: "daily",
 		nextRunAt: "2026-06-01T00:00:00.000Z",
 	});
-	// Simulate a status deleted after the recurrence was created.
+	// Simulate a status rejected during issue creation while keeping valid FKs.
+	seedStatus(sqlite, { id: "s-broken", orgId: ORG, name: "Broken" });
 	sqlite.run(
-		"UPDATE issue_recurrences SET status_id = 'missing-status' WHERE id = ?",
+		"UPDATE issue_recurrences SET status_id = 's-broken' WHERE id = ?",
 		recurrence.id,
 	);
 	const errors: unknown[][] = [];

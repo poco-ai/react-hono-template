@@ -3,7 +3,8 @@ import type { SchemaKit } from "../db/kit";
 
 /** Identity, organization, audit and activity tables owned by core. */
 export const defineCoreTables = (kit: SchemaKit) => {
-	const { sqliteTable, text, integer, index, timestampDefault } = kit;
+	const { sqliteTable, text, integer, index, uniqueIndex, timestampDefault } =
+		kit;
 
 	const user = sqliteTable("user", {
 		id: text("id").primaryKey(),
@@ -46,7 +47,10 @@ export const defineCoreTables = (kit: SchemaKit) => {
 				.notNull()
 				.references(() => user.id, { onDelete: "cascade" }),
 		},
-		(table) => [index("session_userId_idx").on(table.userId)],
+		(table) => [
+			index("session_userId_idx").on(table.userId),
+			index("session_expiresAt_idx").on(table.expiresAt),
+		],
 	);
 
 	const account = sqliteTable(
@@ -94,7 +98,10 @@ export const defineCoreTables = (kit: SchemaKit) => {
 				.$onUpdate(() => /* @__PURE__ */ new Date())
 				.notNull(),
 		},
-		(table) => [index("verification_identifier_idx").on(table.identifier)],
+		(table) => [
+			index("verification_identifier_idx").on(table.identifier),
+			index("verification_expiresAt_idx").on(table.expiresAt),
+		],
 	);
 
 	const organization = sqliteTable("organization", {
@@ -133,6 +140,10 @@ export const defineCoreTables = (kit: SchemaKit) => {
 				.notNull(),
 		},
 		(table) => [
+			uniqueIndex("member_orgId_userId_uq").on(
+				table.organizationId,
+				table.userId,
+			),
 			index("member_organizationId_idx").on(table.organizationId),
 			index("member_userId_idx").on(table.userId),
 		],
@@ -161,8 +172,15 @@ export const defineCoreTables = (kit: SchemaKit) => {
 				.notNull(),
 		},
 		(table) => [
+			uniqueIndex("invitation_pending_orgId_email_uq")
+				.on(table.organizationId, sql`lower(${table.email})`)
+				.where(sql`${table.status} = 'pending'`),
 			index("invitation_organizationId_idx").on(table.organizationId),
 			index("invitation_email_idx").on(table.email),
+			index("invitation_status_expiresAt_idx").on(
+				table.status,
+				table.expiresAt,
+			),
 		],
 	);
 
@@ -313,24 +331,33 @@ export const defineCoreTables = (kit: SchemaKit) => {
 	// too), so the table lives with core; the billing feature owns the writes
 	// and the surrounding quota ledger tables.
 	// ---------------------------------------------------------------------------
-	const subscriptions = sqliteTable("subscriptions", {
-		orgId: text("org_id")
-			.primaryKey()
-			.references(kit.ref("organization", "id"), { onDelete: "cascade" }),
-		plan: text("plan").notNull().default("free"),
-		status: text("status").notNull().default("active"),
-		stripeCustomerId: text("stripe_customer_id"),
-		stripeSubscriptionId: text("stripe_subscription_id"),
-		seats: integer("seats").notNull().default(0),
-		currentPeriodEnd: integer("current_period_end", { mode: "timestamp_ms" }),
-		createdAt: integer("created_at", { mode: "timestamp_ms" })
-			.default(timestampDefault)
-			.notNull(),
-		updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-			.default(timestampDefault)
-			.$onUpdate(() => /* @__PURE__ */ new Date())
-			.notNull(),
-	});
+	const subscriptions = sqliteTable(
+		"subscriptions",
+		{
+			orgId: text("org_id")
+				.primaryKey()
+				.references(kit.ref("organization", "id"), { onDelete: "cascade" }),
+			plan: text("plan").notNull().default("free"),
+			status: text("status").notNull().default("active"),
+			stripeCustomerId: text("stripe_customer_id"),
+			stripeSubscriptionId: text("stripe_subscription_id"),
+			seats: integer("seats").notNull().default(0),
+			currentPeriodEnd: integer("current_period_end", { mode: "timestamp_ms" }),
+			createdAt: integer("created_at", { mode: "timestamp_ms" })
+				.default(timestampDefault)
+				.notNull(),
+			updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+				.default(timestampDefault)
+				.$onUpdate(() => /* @__PURE__ */ new Date())
+				.notNull(),
+		},
+		(table) => [
+			index("subscriptions_stripeCustomerId_idx").on(table.stripeCustomerId),
+			index("subscriptions_stripeSubscriptionId_idx").on(
+				table.stripeSubscriptionId,
+			),
+		],
+	);
 
 	return {
 		user,

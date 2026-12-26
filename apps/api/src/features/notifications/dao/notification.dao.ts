@@ -14,6 +14,7 @@ import {
 	lt,
 } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
+import { chunkItems, queryInChunks } from "../../../core/dao/chunk";
 import { commentExcerpt } from "../../../core/lib/excerpt";
 import { user } from "../../../db/auth-schema";
 import { runBatch } from "../../../db/run-batch";
@@ -41,14 +42,6 @@ export type NotificationInsert = {
 // columns per row (8 × 9 = 72); a subscription binds 5 (16 × 5 = 80), so both
 // chunks stay clear of the limit even when a fan-out reaches every org member.
 const NOTIFICATION_INSERT_CHUNK_SIZE = 8;
-
-const chunkRows = <T>(rows: T[], size: number): T[][] => {
-	const chunks: T[][] = [];
-	for (let start = 0; start < rows.length; start += size) {
-		chunks.push(rows.slice(start, start + size));
-	}
-	return chunks;
-};
 
 // D1 batch rows are keyed by column name: every joined column gets a unique
 // alias so values do not shift (drizzle-orm#6038).
@@ -184,10 +177,12 @@ export const createNotificationDao = (db: Database) => ({
 		];
 		const excerpts = new Map<string, string>();
 		if (commentIds.length > 0) {
-			const commentRows = await db
-				.select({ id: comments.id, body: comments.body })
-				.from(comments)
-				.where(inArray(comments.id, commentIds));
+			const commentRows = await queryInChunks(commentIds, (chunk) =>
+				db
+					.select({ id: comments.id, body: comments.body })
+					.from(comments)
+					.where(and(eq(comments.orgId, orgId), inArray(comments.id, chunk))),
+			);
 			for (const comment of commentRows) {
 				const excerpt = commentExcerpt(comment.body);
 				if (excerpt) {
@@ -271,15 +266,36 @@ export const createNotificationDao = (db: Database) => ({
 		commentIds: string[],
 	): Promise<void> => {
 		if (commentIds.length === 0) return;
-		await db
-			.update(notifications)
-			.set({ commentId: null })
-			.where(
-				and(
-					eq(notifications.orgId, orgId),
-					inArray(notifications.commentId, commentIds),
+		for (const chunk of chunkItems(commentIds)) {
+			await db
+				.update(notifications)
+				.set({ commentId: null })
+				.where(
+					and(
+						eq(notifications.orgId, orgId),
+						inArray(notifications.commentId, chunk),
+					),
+				);
+		}
+	},
+
+	clearCommentReferencesStatements: (
+		tx: Database,
+		orgId: string,
+		commentIds: string[],
+	): BatchItem<"sqlite">[] => {
+		if (commentIds.length === 0) return [];
+		return chunkItems(commentIds).map((chunk) =>
+			tx
+				.update(notifications)
+				.set({ commentId: null })
+				.where(
+					and(
+						eq(notifications.orgId, orgId),
+						inArray(notifications.commentId, chunk),
+					),
 				),
-			);
+		);
 	},
 
 	/**
@@ -372,7 +388,7 @@ export const notificationInsertStatements = (
 	db: Database,
 	rows: NotificationInsert[],
 ): BatchItem<"sqlite">[] =>
-	chunkRows(rows, NOTIFICATION_INSERT_CHUNK_SIZE).map((chunk) =>
+	chunkItems(rows, NOTIFICATION_INSERT_CHUNK_SIZE).map((chunk) =>
 		db.insert(notifications).values(
 			// Normalize optional columns so every chunk has the same shape.
 			chunk.map((row) => ({

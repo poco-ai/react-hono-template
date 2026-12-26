@@ -44,6 +44,8 @@ export const defineWebhooksTables = (kit: SchemaKit) => {
 			payload: text("payload").notNull(),
 			status: text("status").notNull(),
 			attempts: integer("attempts").notNull().default(0),
+			/** Fencing token bumped on claim/reset so stale workers cannot overwrite newer attempts. */
+			attemptToken: text("attempt_token"),
 			responseStatus: integer("response_status"),
 			lastError: text("last_error"),
 			createdAt: integer("created_at", { mode: "timestamp_ms" })
@@ -61,6 +63,17 @@ export const defineWebhooksTables = (kit: SchemaKit) => {
 				table.orgId,
 				sql`${table.createdAt} desc`,
 			),
+			index("webhookDeliveries_org_webhook_created_idx").on(
+				table.orgId,
+				table.webhookId,
+				sql`${table.createdAt} desc`,
+				sql`${table.id} desc`,
+			),
+			index("webhookDeliveries_status_updatedAt_idx").on(
+				table.status,
+				table.updatedAt,
+			),
+			index("webhookDeliveries_createdAt_idx").on(table.createdAt),
 		],
 	);
 

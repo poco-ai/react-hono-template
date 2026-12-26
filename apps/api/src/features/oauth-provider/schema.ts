@@ -152,11 +152,13 @@ export const defineOauthProviderTables = (kit: SchemaKit) => {
 			token: text("token").notNull().unique(),
 			clientId: text("client_id")
 				.notNull()
-				.references(() => oauthClient.clientId),
+				.references(() => oauthClient.clientId, { onDelete: "cascade" }),
 			sessionId: text("session_id").references(kit.ref("session", "id"), {
 				onDelete: "set null",
 			}),
-			userId: text("user_id").notNull().references(kit.ref("user", "id")),
+			userId: text("user_id")
+				.notNull()
+				.references(kit.ref("user", "id"), { onDelete: "cascade" }),
 			referenceId: text("reference_id"),
 			authorizationCodeId: text("authorization_code_id"),
 			resources: text("resources", { mode: "json" }).$type<string[]>(),
@@ -184,6 +186,7 @@ export const defineOauthProviderTables = (kit: SchemaKit) => {
 			index("oauthRefreshToken_authorizationCodeId_idx").on(
 				table.authorizationCodeId,
 			),
+			index("oauthRefreshToken_expiresAt_idx").on(table.expiresAt),
 		],
 	);
 
@@ -194,18 +197,22 @@ export const defineOauthProviderTables = (kit: SchemaKit) => {
 			token: text("token").unique(),
 			clientId: text("client_id")
 				.notNull()
-				.references(() => oauthClient.clientId),
+				.references(() => oauthClient.clientId, { onDelete: "cascade" }),
 			sessionId: text("session_id").references(kit.ref("session", "id"), {
 				onDelete: "set null",
 			}),
-			userId: text("user_id").references(kit.ref("user", "id")),
+			userId: text("user_id").references(kit.ref("user", "id"), {
+				onDelete: "cascade",
+			}),
 			referenceId: text("reference_id"),
 			authorizationCodeId: text("authorization_code_id"),
 			resources: text("resources", { mode: "json" }).$type<string[]>(),
 			requestedUserInfoClaims: text("requested_user_info_claims", {
 				mode: "json",
 			}).$type<string[]>(),
-			refreshId: text("refresh_id").references(() => oauthRefreshToken.id),
+			refreshId: text("refresh_id").references(() => oauthRefreshToken.id, {
+				onDelete: "cascade",
+			}),
 			expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
 			createdAt: integer("created_at", { mode: "timestamp_ms" }),
 			revoked: integer("revoked", { mode: "timestamp_ms" }),
@@ -222,6 +229,7 @@ export const defineOauthProviderTables = (kit: SchemaKit) => {
 				table.authorizationCodeId,
 			),
 			index("oauthAccessToken_refreshId_idx").on(table.refreshId),
+			index("oauthAccessToken_expiresAt_idx").on(table.expiresAt),
 		],
 	);
 
@@ -231,8 +239,10 @@ export const defineOauthProviderTables = (kit: SchemaKit) => {
 			id: text("id").primaryKey(),
 			clientId: text("client_id")
 				.notNull()
-				.references(() => oauthClient.clientId),
-			userId: text("user_id").references(kit.ref("user", "id")),
+				.references(() => oauthClient.clientId, { onDelete: "cascade" }),
+			userId: text("user_id").references(kit.ref("user", "id"), {
+				onDelete: "cascade",
+			}),
 			referenceId: text("reference_id"),
 			resources: text("resources", { mode: "json" }).$type<string[]>(),
 			requestedUserInfoClaims: text("requested_user_info_claims", {
@@ -248,10 +258,16 @@ export const defineOauthProviderTables = (kit: SchemaKit) => {
 		],
 	);
 
-	const oauthClientAssertion = sqliteTable("oauth_client_assertion", {
-		id: text("id").primaryKey(),
-		expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
-	});
+	const oauthClientAssertion = sqliteTable(
+		"oauth_client_assertion",
+		{
+			id: text("id").primaryKey(),
+			expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+		},
+		(table) => [
+			index("oauthClientAssertion_expiresAt_idx").on(table.expiresAt),
+		],
+	);
 
 	return {
 		jwks,

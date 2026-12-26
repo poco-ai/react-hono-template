@@ -123,7 +123,13 @@ export const createStatusService = (dao: StatusDao) => {
 			}
 			let statuses = await dao.listByOrg(orgId);
 			if (statuses.length === 0) {
-				await seedDefaults(orgId);
+				try {
+					await seedDefaults(orgId);
+				} catch (err) {
+					if (!isUniqueConstraintViolation(err)) {
+						throw err;
+					}
+				}
 				statuses = await dao.listByOrg(orgId);
 			}
 			if (input.statusName) {

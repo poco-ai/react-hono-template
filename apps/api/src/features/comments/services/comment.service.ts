@@ -20,6 +20,7 @@ import {
 	bestEffortNotification,
 	type CommentNotifications,
 } from "../../../core/lib/ports/notifications";
+import type { StorageUsage } from "../../../core/lib/ports/storage-usage";
 import type { WebhookDispatcher } from "../../../core/lib/ports/webhook-dispatcher";
 import type { IssueDao } from "../../issues/dao/issue.dao";
 import type { IssueDto } from "../../issues/dto/issue.dto";
@@ -91,6 +92,7 @@ export const createCommentService = ({
 	memberDao,
 	reactionDao,
 	mentionDao,
+	storageUsage,
 }: {
 	commentDao: CommentDao;
 	issueDao: IssueDao;
@@ -101,6 +103,7 @@ export const createCommentService = ({
 	memberDao?: Pick<MemberDao, "filterMemberIds">;
 	reactionDao?: CommentReactionDao;
 	mentionDao?: CommentMentionDao;
+	storageUsage?: Pick<StorageUsage, "getOrgUsage" | "refundGauge">;
 }) => {
 	const recordActivity = (
 		orgId: string,
@@ -372,19 +375,55 @@ export const createCommentService = ({
 					"Only the author can delete this comment",
 				);
 			}
-			// Read the storage keys while the rows still exist, commit the
-			// row deletions, then remove the objects. Deleting objects first
-			// would leave visible rows pointing at gone objects; the reverse
-			// order only ever leaves orphan objects (invisible, reclaimable).
-			const keys = (await files?.keysForComment(orgId, comment.id)) ?? [];
-			// Optional slices clean their own child rows before the comments
-			// batch (D1 does not always enforce foreign keys). The hooks are
-			// absent when attachments/notifications are trimmed.
-			await files?.deleteCommentThreadRows(orgId, comment.id);
-			await notifications?.clearCommentReferences?.(orgId, [comment.id]);
-			const deleted = await commentDao.delete(orgId, commentId);
-			if (deleted && keys.length > 0) {
-				await files?.removeObjects(keys);
+			// Read storage keys and byte total while the rows still exist, commit
+			// attachment deletes, notification clears, and comment deletes in one
+			// atomic batch, then refund storage credits and remove objects after
+			// commit. Deleting objects first would leave visible rows pointing at
+			// gone objects; the reverse order only leaves reclaimable orphans.
+			const threadObjects = files?.threadObjectsForComment
+				? await files.threadObjectsForComment(orgId, comment.id)
+				: {
+						keys: (await files?.keysForComment(orgId, comment.id)) ?? [],
+						totalBytes: 0,
+					};
+			const canBatchAttachments = Boolean(files?.deleteCommentThreadStatements);
+			const canBatchNotifications = Boolean(
+				notifications?.clearCommentReferencesStatements,
+			);
+			// Fallback for callers/mocks that only provide imperative hooks.
+			if (!canBatchAttachments) {
+				await files?.deleteCommentThreadRows(orgId, comment.id);
+			}
+			if (!canBatchNotifications) {
+				await notifications?.clearCommentReferences?.(orgId, [comment.id]);
+			}
+			const deleted =
+				canBatchAttachments || canBatchNotifications
+					? await commentDao.delete(orgId, commentId, (tx) => [
+							...(files?.deleteCommentThreadStatements?.(
+								tx,
+								orgId,
+								comment.id,
+							) ?? []),
+							...(notifications?.clearCommentReferencesStatements?.(tx, orgId, [
+								comment.id,
+							]) ?? []),
+						])
+					: await commentDao.delete(orgId, commentId);
+			if (deleted) {
+				if (storageUsage && threadObjects.totalBytes > 0) {
+					const after = await storageUsage.getOrgUsage(orgId);
+					await storageUsage.refundGauge(
+						orgId,
+						after.total + threadObjects.totalBytes,
+						after.total,
+						comment.id,
+						userId,
+					);
+				}
+				if (threadObjects.keys.length > 0) {
+					await files?.removeObjects(threadObjects.keys);
+				}
 			}
 		},
 

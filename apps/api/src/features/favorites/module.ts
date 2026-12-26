@@ -28,6 +28,12 @@ export const favoritesModule = {
 					create: () => createFavoritesRoutes(favoriteService),
 				},
 			],
+			cleanupHandlers: [
+				async () => ({
+					deletedOrphanedFavorites:
+						await ctx.daos.favoriteDao.deleteOrphaned(500),
+				}),
+			],
 		};
 	},
 } satisfies FeatureModule<FavoritesDaos>;

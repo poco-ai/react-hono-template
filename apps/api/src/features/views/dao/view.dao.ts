@@ -53,8 +53,21 @@ export type ViewInsert = {
 	isDefault: boolean;
 };
 
-const clearDefaultStatement = (db: Database, orgId: string, ownerId: string) =>
-	db
+const clearDefaultStatement = (
+	db: Database,
+	orgId: string,
+	ownerId: string,
+	targetId?: string,
+) => {
+	const guard = targetId
+		? sql`exists (
+			select 1 from ${views}
+			where ${views.orgId} = ${orgId}
+				and ${views.ownerId} = ${ownerId}
+				and ${views.id} = ${targetId}
+		)`
+		: undefined;
+	return db
 		.update(views)
 		.set({ isDefault: false })
 		.where(
@@ -62,8 +75,10 @@ const clearDefaultStatement = (db: Database, orgId: string, ownerId: string) =>
 				eq(views.orgId, orgId),
 				eq(views.ownerId, ownerId),
 				eq(views.isDefault, true),
+				guard,
 			),
 		);
+};
 
 export const createViewDao = (db: Database) => ({
 	/** Views the user can read: their own plus every shared view. */
@@ -83,7 +98,7 @@ export const createViewDao = (db: Database) => ({
 			.select(RAW_VIEW_COLUMNS)
 			.from(views)
 			.where(and(...conditions))
-			.orderBy(desc(views.isDefault), desc(views.updatedAt));
+			.orderBy(desc(views.isDefault), desc(views.updatedAt), desc(views.id));
 		return rows.map(toViewDto);
 	},
 
@@ -147,7 +162,11 @@ export const createViewDao = (db: Database) => ({
 		);
 		const scope = and(eq(views.orgId, orgId), eq(views.id, id));
 		if (Object.keys(patchEntries).length === 0) {
-			const [current] = await db.select().from(views).where(scope).limit(1);
+			const [current] = await db
+				.select(RAW_VIEW_COLUMNS)
+				.from(views)
+				.where(scope)
+				.limit(1);
 			return current ? toViewDto(current) : null;
 		}
 		if (patch.isDefault !== true) {
@@ -159,7 +178,7 @@ export const createViewDao = (db: Database) => ({
 			return row ? toViewDto(row) : null;
 		}
 		const [, rows] = await runBatch(db, (tx) => [
-			clearDefaultStatement(tx, orgId, ownerId) as BatchItem<"sqlite">,
+			clearDefaultStatement(tx, orgId, ownerId, id) as BatchItem<"sqlite">,
 			tx
 				.update(views)
 				.set(patchEntries)
@@ -186,7 +205,7 @@ export const createViewDao = (db: Database) => ({
 			return row ? toViewDto(row) : null;
 		}
 		const [, rows] = await runBatch(db, (tx) => [
-			clearDefaultStatement(tx, orgId, ownerId) as BatchItem<"sqlite">,
+			clearDefaultStatement(tx, orgId, ownerId, id) as BatchItem<"sqlite">,
 			tx
 				.update(views)
 				.set({ isDefault: true })

@@ -6,6 +6,7 @@ import {
 	eq,
 	gt,
 	inArray,
+	isNotNull,
 	isNull,
 	lt,
 	or,
@@ -16,9 +17,13 @@ import type { BatchItem } from "drizzle-orm/batch";
 import {
 	type ActivityInsert,
 	activityInsertStatement,
+	activityInsertWhenStatement,
 } from "../../../core/dao/activity.dao";
+import { queryInChunks } from "../../../core/dao/chunk";
 import { instrMatch } from "../../../core/dao/search-sql";
 import { isIssueNumberConflict } from "../../../core/lib/db-errors";
+import { sqlCast } from "../../../core/lib/sql-dialect";
+import { getSqlDialect } from "../../../db/dialect";
 import { runBatch } from "../../../db/run-batch";
 import {
 	issueLabels,
@@ -100,8 +105,7 @@ const ISSUE_INSERT_CHUNK = 6;
 const LABEL_LINK_INSERT_CHUNK = 40;
 const ACTIVITY_INSERT_CHUNK = 8;
 
-/** `inArray` id lookups bind one param per id; 50 stays well under D1's ~100. */
-const IDS_QUERY_CHUNK = 50;
+/** `inArray` id lookups stay well under D1's ~100 bound-parameter limit. */
 
 /**
  * Upper bound for the serialized SQL payload of one bulk statement. D1 rejects
@@ -263,49 +267,54 @@ export const createIssueDao = (db: Database) => {
 				return;
 			}
 			const total = rows.length;
-			const issueStatements = chunkRowsByBudget(rows, ISSUE_INSERT_CHUNK).map(
-				(chunkRows) => {
-					const startIndex = rows.indexOf(chunkRows[0]);
-					return db.insert(issues).values(
-						chunkRows.map((row, offset) => ({
-							...row,
-							number: sql`(
-								select ${projects.nextNumber} - ${total - startIndex - offset}
-								from ${projects}
-								where ${projects.id} = ${projectId}
-									and ${projects.orgId} = ${orgId}
-							)`,
-						})),
-					);
-				},
-			);
-			const labelStatements = chunkRowsByBudget(
+			const issueChunks = chunkRowsByBudget(rows, ISSUE_INSERT_CHUNK);
+			const labelChunks = chunkRowsByBudget(
 				labelLinks,
 				LABEL_LINK_INSERT_CHUNK,
-			).map((links) => db.insert(issueLabels).values(links));
-			const activityStatements = chunkRowsByBudget(
+			);
+			const activityChunks = chunkRowsByBudget(
 				activityRows,
 				ACTIVITY_INSERT_CHUNK,
-			).map((activities) => activityInsertStatement(db, activities));
+			);
 
 			let lastError: unknown;
 			for (let attempt = 0; attempt < MAX_INSERT_ATTEMPTS; attempt++) {
 				try {
-					await runBatch(
-						db,
-						(tx) =>
-							[
-								tx
-									.update(projects)
-									.set({ nextNumber: sql`${projects.nextNumber} + ${total}` })
-									.where(
-										and(eq(projects.orgId, orgId), eq(projects.id, projectId)),
-									),
-								...issueStatements,
-								...labelStatements,
-								...activityStatements,
-							] as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]],
-					);
+					await runBatch(db, (tx) => {
+						let startIndex = 0;
+						const issueStatements = issueChunks.map((chunkRows) => {
+							const chunkStart = startIndex;
+							startIndex += chunkRows.length;
+							return tx.insert(issues).values(
+								chunkRows.map((row, offset) => ({
+									...row,
+									number: sql`(
+										select ${projects.nextNumber} - ${total - chunkStart - offset}
+										from ${projects}
+										where ${projects.id} = ${projectId}
+											and ${projects.orgId} = ${orgId}
+									)`,
+								})),
+							);
+						});
+						const labelStatements = labelChunks.map((links) =>
+							tx.insert(issueLabels).values(links),
+						);
+						const activityStatements = activityChunks.map((activities) =>
+							activityInsertStatement(tx, activities),
+						);
+						return [
+							tx
+								.update(projects)
+								.set({ nextNumber: sql`${projects.nextNumber} + ${total}` })
+								.where(
+									and(eq(projects.orgId, orgId), eq(projects.id, projectId)),
+								),
+							...issueStatements,
+							...labelStatements,
+							...activityStatements,
+						] as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]];
+					});
 					return;
 				} catch (err) {
 					lastError = err;
@@ -402,27 +411,18 @@ export const createIssueDao = (db: Database) => {
 			// D1 caps bound parameters per statement (~100): query in chunks so
 			// large favorite/relation hydration never overflows.
 			const [rows, statusRows] = await Promise.all([
-				(async () => {
-					const found: IssueRow[] = [];
-					for (let start = 0; start < ids.length; start += IDS_QUERY_CHUNK) {
-						found.push(
-							...(await db
-								.select()
-								.from(issues)
-								.where(
-									and(
-										eq(issues.orgId, orgId),
-										inArray(
-											issues.id,
-											ids.slice(start, start + IDS_QUERY_CHUNK),
-										),
-										isNull(issues.deletedAt),
-									),
-								)),
-						);
-					}
-					return found;
-				})(),
+				queryInChunks(ids, (chunk) =>
+					db
+						.select()
+						.from(issues)
+						.where(
+							and(
+								eq(issues.orgId, orgId),
+								inArray(issues.id, chunk),
+								isNull(issues.deletedAt),
+							),
+						),
+				),
 				db.select().from(issueStatuses).where(eq(issueStatuses.orgId, orgId)),
 			]);
 			const statusById = new Map(
@@ -697,26 +697,44 @@ export const createIssueDao = (db: Database) => {
 				return row ? describeIssue(row) : null;
 			}
 			const hasPatch = Object.keys(patchEntries).length > 0;
+			const issueAlive = sql`exists (
+				select 1 from ${issues}
+				where ${issues.orgId} = ${orgId}
+					and ${issues.id} = ${id}
+					and ${issues.deletedAt} is null
+			)`;
 			const [baseRows] = await runBatch(db, (tx) => {
 				const statements = [
 					hasPatch
 						? tx.update(issues).set(patchEntries).where(scope).returning()
 						: tx.select().from(issues).where(scope),
 					...(labelIds !== undefined
-						? [tx.delete(issueLabels).where(eq(issueLabels.issueId, id))]
+						? [
+								tx
+									.delete(issueLabels)
+									.where(and(eq(issueLabels.issueId, id), issueAlive)),
+							]
 						: []),
 				] as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]];
 				if (uniqueLabelIds !== undefined && uniqueLabelIds.length > 0) {
-					statements.push(
-						tx
-							.insert(issueLabels)
-							.values(
-								uniqueLabelIds.map((labelId) => ({ issueId: id, labelId })),
+					for (const labelId of uniqueLabelIds) {
+						statements.push(
+							tx.insert(issueLabels).select(
+								tx
+									.select({
+										issueId: sqlCast(id, "text").as("issue_id"),
+										labelId: sqlCast(labelId, "text").as("label_id"),
+									})
+									.from(issues)
+									.where(scope),
 							),
-					);
+						);
+					}
 				}
-				if (activityRows.length > 0) {
-					statements.push(activityInsertStatement(tx, activityRows));
+				for (const activityRow of activityRows) {
+					statements.push(
+						activityInsertWhenStatement(tx, activityRow, issueAlive),
+					);
 				}
 				return statements;
 			});
@@ -736,8 +754,80 @@ export const createIssueDao = (db: Database) => {
 			id: string,
 			activity?: ActivityInsert,
 		): Promise<boolean> => {
-			const [rows] = await runBatch(db, (tx) => {
-				const statements = [
+			const txDb = db as unknown as {
+				transaction?: <T>(fn: (tx: Database) => Promise<T>) => Promise<T>;
+			};
+			if (
+				getSqlDialect() === "postgres" &&
+				typeof txDb.transaction === "function"
+			) {
+				return txDb.transaction(async (tx) => {
+					const deleted = (await tx
+						.update(issues)
+						.set({ deletedAt: new Date() })
+						.where(
+							and(
+								eq(issues.orgId, orgId),
+								eq(issues.id, id),
+								isNull(issues.deletedAt),
+							),
+						)
+						.returning({ id: issues.id })) as { id: string }[];
+					if (deleted.length === 0) return false;
+					await tx
+						.update(issues)
+						.set({ parentId: null })
+						.where(
+							and(
+								eq(issues.orgId, orgId),
+								eq(issues.parentId, id),
+								isNull(issues.deletedAt),
+							),
+						);
+					await deleteRelationsForIssueStatement(tx, orgId, id);
+					if (activity) {
+						await activityInsertStatement(tx, [activity]);
+					}
+					return true;
+				});
+			}
+			const issueAlive = sql`exists (
+				select 1 from ${issues}
+				where ${issues.orgId} = ${orgId}
+					and ${issues.id} = ${id}
+					and ${issues.deletedAt} is null
+			)`;
+			const results = await runBatch(db, (tx) => {
+				const statements: BatchItem<"sqlite">[] = [];
+				if (activity) {
+					statements.push(
+						activityInsertWhenStatement(tx, activity, issueAlive),
+					);
+				}
+				statements.push(
+					tx
+						.update(issues)
+						.set({ parentId: null })
+						.where(
+							and(
+								eq(issues.orgId, orgId),
+								eq(issues.parentId, id),
+								isNull(issues.deletedAt),
+								issueAlive,
+							),
+						),
+					tx
+						.delete(issueRelations)
+						.where(
+							and(
+								eq(issueRelations.orgId, orgId),
+								or(
+									eq(issueRelations.issueId, id),
+									eq(issueRelations.relatedIssueId, id),
+								),
+								issueAlive,
+							),
+						),
 					tx
 						.update(issues)
 						.set({ deletedAt: new Date() })
@@ -749,29 +839,16 @@ export const createIssueDao = (db: Database) => {
 							),
 						)
 						.returning({ id: issues.id }),
-					tx
-						.update(issues)
-						.set({ parentId: null })
-						.where(
-							and(
-								eq(issues.orgId, orgId),
-								eq(issues.parentId, id),
-								isNull(issues.deletedAt),
-							),
-						),
-					deleteRelationsForIssueStatement(tx, orgId, id),
-				] as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]];
-				if (activity) {
-					statements.push(activityInsertStatement(tx, [activity]));
-				}
+				);
 				return statements;
 			});
+			const rows = results[results.length - 1] as { id: string }[];
 			return rows.length > 0;
 		},
 
 		/**
 		 * Sets or clears `archivedAt`. The optional activity row rides in the
-		 * same D1 batch so archiving and its history entry stay atomic.
+		 * same transaction/batch so archiving and its history entry stay atomic.
 		 */
 		setArchived: async (
 			orgId: string,
@@ -779,8 +856,64 @@ export const createIssueDao = (db: Database) => {
 			archivedAt: Date | null,
 			activity?: ActivityInsert,
 		): Promise<IssueDto | null> => {
-			const [baseRows] = await runBatch(db, (tx) => {
-				const statements = [
+			const stateChanged = archivedAt
+				? isNull(issues.archivedAt)
+				: isNotNull(issues.archivedAt);
+			const txDb = db as unknown as {
+				transaction?: <T>(fn: (tx: Database) => Promise<T>) => Promise<T>;
+			};
+			if (
+				getSqlDialect() === "postgres" &&
+				typeof txDb.transaction === "function"
+			) {
+				return txDb.transaction(async (tx) => {
+					const updated = (await tx
+						.update(issues)
+						.set({ archivedAt })
+						.where(
+							and(
+								eq(issues.orgId, orgId),
+								eq(issues.id, id),
+								isNull(issues.deletedAt),
+								stateChanged,
+							),
+						)
+						.returning()) as IssueRow[];
+					if (updated.length > 0) {
+						if (activity) {
+							await activityInsertStatement(tx, [activity]);
+						}
+						return describeIssue(updated[0]);
+					}
+					const [existing] = await tx
+						.select()
+						.from(issues)
+						.where(
+							and(
+								eq(issues.orgId, orgId),
+								eq(issues.id, id),
+								isNull(issues.deletedAt),
+							),
+						)
+						.limit(1);
+					return existing ? describeIssue(existing) : null;
+				});
+			}
+			const shouldRecord = sql`exists (
+				select 1 from ${issues}
+				where ${issues.orgId} = ${orgId}
+					and ${issues.id} = ${id}
+					and ${issues.deletedAt} is null
+					and ${stateChanged}
+			)`;
+			const results = await runBatch(db, (tx) => {
+				const statements: BatchItem<"sqlite">[] = [];
+				if (activity) {
+					statements.push(
+						activityInsertWhenStatement(tx, activity, shouldRecord),
+					);
+				}
+				statements.push(
 					tx
 						.update(issues)
 						.set({ archivedAt })
@@ -792,11 +925,11 @@ export const createIssueDao = (db: Database) => {
 							),
 						)
 						.returning(),
-					...(activity ? [activityInsertStatement(tx, [activity])] : []),
-				] as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]];
+				);
 				return statements;
 			});
-			const row = baseRows[0] as IssueRow | undefined;
+			const baseRows = results[results.length - 1] as IssueRow[];
+			const row = baseRows[0];
 			return row ? describeIssue(row) : null;
 		},
 

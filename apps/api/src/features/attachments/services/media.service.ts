@@ -242,15 +242,15 @@ export const createMediaService = ({
 			if (asset?.kind !== "avatar" || asset.ownerUserId !== userId) {
 				throw new ApiError(ApiErrorCode.ASSET_NOT_FOUND, "Avatar not found");
 			}
-			if (storage) {
+			const deleted = await mediaAssetDao.deleteById(asset.id);
+			if (deleted && storage) {
 				try {
 					await storage.remove(asset.key);
 				} catch (error) {
 					console.error("[media] avatar delete failed:", error);
 				}
 			}
-			await mediaAssetDao.deleteById(asset.id);
-			return { deleted: true };
+			return { deleted };
 		},
 
 		presignOrgLogo: async (
@@ -301,15 +301,15 @@ export const createMediaService = ({
 					"Organization logo not found",
 				);
 			}
-			if (storage) {
+			const deleted = await mediaAssetDao.deleteById(asset.id);
+			if (deleted && storage) {
 				try {
 					await storage.remove(asset.key);
 				} catch (error) {
 					console.error("[media] logo delete failed:", error);
 				}
 			}
-			await mediaAssetDao.deleteById(asset.id);
-			return { deleted: true };
+			return { deleted };
 		},
 
 		getMedia: async (assetId: string): Promise<MediaObject> => {

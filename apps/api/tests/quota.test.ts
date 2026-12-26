@@ -10,6 +10,7 @@ import { createAuditDao } from "../src/core/dao/audit.dao";
 import { createAuditService } from "../src/core/services/audit.service";
 import { createQuotaDao } from "../src/features/billing/dao/quota.dao";
 import { createQuotaService } from "../src/features/billing/services/quota.service";
+import { seedOrganization, seedUser } from "./helpers/fixtures";
 import { createTestDb } from "./helpers/test-db";
 
 const NOW = new Date("2026-11-15T00:00:00.000Z");
@@ -17,6 +18,23 @@ const PERIOD = "2026-11";
 
 const setup = (plan: "free" | "pro" = "free") => {
 	const { sqlite, db } = createTestDb();
+	seedUser(sqlite, { id: "admin" });
+	for (const orgId of [
+		"org-audit",
+		"org-free",
+		"org-hybrid",
+		"org-pool",
+		"org-race",
+		"org-release",
+		"org-seed",
+		"org-settle",
+		"exact",
+		"concurrent-hybrid",
+		"concurrent-credit",
+		"hybrid",
+	]) {
+		seedOrganization(sqlite, { id: orgId });
+	}
 	const audit = createAuditService(createAuditDao(db));
 	const quota = createQuotaService({
 		dao: createQuotaDao(db),

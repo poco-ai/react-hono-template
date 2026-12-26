@@ -47,6 +47,10 @@ export const oauthProviderModule = {
 						}),
 				},
 			],
+			cleanupHandlers: [
+				async (now: Date) =>
+					ctx.daos.oauthClientDao.deleteExpiredOauthRecords(now, 500),
+			],
 			extras: {
 				oauthProvider: { config },
 			},

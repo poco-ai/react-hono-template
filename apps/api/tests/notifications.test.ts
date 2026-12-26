@@ -128,6 +128,14 @@ test("comment mentions are capped so 101 mentions never overflow D1", async () =
 	// ~100 bound-parameter limit (2 params per row, 25 rows per statement).
 	const { sqlite, db, batches } = setup();
 	seed(sqlite);
+	for (let index = 0; index < 101; index++) {
+		sqlite.run(
+			"INSERT OR IGNORE INTO user (id, name, email, role) VALUES (?, ?, ?, 'user')",
+			`user-${index}`,
+			`User ${index}`,
+			`user-${index}@example.com`,
+		);
+	}
 	const calls = { commentNotifications: [] as never[] };
 	const { service } = commentServiceFor(db, calls);
 	const comment = await service.createComment(
@@ -226,6 +234,9 @@ test("issue and comment fan-out respects subscribers, mute, dedupe and ownership
 
 	// Comment: subscribers get commented, mentions win over reply, actor is
 	// excluded, and one user never gets two notifications for the same comment.
+	sqlite.run(
+		"INSERT OR IGNORE INTO comments (id, org_id, issue_id, author_id, body) VALUES ('comment-1', 'org-1', 'issue-1', 'watcher', 'hi'), ('comment-2', 'org-1', 'issue-1', 'watcher', 'hi 2')",
+	);
 	await service.onCommentCreated({
 		issue,
 		commentId: "comment-1",
@@ -686,6 +697,13 @@ test("creating an issue with an assignee notifies and subscribes them", async ()
 	assert.equal(page.items[0]?.type, "issue_assigned");
 
 	// Assigning yourself at creation only records the subscription.
+	seedIssue(sqlite, {
+		id: "issue-self",
+		orgId: "org-1",
+		projectId: "project-1",
+		number: 8,
+		title: "Self issue",
+	});
 	await service.onIssueCreated(
 		{ ...issue, id: "issue-self", assigneeId: "creator" },
 		"creator",
@@ -827,6 +845,9 @@ test("fan-out chunks inserts under D1's bound-parameter limit", async () => {
 	seed(sqlite);
 	const notificationDao = createNotificationDao(db);
 	const recipients = Array.from({ length: 50 }, (_, index) => `sub-${index}`);
+	for (const userId of recipients) {
+		seedUser(sqlite, { id: userId });
+	}
 	await notificationDao.createMany(
 		recipients.map((userId, index) => ({
 			id: `notification-${index}`,

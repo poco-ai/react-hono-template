@@ -1,5 +1,12 @@
 import { and, asc, count, eq, inArray, isNotNull, lt } from "drizzle-orm";
-import { invitation, member, organization, user } from "../../db/auth-schema";
+import {
+	invitation,
+	member,
+	organization,
+	session,
+	user,
+	verification,
+} from "../../db/auth-schema";
 import { subscriptions } from "../../db/schema";
 import type { Database } from "../../db/types";
 
@@ -137,18 +144,64 @@ export const createMemberDao = (db: Database) => ({
 		return row?.value ?? 0;
 	},
 
-	deleteExpiredPending: async (now: Date): Promise<number> => {
+	deleteExpiredPending: async (now: Date, limit = 500): Promise<number> => {
 		const rows = await db
 			.delete(invitation)
 			.where(
-				and(
-					eq(invitation.status, "pending"),
-					isNotNull(invitation.expiresAt),
-					lt(invitation.expiresAt, now),
+				inArray(
+					invitation.id,
+					db
+						.select({ id: invitation.id })
+						.from(invitation)
+						.where(
+							and(
+								eq(invitation.status, "pending"),
+								isNotNull(invitation.expiresAt),
+								lt(invitation.expiresAt, now),
+							),
+						)
+						.limit(limit),
 				),
 			)
 			.returning({ id: invitation.id });
 		return rows.length;
+	},
+
+	/** Bounded retention sweep for expired sessions and verification tokens. */
+	deleteExpiredAuthRecords: async (
+		now: Date,
+		limit = 500,
+	): Promise<{ expiredSessions: number; expiredVerifications: number }> => {
+		const expiredSessions = await db
+			.delete(session)
+			.where(
+				inArray(
+					session.id,
+					db
+						.select({ id: session.id })
+						.from(session)
+						.where(lt(session.expiresAt, now))
+						.limit(limit),
+				),
+			)
+			.returning({ id: session.id });
+		const expiredVerifications = await db
+			.delete(verification)
+			.where(
+				inArray(
+					verification.id,
+					db
+						.select({ id: verification.id })
+						.from(verification)
+						.where(lt(verification.expiresAt, now))
+						.limit(limit),
+				),
+			)
+			.returning({ id: verification.id });
+		return {
+			expiredSessions: expiredSessions.length,
+			expiredVerifications: expiredVerifications.length,
+		};
 	},
 
 	findInvitationOrgId: async (invitationId: string): Promise<string | null> => {

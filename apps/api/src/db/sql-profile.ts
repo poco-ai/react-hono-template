@@ -65,3 +65,16 @@ const postgresProfile: SqlProfile = {
 
 export const sqlProfile = (): SqlProfile =>
 	getSqlDialect() === "postgres" ? postgresProfile : sqliteProfile;
+
+/**
+ * Adds an explicit PostgreSQL cast on bare parameters inside `INSERT ... SELECT`
+ * projections so untyped `$N` values (especially NULL and bigint) resolve cleanly.
+ * SQLite receives the bare parameter unchanged.
+ */
+export const sqlCast = (
+	value: unknown,
+	pgType: "text" | "bigint" | "integer",
+): SQL =>
+	getSqlDialect() === "postgres"
+		? sql`cast(${value} as ${sql.raw(pgType)})`
+		: sql`${value}`;

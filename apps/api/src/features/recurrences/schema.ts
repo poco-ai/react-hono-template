@@ -64,6 +64,9 @@ export const defineRecurrencesTables = (kit: SchemaKit) => {
 				table.orgId,
 				table.nextRunAt,
 			),
+			index("issueRecurrences_active_nextRunAt_idx")
+				.on(table.nextRunAt, table.id)
+				.where(sql`${table.active} = ${kit.trueLiteral}`),
 			index("issueRecurrences_projectId_idx").on(table.projectId),
 		],
 	);

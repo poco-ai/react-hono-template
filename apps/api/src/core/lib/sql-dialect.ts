@@ -4,7 +4,7 @@ import type { Database } from "../../db/types";
 
 type SqlExpr = SQL | { _: unknown };
 
-export { type SqlProfile, sqlProfile } from "../../db/sql-profile";
+export { type SqlProfile, sqlCast, sqlProfile } from "../../db/sql-profile";
 
 export const includesLower = (expr: SqlExpr, token: string): SQL =>
 	sqlProfile().includes(expr, token);

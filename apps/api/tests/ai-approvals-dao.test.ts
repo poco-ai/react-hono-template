@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAiToolCallDao } from "../src/features/ai/dao/ai-tool-call.dao";
+import { seedOrganization, seedUser } from "./helpers/fixtures";
 import { createTestDb } from "./helpers/test-db";
 
 test("claimProposedStatus is a compare-and-set claim", async () => {
-	const { db } = createTestDb();
+	const { sqlite, db } = createTestDb();
+	seedOrganization(sqlite, { id: "org-1" });
+	seedUser(sqlite, { id: "user-1" });
+	sqlite.run(
+		"INSERT INTO ai_conversations (id, org_id, user_id) VALUES ('conversation-1', 'org-1', 'user-1')",
+	);
 	const dao = createAiToolCallDao(db);
 	await dao.upsert({
 		id: "call-1",

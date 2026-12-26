@@ -3,11 +3,48 @@ import type { Database } from "bun:sqlite";
 /**
  * Minimal row builders for the real (migrated) schema.
  *
- * Fixtures only fill the NOT NULL columns a test does not care about; callers
- * override any column they assert on. Foreign keys are off in the test
- * database, so parent rows are seeded for realism rather than to satisfy
- * constraints, while NOT NULL / UNIQUE constraints stay enforced.
+ * Fixtures fill the NOT NULL columns a test does not care about and ensure
+ * parent rows exist (`INSERT OR IGNORE`) because `PRAGMA foreign_keys = ON` is
+ * enforced in tests just like production SQLite/D1 and PostgreSQL. Callers
+ * override any column they assert on.
  */
+
+const ensureUser = (sqlite: Database, id: string) =>
+	sqlite.run(
+		"INSERT OR IGNORE INTO user (id, name, email, role) VALUES (?, ?, ?, 'user')",
+		id,
+		`User ${id}`,
+		`${id}@example.com`,
+	);
+
+const ensureOrganization = (sqlite: Database, id: string) =>
+	sqlite.run(
+		"INSERT OR IGNORE INTO organization (id, name, slug, frozen) VALUES (?, ?, ?, 0)",
+		id,
+		`Org ${id}`,
+		id,
+	);
+
+const ensureProject = (sqlite: Database, id: string, orgId: string) => {
+	ensureOrganization(sqlite, orgId);
+	sqlite.run(
+		"INSERT OR IGNORE INTO projects (id, org_id, name, key, archived, next_number) VALUES (?, ?, ?, ?, 0, 1)",
+		id,
+		orgId,
+		`Project ${id}`,
+		id.toUpperCase(),
+	);
+};
+
+const ensureStatus = (sqlite: Database, id: string, orgId: string) => {
+	ensureOrganization(sqlite, orgId);
+	sqlite.run(
+		"INSERT OR IGNORE INTO issue_statuses (id, org_id, name, category, color, position, is_default) VALUES (?, ?, ?, 'unstarted', '#94a3b8', 0, 0)",
+		id,
+		orgId,
+		id,
+	);
+};
 
 export const seedUser = (
 	sqlite: Database,
@@ -48,14 +85,17 @@ export const seedMember = (
 		id?: string;
 		role?: "owner" | "admin" | "member";
 	},
-) =>
-	sqlite.run(
+) => {
+	ensureOrganization(sqlite, input.orgId);
+	ensureUser(sqlite, input.userId);
+	return sqlite.run(
 		"INSERT INTO member (id, organization_id, user_id, role) VALUES (?, ?, ?, ?)",
 		input.id ?? `member-${input.orgId}-${input.userId}`,
 		input.orgId,
 		input.userId,
 		input.role ?? "member",
 	);
+};
 
 export const seedProject = (
 	sqlite: Database,
@@ -72,8 +112,10 @@ export const seedProject = (
 		targetDate?: number | null;
 		leadId?: string | null;
 	},
-) =>
-	sqlite.run(
+) => {
+	ensureOrganization(sqlite, input.orgId);
+	if (input.leadId) ensureUser(sqlite, input.leadId);
+	return sqlite.run(
 		`INSERT INTO projects
 			(id, org_id, name, key, description, color, archived, next_number, health, target_date, lead_id)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -89,6 +131,7 @@ export const seedProject = (
 		input.targetDate ?? null,
 		input.leadId ?? null,
 	);
+};
 
 export const seedStatus = (
 	sqlite: Database,
@@ -101,8 +144,9 @@ export const seedStatus = (
 		position?: number;
 		isDefault?: boolean;
 	},
-) =>
-	sqlite.run(
+) => {
+	ensureOrganization(sqlite, input.orgId);
+	return sqlite.run(
 		`INSERT INTO issue_statuses
 			(id, org_id, name, category, color, position, is_default)
 		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -114,6 +158,7 @@ export const seedStatus = (
 		input.position ?? 0,
 		input.isDefault ? 1 : 0,
 	);
+};
 
 export const seedCycle = (
 	sqlite: Database,
@@ -127,8 +172,10 @@ export const seedCycle = (
 		name?: string;
 		createdById?: string | null;
 	},
-) =>
-	sqlite.run(
+) => {
+	ensureProject(sqlite, input.projectId, input.orgId);
+	if (input.createdById) ensureUser(sqlite, input.createdById);
+	return sqlite.run(
 		`INSERT INTO cycles
 			(id, org_id, project_id, name, number, starts_at, ends_at, created_by_id)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -141,6 +188,7 @@ export const seedCycle = (
 		input.endsAt,
 		input.createdById ?? null,
 	);
+};
 
 const nextIssueNumber = (sqlite: Database, projectId: string) =>
 	(
@@ -173,8 +221,13 @@ export const seedIssue = (
 		createdAt?: number;
 		updatedAt?: number;
 	},
-) =>
-	sqlite.run(
+) => {
+	const statusId = input.statusId ?? "status-default";
+	ensureProject(sqlite, input.projectId, input.orgId);
+	ensureStatus(sqlite, statusId, input.orgId);
+	if (input.assigneeId) ensureUser(sqlite, input.assigneeId);
+	if (input.createdById) ensureUser(sqlite, input.createdById);
+	return sqlite.run(
 		`INSERT INTO issues
 			(id, org_id, project_id, number, title, description, parent_id, cycle_id, status_id,
 			 priority, assignee_id, created_by_id, due_date, estimate, deleted_at, archived_at,
@@ -188,7 +241,7 @@ export const seedIssue = (
 		input.description ?? null,
 		input.parentId ?? null,
 		input.cycleId ?? null,
-		input.statusId ?? "status-default",
+		statusId,
 		input.priority ?? 0,
 		input.assigneeId ?? null,
 		input.createdById ?? null,
@@ -199,3 +252,4 @@ export const seedIssue = (
 		input.createdAt ?? null,
 		input.updatedAt ?? null,
 	);
+};

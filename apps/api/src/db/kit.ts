@@ -2,6 +2,7 @@ import { type SQL, sql } from "drizzle-orm";
 import {
 	boolean,
 	customType,
+	bigint as pgBigint,
 	index as pgIndex,
 	integer as pgInteger,
 	primaryKey as pgPrimaryKey,
@@ -55,6 +56,12 @@ export type SchemaKit = {
 	sqliteTable: typeof sqliteTable;
 	text: typeof sqliteText;
 	integer: typeof sqliteInteger;
+	/**
+	 * 64-bit integer stored as `integer` on SQLite (always 64-bit signed) and
+	 * `bigint(..., { mode: "number" })` on PostgreSQL so byte/token/credit
+	 * counters never overflow INT4.
+	 */
+	bigint: (name: string) => ReturnType<typeof sqliteInteger>;
 	index: typeof sqliteIndex;
 	uniqueIndex: typeof sqliteUniqueIndex;
 	primaryKey: typeof sqlitePrimaryKey;
@@ -127,6 +134,7 @@ export const createSchemaKit = (dialect: SqlDialect): SchemaKit => {
 			sqliteTable: withRegistry(sqliteTable),
 			text: sqliteText,
 			integer: sqliteInteger,
+			bigint: (name: string) => sqliteInteger(name),
 			index: sqliteIndex,
 			uniqueIndex: sqliteUniqueIndex,
 			primaryKey: sqlitePrimaryKey,
@@ -142,11 +150,19 @@ export const createSchemaKit = (dialect: SqlDialect): SchemaKit => {
 		config?: { mode?: "number" | "boolean" | "timestamp" | "timestamp_ms" },
 	) => {
 		if (config?.mode === "boolean") return boolean(name);
-		if (config?.mode === "timestamp" || config?.mode === "timestamp_ms") {
+		if (config?.mode === "timestamp") {
+			throw new Error(
+				`schema kit: column "${name}" uses mode "timestamp", which is not supported on PostgreSQL; use mode "timestamp_ms"`,
+			);
+		}
+		if (config?.mode === "timestamp_ms") {
 			return millisecond(name);
 		}
 		return pgInteger(name);
 	}) as unknown as typeof sqliteInteger;
+
+	const bigint = ((name: string) =>
+		pgBigint(name, { mode: "number" })) as unknown as SchemaKit["bigint"];
 
 	const text = ((
 		name: string,
@@ -163,6 +179,7 @@ export const createSchemaKit = (dialect: SqlDialect): SchemaKit => {
 		sqliteTable: withRegistry(pgTable),
 		text,
 		integer,
+		bigint,
 		index: pgIndex as unknown as typeof sqliteIndex,
 		uniqueIndex: pgUniqueIndex as unknown as typeof sqliteUniqueIndex,
 		primaryKey: pgPrimaryKey as unknown as typeof sqlitePrimaryKey,

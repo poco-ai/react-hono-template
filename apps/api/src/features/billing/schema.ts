@@ -7,6 +7,7 @@ export const defineBillingTables = (kit: SchemaKit) => {
 		sqliteTable,
 		text,
 		integer,
+		bigint,
 		index,
 		uniqueIndex,
 		primaryKey,
@@ -25,8 +26,8 @@ export const defineBillingTables = (kit: SchemaKit) => {
 				.references(kit.ref("organization", "id"), { onDelete: "cascade" }),
 			meter: text("meter").notNull(),
 			mode: text("mode").notNull(),
-			included: integer("included").notNull(),
-			creditRate: integer("credit_rate").notNull(),
+			included: bigint("included").notNull(),
+			creditRate: bigint("credit_rate").notNull(),
 			updatedBy: text("updated_by").references(kit.ref("user", "id"), {
 				onDelete: "set null",
 			}),
@@ -50,9 +51,9 @@ export const defineBillingTables = (kit: SchemaKit) => {
 				.references(kit.ref("organization", "id"), { onDelete: "cascade" }),
 			meter: text("meter").notNull(),
 			periodKey: text("period_key").notNull(),
-			granted: integer("granted").notNull().default(0),
-			consumed: integer("consumed").notNull().default(0),
-			reserved: integer("reserved").notNull().default(0),
+			granted: bigint("granted").notNull().default(0),
+			consumed: bigint("consumed").notNull().default(0),
+			reserved: bigint("reserved").notNull().default(0),
 		},
 		(table) => [
 			primaryKey({
@@ -66,8 +67,8 @@ export const defineBillingTables = (kit: SchemaKit) => {
 		orgId: text("org_id")
 			.primaryKey()
 			.references(kit.ref("organization", "id"), { onDelete: "cascade" }),
-		balance: integer("balance").notNull().default(0),
-		reserved: integer("reserved").notNull().default(0),
+		balance: bigint("balance").notNull().default(0),
+		reserved: bigint("reserved").notNull().default(0),
 		updatedAt: integer("updated_at", { mode: "timestamp_ms" })
 			.default(timestampDefault)
 			.$onUpdate(() => /* @__PURE__ */ new Date())
@@ -82,8 +83,8 @@ export const defineBillingTables = (kit: SchemaKit) => {
 				.notNull()
 				.references(kit.ref("organization", "id"), { onDelete: "cascade" }),
 			meter: text("meter").notNull(),
-			quantity: integer("quantity").notNull(),
-			creditsDelta: integer("credits_delta").notNull().default(0),
+			quantity: bigint("quantity").notNull(),
+			creditsDelta: bigint("credits_delta").notNull().default(0),
 			actorType: text("actor_type"),
 			actorId: text("actor_id"),
 			sourceType: text("source_type").notNull(),
@@ -118,10 +119,10 @@ export const defineBillingTables = (kit: SchemaKit) => {
 				.references(kit.ref("organization", "id"), { onDelete: "cascade" }),
 			meter: text("meter").notNull(),
 			periodKey: text("period_key").notNull(),
-			estimated: integer("estimated").notNull(),
-			settled: integer("settled"),
-			meterHeld: integer("meter_held").notNull().default(0),
-			creditsHeld: integer("credits_held").notNull().default(0),
+			estimated: bigint("estimated").notNull(),
+			settled: bigint("settled"),
+			meterHeld: bigint("meter_held").notNull().default(0),
+			creditsHeld: bigint("credits_held").notNull().default(0),
 			status: text("status").notNull().default("held"),
 			idempotencyKey: text("idempotency_key").notNull(),
 			/** Set when a settle/release batch wins, so the rest of that batch can match it. */
@@ -144,6 +145,10 @@ export const defineBillingTables = (kit: SchemaKit) => {
 				table.idempotencyKey,
 			),
 			index("quotaReservations_orgId_status_idx").on(table.orgId, table.status),
+			index("quotaReservations_status_updatedAt_idx").on(
+				table.status,
+				table.updatedAt,
+			),
 		],
 	);
 
@@ -156,6 +161,7 @@ export const defineBillingTables = (kit: SchemaKit) => {
 				.references(kit.ref("organization", "id"), { onDelete: "cascade" }),
 			subscriptionId: text("subscription_id").notNull(),
 			revision: integer("revision").notNull(),
+			createdAt: integer("created_at", { mode: "timestamp_ms" }),
 		},
 		(table) => [
 			uniqueIndex("stripeWebhookEvents_org_revision_uq").on(
@@ -163,6 +169,7 @@ export const defineBillingTables = (kit: SchemaKit) => {
 				table.revision,
 			),
 			index("stripeWebhookEvents_subscription_idx").on(table.subscriptionId),
+			index("stripeWebhookEvents_createdAt_idx").on(table.createdAt),
 		],
 	);
 

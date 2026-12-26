@@ -31,6 +31,7 @@ import {
 	seedIssue,
 	seedProject,
 	seedStatus,
+	seedUser,
 } from "./helpers/fixtures";
 import { fullFreezeWriteExempt } from "./helpers/route-contributions";
 import { createTestDb } from "./helpers/test-db";
@@ -52,6 +53,7 @@ const ms = (value: string) => Date.parse(value);
 
 const setup = () => {
 	const { sqlite, db } = createTestDb();
+	seedUser(sqlite, { id: "user-1" });
 	for (const [id, orgId, key] of [
 		[PROJECT, ORG, "WEB"],
 		[OTHER_PROJECT, ORG, "API"],

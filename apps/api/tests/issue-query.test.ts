@@ -132,6 +132,14 @@ const setup = () => {
 			position: index,
 		});
 	}
+	for (const labelId of ["l1", "l2"]) {
+		sqlite.run(
+			"INSERT OR IGNORE INTO labels (id, org_id, name) VALUES (?, ?, ?)",
+			labelId,
+			ORG_ID,
+			labelId,
+		);
+	}
 	for (const seed of SEEDS) {
 		seedIssue(sqlite, {
 			id: seed.id,

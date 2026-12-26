@@ -1,6 +1,6 @@
 import type { FavoriteEntityType } from "@workspace/shared";
-import { and, desc, eq } from "drizzle-orm";
-import { favorites } from "../../../db/schema";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { favorites, issues, projects } from "../../../db/schema";
 import type { Database } from "../../../db/types";
 import type { FavoriteDto } from "../dto/favorite.dto";
 
@@ -96,6 +96,44 @@ export const createFavoriteDao = (db: Database) => {
 				.where(scope(orgId, userId, entityType, entityId))
 				.returning({ id: favorites.id });
 			return rows.length > 0;
+		},
+
+		/** Bounded cleanup for favorites pointing at deleted/missing entities. */
+		deleteOrphaned: async (limit = 500): Promise<number> => {
+			const rows = await db
+				.delete(favorites)
+				.where(
+					inArray(
+						favorites.id,
+						db
+							.select({ id: favorites.id })
+							.from(favorites)
+							.where(
+								or(
+									and(
+										eq(favorites.entityType, "issue"),
+										sql`not exists (
+											select 1 from ${issues}
+											where ${issues.id} = ${favorites.entityId}
+												and ${issues.orgId} = ${favorites.orgId}
+												and ${issues.deletedAt} is null
+										)`,
+									),
+									and(
+										eq(favorites.entityType, "project"),
+										sql`not exists (
+											select 1 from ${projects}
+											where ${projects.id} = ${favorites.entityId}
+												and ${projects.orgId} = ${favorites.orgId}
+										)`,
+									),
+								),
+							)
+							.limit(limit),
+					),
+				)
+				.returning({ id: favorites.id });
+			return rows.length;
 		},
 	};
 };

@@ -1,9 +1,10 @@
-import { and, eq, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, gt, lt, or, type SQL, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import {
 	type AuditEventInsert,
 	auditInsertWhenStatement,
 } from "../../../core/dao/audit.dao";
-import { sqlNow } from "../../../core/lib/sql-dialect";
+import { sqlCast, sqlNow } from "../../../core/lib/sql-dialect";
 import { runBatch } from "../../../db/run-batch";
 import {
 	auditEvents,
@@ -41,6 +42,7 @@ export type QuotaReservationRow = {
 	idempotencyKey: string;
 	settleToken: string | null;
 	actorId: string | null;
+	updatedAt: Date;
 };
 
 export type QuotaPolicyRow = {
@@ -66,6 +68,7 @@ const reservationFrom = (
 	idempotencyKey: row.idempotencyKey,
 	settleToken: row.settleToken,
 	actorId: row.actorId,
+	updatedAt: row.updatedAt,
 });
 
 const tokenMatches = (reservationId: string, token: string) =>
@@ -108,13 +111,150 @@ const lockCreditBalance = (tx: Database, orgId: string) =>
 		});
 
 const insertLedgerWhen = (tx: Database, row: LedgerInsert, condition: SQL) =>
-	tx.insert(usageLedger).select(sql`
-		SELECT ${row.id}, ${row.orgId}, ${row.meter}, ${row.quantity}, ${row.creditsDelta},
-			${row.actorType}, ${row.actorId}, ${row.sourceType}, ${row.sourceId},
-			${row.dimensions ? JSON.stringify(row.dimensions) : null}, ${row.idempotencyKey},
-			${row.periodKey}, ${sqlNow()}
-		WHERE ${condition}
-	`);
+	tx.insert(usageLedger).select(
+		tx
+			.select({
+				id: sqlCast(row.id, "text").as("id"),
+				orgId: sqlCast(row.orgId, "text").as("org_id"),
+				meter: sqlCast(row.meter, "text").as("meter"),
+				quantity: sqlCast(row.quantity, "bigint").as("quantity"),
+				creditsDelta: sqlCast(row.creditsDelta, "bigint").as("credits_delta"),
+				actorType: sqlCast(row.actorType, "text").as("actor_type"),
+				actorId: sqlCast(row.actorId, "text").as("actor_id"),
+				sourceType: sqlCast(row.sourceType, "text").as("source_type"),
+				sourceId: sqlCast(row.sourceId, "text").as("source_id"),
+				dimensions: sqlCast(
+					row.dimensions ? JSON.stringify(row.dimensions) : null,
+					"text",
+				).as("dimensions"),
+				idempotencyKey: sqlCast(row.idempotencyKey, "text").as(
+					"idempotency_key",
+				),
+				periodKey: sqlCast(row.periodKey, "text").as("period_key"),
+				createdAt: sqlNow().as("created_at"),
+			})
+			.from(sql`(select 1) as _`)
+			.where(condition),
+	);
+
+export type FinalizeReservationInput = {
+	reservationId: string;
+	orgId: string;
+	meter: string;
+	periodKey: string;
+	status: "settled" | "released";
+	settled: number | null;
+	meterHeld: number;
+	meterUsed: number;
+	creditsHeld: number;
+	creditsUsed: number;
+	ledger: LedgerInsert;
+};
+
+/**
+ * Builds the atomic finalize statements on `tx`. Lock order is always
+ * `credit_balances -> quota_reservations -> usage_balances`, matching `reserve`
+ * and `applyCreditChange` so PostgreSQL cannot deadlock (40P01). Balance
+ * preconditions live in the status-flip WHERE clause so drifted balances never
+ * silently flip a reservation to settled/released.
+ */
+export const buildFinalizeReservationStatements = (
+	tx: Database,
+	input: FinalizeReservationInput,
+	token: string,
+	extraGuard?: SQL,
+): BatchItem<"sqlite">[] => {
+	const hasCredits = input.creditsHeld > 0 || input.creditsUsed > 0;
+	const hasMeter = input.meterHeld > 0 || input.meterUsed > 0;
+	const creditPrecondition = hasCredits
+		? sql`EXISTS (
+				SELECT 1 FROM ${creditBalances}
+				WHERE ${creditBalances.orgId} = ${input.orgId}
+					AND ${creditBalances.reserved} >= ${input.creditsHeld}
+					AND ${creditBalances.balance} >= ${input.creditsUsed}
+			)`
+		: sql`1 = 1`;
+	const meterPrecondition = hasMeter
+		? sql`EXISTS (
+				SELECT 1 FROM ${usageBalances}
+				WHERE ${usageBalances.orgId} = ${input.orgId}
+					AND ${usageBalances.meter} = ${input.meter}
+					AND ${usageBalances.periodKey} = ${input.periodKey}
+					AND ${usageBalances.reserved} >= ${input.meterHeld}
+			)`
+		: sql`1 = 1`;
+	const statements: BatchItem<"sqlite">[] = [
+		lockCreditBalance(tx, input.orgId),
+		tx
+			.update(quotaReservations)
+			.set({
+				status: input.status,
+				settled: input.settled,
+				settleToken: token,
+				updatedAt: new Date(),
+			})
+			.where(
+				and(
+					eq(quotaReservations.id, input.reservationId),
+					eq(quotaReservations.status, "held"),
+					creditPrecondition,
+					meterPrecondition,
+					extraGuard,
+				),
+			),
+	];
+	if (hasCredits) {
+		statements.push(
+			tx
+				.update(creditBalances)
+				.set({
+					reserved: sql`${creditBalances.reserved} - ${input.creditsHeld}`,
+					balance: sql`${creditBalances.balance} - ${input.creditsUsed}`,
+					updatedAt: new Date(),
+				})
+				.where(
+					and(
+						eq(creditBalances.orgId, input.orgId),
+						sql`${creditBalances.reserved} >= ${input.creditsHeld}`,
+						sql`${creditBalances.balance} >= ${input.creditsUsed}`,
+						tokenMatches(input.reservationId, token),
+					),
+				),
+		);
+	}
+	if (hasMeter) {
+		statements.push(
+			tx
+				.update(usageBalances)
+				.set({
+					reserved: sql`${usageBalances.reserved} - ${input.meterHeld}`,
+					consumed: sql`${usageBalances.consumed} + ${input.meterUsed}`,
+				})
+				.where(
+					and(
+						eq(usageBalances.orgId, input.orgId),
+						eq(usageBalances.meter, input.meter),
+						eq(usageBalances.periodKey, input.periodKey),
+						sql`${usageBalances.reserved} >= ${input.meterHeld}`,
+						tokenMatches(input.reservationId, token),
+					),
+				),
+		);
+	}
+	statements.push(
+		insertLedgerWhen(
+			tx,
+			input.ledger,
+			tokenMatches(input.reservationId, token),
+		),
+	);
+	return statements;
+};
+
+export type SettleHoldBuilder = (
+	tx: Database,
+	guard?: SQL,
+) => BatchItem<"sqlite">[];
 
 export const createQuotaDao = (db: Database) => {
 	const findReservationByKey = async (
@@ -274,6 +414,34 @@ export const createQuotaDao = (db: Database) => {
 		findReservationByKey,
 		findReservationById,
 
+		listStaleHeld: async (
+			olderThan: Date,
+			limit: number,
+			cursor?: { updatedAt: Date; id: string },
+		): Promise<QuotaReservationRow[]> => {
+			const rows = await db
+				.select()
+				.from(quotaReservations)
+				.where(
+					and(
+						eq(quotaReservations.status, "held"),
+						lt(quotaReservations.updatedAt, olderThan),
+						cursor
+							? or(
+									gt(quotaReservations.updatedAt, cursor.updatedAt),
+									and(
+										eq(quotaReservations.updatedAt, cursor.updatedAt),
+										gt(quotaReservations.id, cursor.id),
+									),
+								)
+							: undefined,
+					),
+				)
+				.orderBy(asc(quotaReservations.updatedAt), asc(quotaReservations.id))
+				.limit(limit);
+			return rows.map(reservationFrom);
+		},
+
 		/**
 		 * Serialize reservations on the organization's credit balance. PostgreSQL
 		 * holds the write lock until commit; D1 serializes the entire batch. The
@@ -301,23 +469,50 @@ export const createQuotaDao = (db: Database) => {
 				lockCreditBalance(tx, row.orgId),
 				tx
 					.insert(quotaReservations)
-					.select(sql`
-					SELECT ${id}, ${row.orgId}, ${row.meter}, ${row.periodKey},
-						${row.estimated}, NULL, ${row.meterHeld}, ${row.creditsHeld},
-						'held', ${row.idempotencyKey}, NULL, ${row.actorId},
-						${row.dimensions ? JSON.stringify(row.dimensions) : null}, ${sqlNow()}, ${sqlNow()}
-					FROM credit_balances
-					WHERE ${creditKey} AND balance - reserved >= ${row.creditsHeld} AND ${meterRoom}
-				`)
+					.select(
+						tx
+							.select({
+								id: sqlCast(id, "text").as("id"),
+								orgId: sqlCast(row.orgId, "text").as("org_id"),
+								meter: sqlCast(row.meter, "text").as("meter"),
+								periodKey: sqlCast(row.periodKey, "text").as("period_key"),
+								estimated: sqlCast(row.estimated, "bigint").as("estimated"),
+								settled: sqlCast(null, "bigint").as("settled"),
+								meterHeld: sqlCast(row.meterHeld, "bigint").as("meter_held"),
+								creditsHeld: sqlCast(row.creditsHeld, "bigint").as(
+									"credits_held",
+								),
+								status: sql`'held'`.as("status"),
+								idempotencyKey: sqlCast(row.idempotencyKey, "text").as(
+									"idempotency_key",
+								),
+								settleToken: sqlCast(null, "text").as("settle_token"),
+								actorId: sqlCast(row.actorId, "text").as("actor_id"),
+								dimensions: sqlCast(
+									row.dimensions ? JSON.stringify(row.dimensions) : null,
+									"text",
+								).as("dimensions"),
+								createdAt: sqlNow().as("created_at"),
+								updatedAt: sqlNow().as("updated_at"),
+							})
+							.from(creditBalances)
+							.where(
+								sql`${creditKey} AND ${creditBalances.balance} - ${creditBalances.reserved} >= ${row.creditsHeld} AND ${meterRoom}`,
+							),
+					)
 					.onConflictDoNothing({
 						target: [quotaReservations.orgId, quotaReservations.idempotencyKey],
 					}),
-				tx
-					.update(creditBalances)
-					.set({
-						reserved: sql`${creditBalances.reserved} + ${row.creditsHeld}`,
-					})
-					.where(and(creditKey, inserted)),
+				...(row.creditsHeld > 0
+					? [
+							tx
+								.update(creditBalances)
+								.set({
+									reserved: sql`${creditBalances.reserved} + ${row.creditsHeld}`,
+								})
+								.where(and(creditKey, inserted)),
+						]
+					: []),
 				...(row.meterHeld > 0
 					? [
 							tx
@@ -332,6 +527,10 @@ export const createQuotaDao = (db: Database) => {
 			return findReservationByKey(row.orgId, row.idempotencyKey);
 		},
 
+		/**
+		 * Applies a credit delta guarded by `(org_id, idempotency_key)` uniqueness
+		 * (key-only idempotency; callers must not reuse a key for different payloads).
+		 */
 		applyCreditChange: async (
 			change: Omit<LedgerInsert, "id">,
 			audit?: AuditEventInsert,
@@ -368,76 +567,60 @@ export const createQuotaDao = (db: Database) => {
 		},
 
 		/**
-		 * One batch: the status flip sets a token, and every following statement
-		 * matches that token. A losing concurrent settle changes nothing.
+		 * One batch: lock `credit_balances`, verify balance preconditions inside
+		 * the status flip that writes a token, and gate every subsequent statement
+		 * on that token. A losing concurrent settle or drifted balance changes nothing.
 		 */
-		finalizeReservation: async (input: {
-			reservationId: string;
-			orgId: string;
-			meter: string;
-			periodKey: string;
-			status: "settled" | "released";
-			settled: number | null;
-			meterHeld: number;
-			meterUsed: number;
-			creditsHeld: number;
-			creditsUsed: number;
-			ledger: LedgerInsert;
-		}): Promise<boolean> => {
+		finalizeReservation: async (
+			input: FinalizeReservationInput,
+		): Promise<boolean> => {
 			const token = crypto.randomUUID();
-			await runBatch(db, (tx) => [
-				tx
-					.update(quotaReservations)
-					.set({
-						status: input.status,
-						settled: input.settled,
-						settleToken: token,
-						updatedAt: new Date(),
-					})
-					.where(
-						and(
-							eq(quotaReservations.id, input.reservationId),
-							eq(quotaReservations.status, "held"),
-						),
-					),
-				tx
-					.update(creditBalances)
-					.set({
-						reserved: sql`${creditBalances.reserved} - ${input.creditsHeld}`,
-						balance: sql`${creditBalances.balance} - ${input.creditsUsed}`,
-						updatedAt: new Date(),
-					})
-					.where(
-						and(
-							eq(creditBalances.orgId, input.orgId),
-							sql`${creditBalances.reserved} >= ${input.creditsHeld}`,
-							sql`${creditBalances.balance} >= ${input.creditsUsed}`,
-							tokenMatches(input.reservationId, token),
-						),
-					),
-				tx
-					.update(usageBalances)
-					.set({
-						reserved: sql`${usageBalances.reserved} - ${input.meterHeld}`,
-						consumed: sql`${usageBalances.consumed} + ${input.meterUsed}`,
-					})
-					.where(
-						and(
-							eq(usageBalances.orgId, input.orgId),
-							eq(usageBalances.meter, input.meter),
-							eq(usageBalances.periodKey, input.periodKey),
-							sql`${usageBalances.reserved} >= ${input.meterHeld}`,
-							tokenMatches(input.reservationId, token),
-						),
-					),
-				insertLedgerWhen(
-					tx,
-					input.ledger,
-					tokenMatches(input.reservationId, token),
-				),
-			]);
+			await runBatch(db, (tx) =>
+				buildFinalizeReservationStatements(tx, input, token),
+			);
 			const row = await findReservationById(input.reservationId);
 			return row?.settleToken === token;
+		},
+
+		prepareSettleHoldStatements: async (
+			orgId: string,
+			idempotencyKey: string,
+		): Promise<SettleHoldBuilder | null> => {
+			const reservation = await findReservationByKey(orgId, idempotencyKey);
+			if (reservation?.status !== "held") return null;
+			const token = crypto.randomUUID();
+			return (tx, guard) =>
+				buildFinalizeReservationStatements(
+					tx,
+					{
+						reservationId: reservation.id,
+						orgId: reservation.orgId,
+						meter: reservation.meter,
+						periodKey: reservation.periodKey,
+						status: "settled",
+						settled: reservation.estimated,
+						meterHeld: reservation.meterHeld,
+						meterUsed: reservation.meterHeld,
+						creditsHeld: reservation.creditsHeld,
+						creditsUsed: reservation.creditsHeld,
+						ledger: {
+							id: crypto.randomUUID(),
+							orgId: reservation.orgId,
+							meter: reservation.meter,
+							quantity: reservation.estimated,
+							creditsDelta: -reservation.creditsHeld,
+							actorType: null,
+							actorId: reservation.actorId,
+							sourceType: "settle",
+							sourceId: reservation.id,
+							dimensions: null,
+							idempotencyKey: `settle:${reservation.id}`,
+							periodKey: reservation.periodKey,
+						},
+					},
+					token,
+					guard,
+				);
 		},
 	};
 };

@@ -211,8 +211,8 @@ export const redactAuditValue = (value: unknown, depth = 0): unknown => {
 export const updateQuotaPolicySchema = z.object({
 	meter: z.enum(METER_IDS),
 	mode: z.enum(QUOTA_MODES),
-	included: z.number().int().min(-1),
-	creditRate: z.number().int().positive(),
+	included: z.number().int().min(-1).max(Number.MAX_SAFE_INTEGER),
+	creditRate: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 });
 
 export type UpdateQuotaPolicyInput = z.infer<typeof updateQuotaPolicySchema>;
@@ -221,6 +221,8 @@ export const adjustCreditsSchema = z.object({
 	amount: z
 		.number()
 		.int()
+		.min(-Number.MAX_SAFE_INTEGER)
+		.max(Number.MAX_SAFE_INTEGER)
 		.refine((value) => value !== 0, "Amount must be non-zero"),
 	reason: z.string().trim().min(1).max(500),
 	idempotencyKey: z.string().trim().min(8).max(200).optional(),

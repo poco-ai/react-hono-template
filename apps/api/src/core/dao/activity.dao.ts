@@ -5,7 +5,7 @@ import { user } from "../../db/auth-schema";
 import { activities, issueStatuses, issues, projects } from "../../db/schema";
 import type { Database } from "../../db/types";
 import type { ActivityDto, OrgActivityDto } from "../dto/activity.dto";
-import { sqlNow, sqlRandomId } from "../lib/sql-dialect";
+import { sqlCast, sqlNow, sqlRandomId } from "../lib/sql-dialect";
 
 export type ActivityInsert = {
 	id: string;
@@ -72,10 +72,12 @@ export const activityInsertWhenStatement = (
 	condition: SQL,
 ): BatchItem<"sqlite"> =>
 	db.insert(activities).select(sql`
-		SELECT ${row.id}, ${row.orgId}, ${row.projectId}, ${row.issueId},
-			${row.actorId}, ${row.action}, ${row.field}, ${row.oldValue},
-			${row.newValue}, 			${row.source ?? null}, ${row.sourceId ?? null},
-			${sqlNow()}
+		SELECT ${sqlCast(row.id, "text")}, ${sqlCast(row.orgId, "text")},
+			${sqlCast(row.projectId, "text")}, ${sqlCast(row.issueId, "text")},
+			${sqlCast(row.actorId, "text")}, ${sqlCast(row.action, "text")},
+			${sqlCast(row.field, "text")}, ${sqlCast(row.oldValue, "text")},
+			${sqlCast(row.newValue, "text")}, ${sqlCast(row.source ?? null, "text")},
+			${sqlCast(row.sourceId ?? null, "text")}, ${sqlNow()}
 		WHERE ${condition}
 	`);
 
@@ -112,6 +114,7 @@ export const statusMigrationActivityStatement = (
 		FROM ${issues}
 		WHERE ${issues.orgId} = ${params.orgId}
 			AND ${issues.statusId} = ${params.statusId}
+			AND ${issues.deletedAt} IS NULL
 	`);
 
 /**

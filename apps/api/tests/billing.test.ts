@@ -7,6 +7,7 @@ import { createAuditService } from "../src/core/services/audit.service";
 import { createBillingDao } from "../src/features/billing/dao/billing.dao";
 import { createBillingService } from "../src/features/billing/services/billing.service";
 import { reconcileStripeEvent } from "../src/features/billing/services/stripe-subscriptions";
+import { seedOrganization } from "./helpers/fixtures";
 import { createTestDb } from "./helpers/test-db";
 
 type BillingDependencies = Parameters<typeof createBillingService>[0];
@@ -163,6 +164,8 @@ const setupStripeTest = (
 	retrieve: (id: string) => Promise<Stripe.Subscription>,
 ) => {
 	const { db, sqlite } = createTestDb();
+	seedOrganization(sqlite, { id: "org" });
+	seedOrganization(sqlite, { id: "new-org" });
 	const billingDao = createBillingDao(db);
 	const invalidations: string[] = [];
 	const handle = reconcileStripeEvent({

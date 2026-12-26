@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { isUniqueConstraintViolation } from "../src/core/lib/db-errors";
 import { createIssueDao } from "../src/features/issues/dao/issue.dao";
 import { createRelationDao } from "../src/features/relations/dao/relation.dao";
-import { seedIssue } from "./helpers/fixtures";
+import { seedIssue, seedUser } from "./helpers/fixtures";
 import { createTestDb } from "./helpers/test-db";
 
 /**
@@ -15,6 +15,7 @@ import { createTestDb } from "./helpers/test-db";
 
 const setup = () => {
 	const { sqlite, db } = createTestDb();
+	seedUser(sqlite, { id: "user-1" });
 	return { sqlite, db };
 };
 
@@ -110,7 +111,8 @@ test("soft delete detaches children and removes relations from both sides", asyn
 });
 
 test("relation dao detects multi-hop blocks paths with one traversal", async () => {
-	const { db } = setup();
+	const { sqlite, db } = setup();
+	for (const id of ["a", "b", "c"]) addIssue(sqlite, { id });
 	const relationDao = createRelationDao(db);
 	for (const [id, issueId, relatedIssueId] of [
 		["r1", "a", "b"],
@@ -133,6 +135,9 @@ test("relation dao detects multi-hop blocks paths with one traversal", async () 
 
 test("relation lists are stably ordered and unique clashes map to a 409", async () => {
 	const { sqlite, db } = setup();
+	for (const id of ["issue-1", "peer-r-z", "peer-r-a", "peer-r-b"]) {
+		addIssue(sqlite, { id });
+	}
 	const relationDao = createRelationDao(db);
 	for (const id of ["r-z", "r-a"]) {
 		await relationDao.create({

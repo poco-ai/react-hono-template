@@ -345,9 +345,12 @@ export const createCycleDao = (db: Database) => {
 										.select({ id: issueStatuses.id })
 										.from(issueStatuses)
 										.where(
-											inArray(issueStatuses.category, [
-												...TERMINAL_STATUS_CATEGORIES,
-											]),
+											and(
+												eq(issueStatuses.orgId, params.orgId),
+												inArray(issueStatuses.category, [
+													...TERMINAL_STATUS_CATEGORIES,
+												]),
+											),
 										),
 								),
 							),

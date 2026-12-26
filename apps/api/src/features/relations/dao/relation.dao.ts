@@ -7,6 +7,7 @@ import {
 	activityInsertWhenStatement,
 } from "../../../core/dao/activity.dao";
 import { queryRows } from "../../../core/lib/sql-dialect";
+import { getSqlDialect } from "../../../db/dialect";
 import { runBatch } from "../../../db/run-batch";
 import { issueRelations } from "../../../db/schema";
 import type { Database } from "../../../db/types";
@@ -145,19 +146,41 @@ export const createRelationDao = (db: Database) => ({
 
 	/**
 	 * Deletes the row and writes the activity entry only when a row was
-	 * actually removed: the conditional INSERT runs before the DELETE in the
-	 * same batch (one transaction), so a repeated or concurrent delete leaves
-	 * no orphan activity row.
+	 * actually removed. PostgreSQL runs inside a transaction and checks the
+	 * deleted rows directly (avoiding the READ COMMITTED double-activity race).
+	 * SQLite runs the conditional INSERT before the DELETE in one batch.
 	 */
 	delete: async (
 		orgId: string,
 		id: string,
 		activity?: ActivityInsert,
 	): Promise<IssueRelationDto | null> => {
+		const scope = and(
+			eq(issueRelations.orgId, orgId),
+			eq(issueRelations.id, id),
+		);
+		const txDb = db as unknown as {
+			transaction?: <T>(fn: (tx: Database) => Promise<T>) => Promise<T>;
+		};
+		if (
+			activity &&
+			typeof txDb.transaction === "function" &&
+			getSqlDialect() === "postgres"
+		) {
+			return txDb.transaction(async (tx) => {
+				const rows = (await tx
+					.delete(issueRelations)
+					.where(scope)
+					.returning()) as RelationRow[];
+				if (rows.length === 0) return null;
+				await activityInsertStatement(tx, [activity]);
+				return toRelationDto(rows[0]);
+			});
+		}
 		const results = await runBatch(db, (tx) => {
 			const deleteStatement = tx
 				.delete(issueRelations)
-				.where(and(eq(issueRelations.orgId, orgId), eq(issueRelations.id, id)))
+				.where(scope)
 				.returning();
 			const statements = (
 				activity

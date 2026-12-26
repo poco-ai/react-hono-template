@@ -1,5 +1,6 @@
 import type { FeatureModule } from "../../core/compose";
 import type { AttachmentFileLookup } from "../../core/lib/ports/attachments";
+import type { BillingFeaturePort } from "../../core/lib/ports/feature-services";
 import type { CommentNotifications } from "../../core/lib/ports/notifications";
 import type { WebhookDispatcher } from "../../core/lib/ports/webhook-dispatcher";
 import type { IssuesContribution } from "../issues/module";
@@ -49,6 +50,8 @@ export const commentsModule = {
 			memberDao: ctx.daos.memberDao,
 			reactionDao: ctx.daos.commentReactionDao,
 			mentionDao: ctx.daos.commentMentionDao,
+			storageUsage:
+				ctx.features.find<BillingFeaturePort>("billing")?.extras.storageUsage,
 		});
 		return {
 			services: { commentService },

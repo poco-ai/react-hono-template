@@ -98,10 +98,21 @@ export const createLabelService = (dao: LabelDao, cache: CacheStore) => {
 			if (input.name && input.name !== label.name) {
 				await assertNameAvailable(dao, orgId, input.name, label.id);
 			}
-			const updated = await dao.update(orgId, labelId, {
-				name: input.name,
-				color: input.color,
-			});
+			let updated: LabelDto | null;
+			try {
+				updated = await dao.update(orgId, labelId, {
+					name: input.name,
+					color: input.color,
+				});
+			} catch (err) {
+				if (isUniqueConstraintViolation(err)) {
+					throw new ApiError(
+						ApiErrorCode.LABEL_NAME_TAKEN,
+						`Label name "${input.name ?? label.name}" is already used in this organization`,
+					);
+				}
+				throw err;
+			}
 			if (!updated) {
 				throw new ApiError(
 					ApiErrorCode.LABEL_NOT_FOUND,

@@ -1,13 +1,25 @@
-import { and, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import {
+	and,
+	count,
+	desc,
+	eq,
+	inArray,
+	isNull,
+	or,
+	type SQL,
+	sql,
+} from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import {
 	type ActivityInsert,
 	activityInsertStatement,
 	activityInsertWhenStatement,
 } from "../../../core/dao/activity.dao";
+import { queryInChunks } from "../../../core/dao/chunk";
 import { sqlNow } from "../../../core/lib/sql-dialect";
 import { uploadNotPendingError } from "../../../core/lib/storage/upload-flow";
 import { user } from "../../../db/auth-schema";
+import { getSqlDialect } from "../../../db/dialect";
 import { runBatch } from "../../../db/run-batch";
 import { attachments, comments } from "../../../db/schema";
 import type { Database } from "../../../db/types";
@@ -103,6 +115,7 @@ export const createAttachmentDao = (db: Database) => ({
 		},
 		activity?: ActivityInsert,
 		pendingKey?: string,
+		extraStatements?: (tx: Database, claimed?: SQL) => BatchItem<"sqlite">[],
 	): Promise<AttachmentDto> => {
 		if (pendingKey) {
 			await registerPendingUpload(db, pendingKey, (tx, claimed) => {
@@ -111,18 +124,24 @@ export const createAttachmentDao = (db: Database) => ({
 						${data.key}, ${data.filename}, ${data.contentType}, ${data.size}, ${sqlNow()}
 					WHERE ${claimed}
 				`);
-				return activity
-					? [insert, activityInsertWhenStatement(tx, activity, claimed)]
-					: [insert];
+				return [
+					insert,
+					...(activity
+						? [activityInsertWhenStatement(tx, activity, claimed)]
+						: []),
+					...(extraStatements ? extraStatements(tx, claimed) : []),
+				];
 			});
 		} else {
 			await runBatch(db, (tx) => {
 				const insert = tx
 					.insert(attachments)
 					.values({ ...data, commentId: data.commentId ?? null });
-				return activity
-					? [insert, activityInsertStatement(tx, [activity])]
-					: [insert];
+				return [
+					insert,
+					...(activity ? [activityInsertStatement(tx, [activity])] : []),
+					...(extraStatements ? extraStatements(tx) : []),
+				];
 			});
 		}
 		const [row] = await db
@@ -168,20 +187,52 @@ export const createAttachmentDao = (db: Database) => ({
 		orgId: string,
 		id: string,
 		activity?: ActivityInsert,
-	): Promise<boolean> => {
-		const [rows] = await runBatch(db, (tx) => {
-			const statements = [
-				tx
-					.delete(attachments)
-					.where(and(eq(attachments.orgId, orgId), eq(attachments.id, id)))
-					.returning({ id: attachments.id }),
-			] as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]];
+	): Promise<{ id: string; key: string; size: number } | null> => {
+		const scope = and(eq(attachments.orgId, orgId), eq(attachments.id, id));
+		const txDb = db as unknown as {
+			transaction?: <T>(fn: (tx: Database) => Promise<T>) => Promise<T>;
+		};
+		if (
+			activity &&
+			getSqlDialect() === "postgres" &&
+			typeof txDb.transaction === "function"
+		) {
+			return txDb.transaction(async (tx) => {
+				const rows = (await tx.delete(attachments).where(scope).returning({
+					id: attachments.id,
+					key: attachments.key,
+					size: attachments.size,
+				})) as { id: string; key: string; size: number }[];
+				if (rows.length === 0) return null;
+				await activityInsertStatement(tx, [activity]);
+				return rows[0];
+			});
+		}
+		const rowExists = sql`EXISTS (
+			SELECT 1 FROM ${attachments}
+			WHERE ${attachments.orgId} = ${orgId}
+				AND ${attachments.id} = ${id}
+		)`;
+		const results = await runBatch(db, (tx) => {
+			const statements: BatchItem<"sqlite">[] = [];
 			if (activity) {
-				statements.push(activityInsertStatement(tx, [activity]));
+				statements.push(activityInsertWhenStatement(tx, activity, rowExists));
 			}
+			statements.push(
+				tx.delete(attachments).where(scope).returning({
+					id: attachments.id,
+					key: attachments.key,
+					size: attachments.size,
+				}),
+			);
 			return statements;
 		});
-		return rows.length > 0;
+		const rows = results[results.length - 1] as {
+			id: string;
+			key: string;
+			size: number;
+		}[];
+		return rows[0] ?? null;
 	},
 
 	listByComment: async (
@@ -203,18 +254,19 @@ export const createAttachmentDao = (db: Database) => ({
 		orgId: string,
 		commentIds: string[],
 	): Promise<AttachmentDto[]> => {
-		if (commentIds.length === 0) return [];
-		const rows = await db
-			.select(ATTACHMENT_SELECT)
-			.from(attachments)
-			.leftJoin(user, eq(user.id, attachments.uploaderId))
-			.where(
-				and(
-					eq(attachments.orgId, orgId),
-					inArray(attachments.commentId, commentIds),
-				),
-			)
-			.orderBy(desc(attachments.createdAt), desc(attachments.id));
+		const rows = await queryInChunks(commentIds, (chunk) =>
+			db
+				.select(ATTACHMENT_SELECT)
+				.from(attachments)
+				.leftJoin(user, eq(user.id, attachments.uploaderId))
+				.where(
+					and(
+						eq(attachments.orgId, orgId),
+						inArray(attachments.commentId, chunk),
+					),
+				)
+				.orderBy(desc(attachments.createdAt), desc(attachments.id)),
+		);
 		return rows.map(toAttachmentDto);
 	},
 
@@ -282,6 +334,56 @@ export const createAttachmentDao = (db: Database) => ({
 				),
 			);
 		return rows.map((row) => row.key);
+	},
+
+	/** Storage keys and exact byte total for a comment and its direct replies. */
+	listObjectsForCommentThread: async (
+		orgId: string,
+		commentId: string,
+	): Promise<{ keys: string[]; totalBytes: number }> => {
+		const replyIds = db
+			.select({ id: comments.id })
+			.from(comments)
+			.where(and(eq(comments.orgId, orgId), eq(comments.parentId, commentId)));
+		const rows = await db
+			.select({ key: attachments.key, size: attachments.size })
+			.from(attachments)
+			.where(
+				and(
+					eq(attachments.orgId, orgId),
+					or(
+						eq(attachments.commentId, commentId),
+						inArray(attachments.commentId, replyIds),
+					),
+				),
+			);
+		return {
+			keys: rows.map((row) => row.key),
+			totalBytes: rows.reduce((sum, row) => sum + Number(row.size), 0),
+		};
+	},
+
+	/** Composable DELETE statement for a comment thread's attachment rows. */
+	deleteForCommentThreadStatement: (
+		tx: Database,
+		orgId: string,
+		commentId: string,
+	): BatchItem<"sqlite"> => {
+		const replyIds = tx
+			.select({ id: comments.id })
+			.from(comments)
+			.where(and(eq(comments.orgId, orgId), eq(comments.parentId, commentId)));
+		return tx
+			.delete(attachments)
+			.where(
+				and(
+					eq(attachments.orgId, orgId),
+					or(
+						eq(attachments.commentId, commentId),
+						inArray(attachments.commentId, replyIds),
+					),
+				),
+			);
 	},
 
 	/** Removes attachment rows for a comment and its direct replies. */

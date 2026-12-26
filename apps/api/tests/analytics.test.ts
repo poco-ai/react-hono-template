@@ -267,7 +267,8 @@ test("createErrorHandler reports only unhandled 500 errors to analytics", async 
 });
 
 test("auditService mirrors audit actions without leaking before/after blobs", async () => {
-	const { db } = createTestDb();
+	const { sqlite, db } = createTestDb();
+	seedOrganization(sqlite, { id: "org-1" });
 	const stub = createStubClient();
 	const holder = createAnalyticsHolder();
 	const analytics = createPostHogAnalytics(

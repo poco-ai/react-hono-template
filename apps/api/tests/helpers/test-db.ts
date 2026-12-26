@@ -20,10 +20,9 @@ export type TestDb = {
  */
 export const createTestDb = (): TestDb => {
 	const sqlite = new Database(":memory:");
-	// D1 enables foreign-key enforcement; tests keep it off so fixtures can be
-	// inserted in any order. NOT NULL and UNIQUE constraints still apply, which
-	// is what the schema-drift checks rely on.
-	sqlite.exec("PRAGMA foreign_keys = OFF");
+	// Enforce foreign-key constraints just like production SQLite/D1 and
+	// PostgreSQL so dangling inserts or missing parent fixtures fail loudly.
+	sqlite.exec("PRAGMA foreign_keys = ON");
 
 	const client = drizzle({ client: sqlite, relations: authRelations });
 	migrateSqliteDatabase(client);

@@ -5,11 +5,36 @@ import { getTableConfig as sqliteTableConfig } from "drizzle-orm/sqlite-core";
 import { defineSchema } from "../src/db/define-schema";
 import { resolveServerDialect } from "../src/db/dialect";
 
+type ColumnConfig = {
+	name: string;
+	notNull: boolean;
+	primary: boolean;
+	getSQLType: () => string;
+};
+
+type IndexConfig = {
+	config: {
+		name: string;
+		unique: boolean;
+		columns: unknown[];
+	};
+};
+
+type ForeignKeyConfig = {
+	onDelete?: string;
+	reference: () => {
+		columns: { name: string }[];
+		foreignColumns: { name: string }[];
+		foreignTable: unknown;
+	};
+};
+
 type TableConfig = {
 	name: string;
-	columns: { name: string }[];
-	indexes: { config: { name: string } }[];
+	columns: ColumnConfig[];
+	indexes: IndexConfig[];
 	uniqueConstraints: { name?: string }[];
+	foreignKeys: ForeignKeyConfig[];
 };
 
 const describeTable = (
@@ -18,9 +43,9 @@ const describeTable = (
 ): TableConfig | null => {
 	try {
 		if (dialect === "sqlite") {
-			return sqliteTableConfig(table as never) as TableConfig;
+			return sqliteTableConfig(table as never) as unknown as TableConfig;
 		}
-		return pgTableConfig(table as never) as TableConfig;
+		return pgTableConfig(table as never) as unknown as TableConfig;
 	} catch {
 		return null;
 	}
@@ -29,10 +54,53 @@ const describeTable = (
 const names = (values: { name?: string }[]) =>
 	values.map((value) => value.name ?? "").sort();
 
-const indexNames = (indexes: { config: { name: string } }[]) =>
+const indexNames = (indexes: IndexConfig[]) =>
 	indexes.map((index) => index.config.name).sort();
 
-test("sqlite and postgres schemas share table, column and index names", () => {
+const normalizeSqlType = (
+	dialect: "sqlite" | "postgres",
+	columnName: string,
+	rawType: string,
+) => {
+	const type = rawType.toLowerCase();
+	if (dialect === "postgres") {
+		if (type === "boolean") return "bool";
+		if (type === "bigint") return "int64";
+		if (type === "integer") return "int32";
+		if (type === "text") return "text";
+		return type;
+	}
+	// SQLite stores booleans, timestamps, INT32, and INT64 as `integer`.
+	if (type === "integer") {
+		return `integer:${columnName}`;
+	}
+	return type;
+};
+
+const describeForeignKeys = (
+	dialect: "sqlite" | "postgres",
+	fks: ForeignKeyConfig[],
+) =>
+	fks
+		.map((fk) => {
+			const ref = fk.reference();
+			const targetTable = describeTable(ref.foreignTable, dialect)?.name ?? "?";
+			const from = ref.columns.map((c) => c.name).join(",");
+			const to = ref.foreignColumns.map((c) => c.name).join(",");
+			return `${from}->${targetTable}(${to}):${fk.onDelete ?? "no action"}`;
+		})
+		.sort();
+
+const indexSummary = (indexes: IndexConfig[]) =>
+	indexes
+		.map((index) => ({
+			name: index.config.name,
+			unique: Boolean(index.config.unique),
+			columnCount: index.config.columns.length,
+		}))
+		.sort((a, b) => a.name.localeCompare(b.name));
+
+test("sqlite and postgres schemas share table, column, type, nullability, PK, index and FK parity", () => {
 	const sqlite = defineSchema("sqlite");
 	const postgres = defineSchema("postgres");
 	const keys = Object.keys(sqlite).sort();
@@ -55,18 +123,72 @@ test("sqlite and postgres schemas share table, column and index names", () => {
 			names(left.columns),
 			`${key} columns`,
 		);
+		const leftCols = new Map(left.columns.map((c) => [c.name, c]));
+		const rightCols = new Map(right.columns.map((c) => [c.name, c]));
+		for (const [colName, lCol] of leftCols) {
+			const rCol = rightCols.get(colName);
+			assert.ok(rCol, `${key}.${colName} missing on postgres`);
+			assert.equal(rCol.notNull, lCol.notNull, `${key}.${colName} notNull`);
+			assert.equal(rCol.primary, lCol.primary, `${key}.${colName} primary`);
+			const lNorm = normalizeSqlType("sqlite", colName, lCol.getSQLType());
+			const rNorm = normalizeSqlType("postgres", colName, rCol.getSQLType());
+			if (lNorm.startsWith("integer:")) {
+				assert.ok(
+					rNorm === "bool" || rNorm === "int32" || rNorm === "int64",
+					`${key}.${colName} expected integer/bool/bigint on postgres, got ${rNorm}`,
+				);
+			} else {
+				assert.equal(rNorm, lNorm, `${key}.${colName} type`);
+			}
+		}
 		assert.deepEqual(
 			indexNames(right.indexes),
 			indexNames(left.indexes),
 			`${key} indexes`,
 		);
 		assert.deepEqual(
+			indexSummary(right.indexes),
+			indexSummary(left.indexes),
+			`${key} index metadata`,
+		);
+		assert.deepEqual(
 			names(right.uniqueConstraints),
 			names(left.uniqueConstraints),
 			`${key} unique constraints`,
 		);
+		assert.deepEqual(
+			describeForeignKeys("postgres", right.foreignKeys),
+			describeForeignKeys("sqlite", left.foreignKeys),
+			`${key} foreign keys`,
+		);
 	}
 	assert.ok(tables > 10);
+});
+
+test("billing byte/token/credit columns use bigint (int64) on postgres", () => {
+	const pg = defineSchema("postgres");
+	const expectedInt64: Array<[keyof typeof pg, string[]]> = [
+		["quotaPolicies", ["included", "credit_rate"]],
+		["usageBalances", ["granted", "consumed", "reserved"]],
+		["creditBalances", ["balance", "reserved"]],
+		["usageLedger", ["quantity", "credits_delta"]],
+		[
+			"quotaReservations",
+			["estimated", "settled", "meter_held", "credits_held"],
+		],
+	];
+	for (const [tableKey, cols] of expectedInt64) {
+		const config = describeTable(pg[tableKey], "postgres");
+		assert.ok(config, `${String(tableKey)} must exist`);
+		const byName = new Map(config.columns.map((c) => [c.name, c]));
+		for (const col of cols) {
+			assert.equal(
+				byName.get(col)?.getSQLType().toLowerCase(),
+				"bigint",
+				`${String(tableKey)}.${col} must be bigint on postgres`,
+			);
+		}
+	}
 });
 
 test("cross-slice foreign keys survive the schema spread order", () => {

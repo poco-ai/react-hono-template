@@ -98,7 +98,7 @@ const issueInstr = (token: string) =>
 	instrMatch(token, sql`i.title`, sql`coalesce(i.description, '')`);
 
 const issueTrigram = (token: string) =>
-	trigramMatch(token, sql`i.title`, sql`coalesce(i.description, '')`);
+	trigramMatch(token, sql`i.title`, sql`i.description`);
 
 const commentInstr = (token: string) => instrMatch(token, sql`c.body`);
 

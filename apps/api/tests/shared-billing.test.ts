@@ -10,7 +10,7 @@ import {
 	resolveBillingModeConfig,
 } from "../src/core/lib/remote-billing";
 import type { AppPlatform } from "../src/core/platform/types";
-import { seedOrganization } from "./helpers/fixtures";
+import { seedOrganization, seedUser } from "./helpers/fixtures";
 import { createTestDb } from "./helpers/test-db";
 
 const HUB_API_ORIGIN = "http://localhost:8787";
@@ -441,6 +441,7 @@ test("end-to-end Hub <-> Remote Client billing, quota idempotency, usage sink, e
 		await withHubFetchRouter(
 			(req) => hubApp.request(req),
 			async () => {
+				seedUser(client.sqlite, { id: "user-1" });
 				const clientCreated = createApp(client.platform);
 				const { planService, billingService, quotaService } =
 					clientCreated.dependencies.services;

@@ -44,6 +44,18 @@ export const defineAiTables = (kit: SchemaKit) => {
 				table.orgId,
 				sql`${table.lastMessageAt} desc`,
 			),
+			index("aiConversations_org_user_pinned_last_idx").on(
+				table.orgId,
+				table.userId,
+				sql`${table.pinned} desc`,
+				sql`${table.lastMessageAt} desc`,
+				sql`${table.id} desc`,
+			),
+			index("aiConversations_retention_idx").on(
+				table.deletedAt,
+				table.lastMessageAt,
+				table.updatedAt,
+			),
 		],
 	);
 

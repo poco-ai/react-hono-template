@@ -103,8 +103,20 @@ const addIssue = (
 		description?: string | null;
 		deletedAt?: number | null;
 	},
-) =>
-	sqlite.run(
+	ensureParents = true,
+) => {
+	if (ensureParents) {
+		sqlite.run(
+			"INSERT OR IGNORE INTO organization (id, name, slug, frozen) VALUES ('org', 'Org', 'org', 0)",
+		);
+		sqlite.run(
+			"INSERT OR IGNORE INTO projects (id, org_id, name, key, archived, next_number) VALUES ('project-1', 'org', 'Project', 'WEB', 0, 1)",
+		);
+		sqlite.run(
+			"INSERT OR IGNORE INTO issue_statuses (id, org_id, name, category, color, position, is_default) VALUES ('status-1', 'org', 'Todo', 'unstarted', '#3b82f6', 0, 0)",
+		);
+	}
+	return sqlite.run(
 		"INSERT INTO issues (id, org_id, project_id, number, title, description, status_id, priority, assignee_id, deleted_at, updated_at) VALUES (?, 'org', 'project-1', 1, ?, ?, 'status-1', 0, NULL, ?, ?)",
 		row.id,
 		row.title,
@@ -112,14 +124,26 @@ const addIssue = (
 		row.deletedAt ?? null,
 		NOW,
 	);
+};
 
-const addComment = (sqlite: Database, id: string, body: string) =>
-	sqlite.run(
+const addComment = (
+	sqlite: Database,
+	id: string,
+	body: string,
+	ensureParents = true,
+) => {
+	if (ensureParents) {
+		sqlite.run(
+			"INSERT OR IGNORE INTO user (id, name, email, role) VALUES ('user-1', 'User 1', 'user-1@example.com', 'user')",
+		);
+	}
+	return sqlite.run(
 		"INSERT INTO comments (id, org_id, issue_id, author_id, body, created_at) VALUES (?, 'org', 'issue-1', 'user-1', ?, ?)",
 		id,
 		body,
 		NOW,
 	);
+};
 
 test("search_fts.sql is re-runnable and defines all six sync triggers", () => {
 	const sqlite = setup();
@@ -196,10 +220,13 @@ test("re-running search_fts.sql after a parent-table rebuild restores triggers a
 	assert.deepEqual(commentRowIds(sqlite, "login"), [1]);
 
 	// Simulate a drizzle-kit migration rebuilding both parent tables: the
-	// virtual tables survive, the triggers do not.
+	// virtual tables survive, the triggers do not. Real SQLite rebuilds toggle
+	// foreign_keys around DROP/CREATE because child tables reference issues.
+	sqlite.exec("PRAGMA foreign_keys = OFF");
 	sqlite.exec("DROP TABLE issues");
 	sqlite.exec("DROP TABLE comments");
 	sqlite.exec(PARENT_DDL);
+	sqlite.exec("PRAGMA foreign_keys = ON");
 	assert.deepEqual(triggerNames(sqlite), [], "rebuild drops every trigger");
 
 	// Re-running the recovery file recreates the triggers and rebuilds the
@@ -210,8 +237,8 @@ test("re-running search_fts.sql after a parent-table rebuild restores triggers a
 	assert.deepEqual(commentRowIds(sqlite, "login"), []);
 
 	// The restored triggers index new writes again.
-	addIssue(sqlite, { id: "issue-2", title: "Payment timeout" });
-	addComment(sqlite, "comment-2", "Payment note");
+	addIssue(sqlite, { id: "issue-2", title: "Payment timeout" }, false);
+	addComment(sqlite, "comment-2", "Payment note", false);
 	assert.deepEqual(issueRowIds(sqlite, "payment"), [1]);
 	assert.deepEqual(commentRowIds(sqlite, "payment"), [1]);
 	sqlite.exec(

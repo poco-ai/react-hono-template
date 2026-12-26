@@ -1,8 +1,9 @@
-import { and, count, desc, eq, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import {
 	session as sessionTable,
 	user as userTable,
 } from "../../db/auth-schema";
+import { getSqlDialect } from "../../db/dialect";
 import { runBatch } from "../../db/run-batch";
 import type { Database } from "../../db/types";
 import type {
@@ -10,6 +11,7 @@ import type {
 	ListAdminUsersDto,
 	ListAdminUsersQueryDto,
 } from "../dto/admin-user.dto";
+import { instrMatch } from "./search-sql";
 
 type UserRow = typeof userTable.$inferSelect;
 
@@ -30,22 +32,42 @@ const toDto = (row: UserRow): AdminUserDto => ({
 export const createAdminUserDao = (db: Database) => ({
 	/**
 	 * Single conditional UPDATE: the first caller wins, concurrent callers
-	 * become no-ops, so bootstrap cannot create two platform admins.
+	 * become no-ops, so bootstrap cannot create two platform admins. On
+	 * PostgreSQL, an advisory transaction lock closes the READ COMMITTED race.
 	 */
 	promoteFirstAdmin: async (id: string): Promise<void> => {
-		await db
-			.update(userTable)
-			.set({ role: "admin" })
-			.where(
-				and(
-					eq(userTable.id, id),
-					sql`not exists (
-						select 1 from ${userTable} as other
-						where (',' || coalesce(other.role, '') || ',') like '%,admin,%'
-							and other.id <> ${id}
-					)`,
-				),
-			);
+		const updateWith = (tx: Database) =>
+			tx
+				.update(userTable)
+				.set({ role: "admin" })
+				.where(
+					and(
+						eq(userTable.id, id),
+						sql`not exists (
+							select 1 from ${userTable} as other
+							where (',' || coalesce(other.role, '') || ',') like '%,admin,%'
+								and other.id <> ${id}
+						)`,
+					),
+				);
+		const txDb = db as unknown as {
+			transaction?: <T>(
+				fn: (
+					tx: Database & { execute?: (query: unknown) => Promise<unknown> },
+				) => Promise<T>,
+			) => Promise<T>;
+		};
+		if (
+			getSqlDialect() === "postgres" &&
+			typeof txDb.transaction === "function"
+		) {
+			await txDb.transaction(async (tx) => {
+				await tx.execute?.(sql`select pg_advisory_xact_lock(739182645)`);
+				await updateWith(tx);
+			});
+			return;
+		}
+		await updateWith(db);
 	},
 
 	list: async ({
@@ -53,21 +75,15 @@ export const createAdminUserDao = (db: Database) => ({
 		pageSize,
 		search,
 	}: ListAdminUsersQueryDto): Promise<ListAdminUsersDto> => {
-		const escapeLike = (value: string) =>
-			value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-		const pattern = `%${escapeLike(search)}%`;
 		const where = search
-			? or(
-					sql`${userTable.name} like ${pattern} escape '\\'`,
-					sql`${userTable.email} like ${pattern} escape '\\'`,
-				)
+			? instrMatch(search, userTable.name, userTable.email)
 			: undefined;
 		const [rows, totals] = await runBatch(db, (tx) => [
 			tx
 				.select()
 				.from(userTable)
 				.where(where)
-				.orderBy(desc(userTable.createdAt))
+				.orderBy(desc(userTable.createdAt), desc(userTable.id))
 				.limit(pageSize)
 				.offset((page - 1) * pageSize),
 			tx.select({ value: count() }).from(userTable).where(where),

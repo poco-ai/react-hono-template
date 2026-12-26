@@ -6,7 +6,7 @@ import {
 	activityListQuerySchema,
 } from "@workspace/shared";
 import { createActivityDao } from "../src/core/dao/activity.dao";
-import { seedIssue } from "./helpers/fixtures";
+import { seedIssue, seedOrganization } from "./helpers/fixtures";
 import { createTestDb } from "./helpers/test-db";
 
 /**
@@ -17,6 +17,7 @@ import { createTestDb } from "./helpers/test-db";
 
 const setup = () => {
 	const { sqlite, db } = createTestDb();
+	seedOrganization(sqlite, { id: "org" });
 	sqlite.run(
 		"INSERT INTO user (id, name, email, image) VALUES ('user-1', 'Ada', 'ada@example.com', NULL)",
 	);

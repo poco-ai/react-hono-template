@@ -6,6 +6,7 @@ import type {
 	MediaAssetUsageDao,
 	OrgStorageUsage,
 	PendingUploadUsageDao,
+	SettleHoldStatementsBuilder,
 	UploadQuotaTarget,
 } from "../../../core/lib/ports/storage-usage";
 
@@ -22,7 +23,12 @@ export const createStorageUsageService = ({
 	pendingUploadDao: PendingUploadUsageDao;
 	mediaAssetDao: MediaAssetUsageDao;
 	plans: PlanLimitsSource;
-	quota?: StorageQuota;
+	quota?: StorageQuota & {
+		prepareSettleHoldStatements?: (
+			orgId: string,
+			idempotencyKey: string,
+		) => Promise<SettleHoldStatementsBuilder | null>;
+	};
 }) => {
 	return {
 		getOrgUsage: async (
@@ -126,6 +132,11 @@ export const createStorageUsageService = ({
 				consumeAll: true,
 			});
 		},
+
+		prepareSettleHoldStatements: async (
+			orgId: string,
+			idempotencyKey: string,
+		) => quota?.prepareSettleHoldStatements?.(orgId, idempotencyKey) ?? null,
 
 		releaseHold: async (
 			orgId: string,

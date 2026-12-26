@@ -48,9 +48,18 @@ export const defineNotificationsTables = (kit: SchemaKit) => {
 			),
 			index("notifications_userId_readAt_idx").on(table.userId, table.readAt),
 			index("notifications_orgId_userId_idx").on(table.orgId, table.userId),
+			index("notifications_org_user_read_created_idx").on(
+				table.orgId,
+				table.userId,
+				table.readAt,
+				sql`${table.createdAt} desc`,
+				sql`${table.id} desc`,
+			),
 			// Retention cleanup scans by read time (read rows) and creation time
 			// (unread rows); without these it would full-scan every cron tick.
-			index("notifications_readAt_idx").on(table.readAt),
+			index("notifications_readAt_idx")
+				.on(table.readAt)
+				.where(sql`${table.readAt} is not null`),
 			index("notifications_createdAt_idx").on(table.createdAt),
 		],
 	);

@@ -1,5 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
+import { queryInChunks } from "../../../core/dao/chunk";
 import { user } from "../../../db/auth-schema";
 import { commentMentions } from "../../../db/schema";
 import type { Database } from "../../../db/types";
@@ -15,27 +16,23 @@ export type CommentMentionRow = {
 };
 
 export const createCommentMentionDao = (db: Database) => ({
-	listByComments: async (
-		commentIds: string[],
-	): Promise<CommentMentionRow[]> => {
-		if (commentIds.length === 0) {
-			return [];
-		}
-		return await db
-			.select({
-				commentId: commentMentions.commentId,
-				// Joined columns need unique names inside D1 batches.
-				user: {
-					id: user.id.as("mention_user_id"),
-					name: user.name.as("mention_user_name"),
-					email: user.email.as("mention_user_email"),
-					image: user.image.as("mention_user_image"),
-				},
-			})
-			.from(commentMentions)
-			.innerJoin(user, eq(user.id, commentMentions.userId))
-			.where(inArray(commentMentions.commentId, commentIds));
-	},
+	listByComments: async (commentIds: string[]): Promise<CommentMentionRow[]> =>
+		queryInChunks(commentIds, (chunk) =>
+			db
+				.select({
+					commentId: commentMentions.commentId,
+					// Joined columns need unique names inside D1 batches.
+					user: {
+						id: user.id.as("mention_user_id"),
+						name: user.name.as("mention_user_name"),
+						email: user.email.as("mention_user_email"),
+						image: user.image.as("mention_user_image"),
+					},
+				})
+				.from(commentMentions)
+				.innerJoin(user, eq(user.id, commentMentions.userId))
+				.where(inArray(commentMentions.commentId, chunk)),
+		),
 });
 
 /**

@@ -18,7 +18,7 @@ export type WebhookWithSecretDto = WebhookDto & { secret: string };
 
 export type WebhookDeliveryDto = Omit<
 	WebhookDeliveryRow,
-	"createdAt" | "updatedAt" | "lastAttemptAt"
+	"attemptToken" | "createdAt" | "updatedAt" | "lastAttemptAt"
 > & {
 	lastAttemptAt: string | null;
 	createdAt: string;

@@ -115,8 +115,12 @@ export const createMediaAssetDao = (db: Database) => ({
 		return row;
 	},
 
-	deleteById: async (id: string): Promise<void> => {
-		await db.delete(mediaAssets).where(eq(mediaAssets.id, id));
+	deleteById: async (id: string): Promise<boolean> => {
+		const rows = await db
+			.delete(mediaAssets)
+			.where(eq(mediaAssets.id, id))
+			.returning({ id: mediaAssets.id });
+		return rows.length > 0;
 	},
 
 	sumActiveSizeByOrg: async (orgId: string): Promise<number> => {

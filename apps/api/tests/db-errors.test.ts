@@ -26,7 +26,8 @@ const matchesTopLevelMessage = (err: unknown) =>
 	err instanceof Error && /unique constraint/i.test(err.message);
 
 test("detects a real UNIQUE violation wrapped by drizzle", async () => {
-	const { db } = createTestDb();
+	const { sqlite, db } = createTestDb();
+	seedOrganization(sqlite, { id: uniqueLabel.orgId });
 	await db.insert(labels).values(uniqueLabel);
 
 	let thrown: unknown;

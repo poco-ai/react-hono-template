@@ -1,0 +1,1694 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "ed921022-dbf9-41b7-90e6-755952d45a37",
+	"prevIds": ["9929d579-2bc8-4e99-a62f-07b726545da3"],
+	"footprints": [
+		{
+			"statementType": "add_column",
+			"statementTarget": [
+				"column",
+				"public",
+				"stripe_webhook_events",
+				"created_at"
+			],
+			"writes": [
+				"s|col|public.stripe_webhook_events.created_at",
+				"n|col|public.stripe_webhook_events.created_at",
+				"e|col|public.stripe_webhook_events.created_at"
+			],
+			"reads": ["n|tbl|public.stripe_webhook_events", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": [
+				"column",
+				"public",
+				"webhook_deliveries",
+				"attempt_token"
+			],
+			"writes": [
+				"s|col|public.webhook_deliveries.attempt_token",
+				"n|col|public.webhook_deliveries.attempt_token",
+				"e|col|public.webhook_deliveries.attempt_token"
+			],
+			"reads": ["n|tbl|public.webhook_deliveries", "n|sch|public"]
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": ["column", "public", "credit_balances", "balance"],
+			"writes": [
+				"s|colprop|public.credit_balances.balance.type",
+				"s|colprop|public.credit_balances.balance.default"
+			],
+			"reads": [
+				"n|tbl|public.credit_balances",
+				"n|sch|public",
+				"n|col|public.credit_balances.balance"
+			],
+			"sqlHash": "9400af08f8f7dab1"
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": ["column", "public", "credit_balances", "reserved"],
+			"writes": [
+				"s|colprop|public.credit_balances.reserved.type",
+				"s|colprop|public.credit_balances.reserved.default"
+			],
+			"reads": [
+				"n|tbl|public.credit_balances",
+				"n|sch|public",
+				"n|col|public.credit_balances.reserved"
+			],
+			"sqlHash": "e97ae3cdfdaf1df8"
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": ["column", "public", "quota_policies", "included"],
+			"writes": [
+				"s|colprop|public.quota_policies.included.type",
+				"s|colprop|public.quota_policies.included.default"
+			],
+			"reads": [
+				"n|tbl|public.quota_policies",
+				"n|sch|public",
+				"n|col|public.quota_policies.included"
+			],
+			"sqlHash": "54dca7c49b311502"
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": ["column", "public", "quota_policies", "credit_rate"],
+			"writes": [
+				"s|colprop|public.quota_policies.credit_rate.type",
+				"s|colprop|public.quota_policies.credit_rate.default"
+			],
+			"reads": [
+				"n|tbl|public.quota_policies",
+				"n|sch|public",
+				"n|col|public.quota_policies.credit_rate"
+			],
+			"sqlHash": "cdce5799aaaab440"
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": [
+				"column",
+				"public",
+				"quota_reservations",
+				"estimated"
+			],
+			"writes": [
+				"s|colprop|public.quota_reservations.estimated.type",
+				"s|colprop|public.quota_reservations.estimated.default"
+			],
+			"reads": [
+				"n|tbl|public.quota_reservations",
+				"n|sch|public",
+				"n|col|public.quota_reservations.estimated"
+			],
+			"sqlHash": "a8e65d2382163037"
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": ["column", "public", "quota_reservations", "settled"],
+			"writes": [
+				"s|colprop|public.quota_reservations.settled.type",
+				"s|colprop|public.quota_reservations.settled.default"
+			],
+			"reads": [
+				"n|tbl|public.quota_reservations",
+				"n|sch|public",
+				"n|col|public.quota_reservations.settled"
+			],
+			"sqlHash": "a22a86d298bf4f29"
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": [
+				"column",
+				"public",
+				"quota_reservations",
+				"meter_held"
+			],
+			"writes": [
+				"s|colprop|public.quota_reservations.meter_held.type",
+				"s|colprop|public.quota_reservations.meter_held.default"
+			],
+			"reads": [
+				"n|tbl|public.quota_reservations",
+				"n|sch|public",
+				"n|col|public.quota_reservations.meter_held"
+			],
+			"sqlHash": "0ac8796bfebcafd5"
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": [
+				"column",
+				"public",
+				"quota_reservations",
+				"credits_held"
+			],
+			"writes": [
+				"s|colprop|public.quota_reservations.credits_held.type",
+				"s|colprop|public.quota_reservations.credits_held.default"
+			],
+			"reads": [
+				"n|tbl|public.quota_reservations",
+				"n|sch|public",
+				"n|col|public.quota_reservations.credits_held"
+			],
+			"sqlHash": "6df8cb5c661bdb15"
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": ["column", "public", "usage_balances", "granted"],
+			"writes": [
+				"s|colprop|public.usage_balances.granted.type",
+				"s|colprop|public.usage_balances.granted.default"
+			],
+			"reads": [
+				"n|tbl|public.usage_balances",
+				"n|sch|public",
+				"n|col|public.usage_balances.granted"
+			],
+			"sqlHash": "3940d30454fe0539"
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": ["column", "public", "usage_balances", "consumed"],
+			"writes": [
+				"s|colprop|public.usage_balances.consumed.type",
+				"s|colprop|public.usage_balances.consumed.default"
+			],
+			"reads": [
+				"n|tbl|public.usage_balances",
+				"n|sch|public",
+				"n|col|public.usage_balances.consumed"
+			],
+			"sqlHash": "5616e774549434b0"
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": ["column", "public", "usage_balances", "reserved"],
+			"writes": [
+				"s|colprop|public.usage_balances.reserved.type",
+				"s|colprop|public.usage_balances.reserved.default"
+			],
+			"reads": [
+				"n|tbl|public.usage_balances",
+				"n|sch|public",
+				"n|col|public.usage_balances.reserved"
+			],
+			"sqlHash": "b57d4dce1ef6dcbf"
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": ["column", "public", "usage_ledger", "quantity"],
+			"writes": [
+				"s|colprop|public.usage_ledger.quantity.type",
+				"s|colprop|public.usage_ledger.quantity.default"
+			],
+			"reads": [
+				"n|tbl|public.usage_ledger",
+				"n|sch|public",
+				"n|col|public.usage_ledger.quantity"
+			],
+			"sqlHash": "747985b548ac9031"
+		},
+		{
+			"statementType": "alter_column",
+			"statementTarget": ["column", "public", "usage_ledger", "credits_delta"],
+			"writes": [
+				"s|colprop|public.usage_ledger.credits_delta.type",
+				"s|colprop|public.usage_ledger.credits_delta.default"
+			],
+			"reads": [
+				"n|tbl|public.usage_ledger",
+				"n|sch|public",
+				"n|col|public.usage_ledger.credits_delta"
+			],
+			"sqlHash": "98043503ace80f16"
+		},
+		{
+			"statementType": "recreate_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"notifications",
+				"notifications_readAt_idx"
+			],
+			"writes": [
+				"s|idx|public.notifications_readAt_idx",
+				"n|idx|public.notifications_readAt_idx",
+				"e|idx|public.notifications_readAt_idx",
+				"n|rel|public.notifications_readAt_idx"
+			],
+			"reads": [
+				"n|tbl|public.notifications",
+				"n|sch|public",
+				"n|col|public.notifications.read_at"
+			],
+			"sharedWrites": [],
+			"sqlHash": "2a64f00f490de65d"
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"ai_conversations",
+				"aiConversations_org_user_pinned_last_idx"
+			],
+			"writes": [
+				"s|idx|public.aiConversations_org_user_pinned_last_idx",
+				"n|idx|public.aiConversations_org_user_pinned_last_idx",
+				"e|idx|public.aiConversations_org_user_pinned_last_idx",
+				"n|rel|public.aiConversations_org_user_pinned_last_idx"
+			],
+			"reads": [
+				"n|tbl|public.ai_conversations",
+				"n|sch|public",
+				"n|col|public.ai_conversations.org_id",
+				"n|col|public.ai_conversations.user_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"ai_conversations",
+				"aiConversations_retention_idx"
+			],
+			"writes": [
+				"s|idx|public.aiConversations_retention_idx",
+				"n|idx|public.aiConversations_retention_idx",
+				"e|idx|public.aiConversations_retention_idx",
+				"n|rel|public.aiConversations_retention_idx"
+			],
+			"reads": [
+				"n|tbl|public.ai_conversations",
+				"n|sch|public",
+				"n|col|public.ai_conversations.deleted_at",
+				"n|col|public.ai_conversations.last_message_at",
+				"n|col|public.ai_conversations.updated_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"invitation",
+				"invitation_pending_orgId_email_uq"
+			],
+			"writes": [
+				"s|idx|public.invitation_pending_orgId_email_uq",
+				"n|idx|public.invitation_pending_orgId_email_uq",
+				"e|idx|public.invitation_pending_orgId_email_uq",
+				"n|rel|public.invitation_pending_orgId_email_uq"
+			],
+			"reads": [
+				"n|tbl|public.invitation",
+				"n|sch|public",
+				"n|col|public.invitation.organization_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"invitation",
+				"invitation_status_expiresAt_idx"
+			],
+			"writes": [
+				"s|idx|public.invitation_status_expiresAt_idx",
+				"n|idx|public.invitation_status_expiresAt_idx",
+				"e|idx|public.invitation_status_expiresAt_idx",
+				"n|rel|public.invitation_status_expiresAt_idx"
+			],
+			"reads": [
+				"n|tbl|public.invitation",
+				"n|sch|public",
+				"n|col|public.invitation.status",
+				"n|col|public.invitation.expires_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"issue_recurrences",
+				"issueRecurrences_active_nextRunAt_idx"
+			],
+			"writes": [
+				"s|idx|public.issueRecurrences_active_nextRunAt_idx",
+				"n|idx|public.issueRecurrences_active_nextRunAt_idx",
+				"e|idx|public.issueRecurrences_active_nextRunAt_idx",
+				"n|rel|public.issueRecurrences_active_nextRunAt_idx"
+			],
+			"reads": [
+				"n|tbl|public.issue_recurrences",
+				"n|sch|public",
+				"n|col|public.issue_recurrences.next_run_at",
+				"n|col|public.issue_recurrences.id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"issues",
+				"issues_org_project_active_updated_idx"
+			],
+			"writes": [
+				"s|idx|public.issues_org_project_active_updated_idx",
+				"n|idx|public.issues_org_project_active_updated_idx",
+				"e|idx|public.issues_org_project_active_updated_idx",
+				"n|rel|public.issues_org_project_active_updated_idx"
+			],
+			"reads": [
+				"n|tbl|public.issues",
+				"n|sch|public",
+				"n|col|public.issues.org_id",
+				"n|col|public.issues.project_id",
+				"n|col|public.issues.deleted_at",
+				"n|col|public.issues.archived_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"issues",
+				"issues_org_active_updated_idx"
+			],
+			"writes": [
+				"s|idx|public.issues_org_active_updated_idx",
+				"n|idx|public.issues_org_active_updated_idx",
+				"e|idx|public.issues_org_active_updated_idx",
+				"n|rel|public.issues_org_active_updated_idx"
+			],
+			"reads": [
+				"n|tbl|public.issues",
+				"n|sch|public",
+				"n|col|public.issues.org_id",
+				"n|col|public.issues.deleted_at",
+				"n|col|public.issues.archived_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"member",
+				"member_orgId_userId_uq"
+			],
+			"writes": [
+				"s|idx|public.member_orgId_userId_uq",
+				"n|idx|public.member_orgId_userId_uq",
+				"e|idx|public.member_orgId_userId_uq",
+				"n|rel|public.member_orgId_userId_uq"
+			],
+			"reads": [
+				"n|tbl|public.member",
+				"n|sch|public",
+				"n|col|public.member.organization_id",
+				"n|col|public.member.user_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"notifications",
+				"notifications_org_user_read_created_idx"
+			],
+			"writes": [
+				"s|idx|public.notifications_org_user_read_created_idx",
+				"n|idx|public.notifications_org_user_read_created_idx",
+				"e|idx|public.notifications_org_user_read_created_idx",
+				"n|rel|public.notifications_org_user_read_created_idx"
+			],
+			"reads": [
+				"n|tbl|public.notifications",
+				"n|sch|public",
+				"n|col|public.notifications.org_id",
+				"n|col|public.notifications.user_id",
+				"n|col|public.notifications.read_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"oauth_access_token",
+				"oauthAccessToken_expiresAt_idx"
+			],
+			"writes": [
+				"s|idx|public.oauthAccessToken_expiresAt_idx",
+				"n|idx|public.oauthAccessToken_expiresAt_idx",
+				"e|idx|public.oauthAccessToken_expiresAt_idx",
+				"n|rel|public.oauthAccessToken_expiresAt_idx"
+			],
+			"reads": [
+				"n|tbl|public.oauth_access_token",
+				"n|sch|public",
+				"n|col|public.oauth_access_token.expires_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"oauth_client_assertion",
+				"oauthClientAssertion_expiresAt_idx"
+			],
+			"writes": [
+				"s|idx|public.oauthClientAssertion_expiresAt_idx",
+				"n|idx|public.oauthClientAssertion_expiresAt_idx",
+				"e|idx|public.oauthClientAssertion_expiresAt_idx",
+				"n|rel|public.oauthClientAssertion_expiresAt_idx"
+			],
+			"reads": [
+				"n|tbl|public.oauth_client_assertion",
+				"n|sch|public",
+				"n|col|public.oauth_client_assertion.expires_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"oauth_refresh_token",
+				"oauthRefreshToken_expiresAt_idx"
+			],
+			"writes": [
+				"s|idx|public.oauthRefreshToken_expiresAt_idx",
+				"n|idx|public.oauthRefreshToken_expiresAt_idx",
+				"e|idx|public.oauthRefreshToken_expiresAt_idx",
+				"n|rel|public.oauthRefreshToken_expiresAt_idx"
+			],
+			"reads": [
+				"n|tbl|public.oauth_refresh_token",
+				"n|sch|public",
+				"n|col|public.oauth_refresh_token.expires_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"quota_reservations",
+				"quotaReservations_status_updatedAt_idx"
+			],
+			"writes": [
+				"s|idx|public.quotaReservations_status_updatedAt_idx",
+				"n|idx|public.quotaReservations_status_updatedAt_idx",
+				"e|idx|public.quotaReservations_status_updatedAt_idx",
+				"n|rel|public.quotaReservations_status_updatedAt_idx"
+			],
+			"reads": [
+				"n|tbl|public.quota_reservations",
+				"n|sch|public",
+				"n|col|public.quota_reservations.status",
+				"n|col|public.quota_reservations.updated_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"session",
+				"session_expiresAt_idx"
+			],
+			"writes": [
+				"s|idx|public.session_expiresAt_idx",
+				"n|idx|public.session_expiresAt_idx",
+				"e|idx|public.session_expiresAt_idx",
+				"n|rel|public.session_expiresAt_idx"
+			],
+			"reads": [
+				"n|tbl|public.session",
+				"n|sch|public",
+				"n|col|public.session.expires_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"stripe_webhook_events",
+				"stripeWebhookEvents_createdAt_idx"
+			],
+			"writes": [
+				"s|idx|public.stripeWebhookEvents_createdAt_idx",
+				"n|idx|public.stripeWebhookEvents_createdAt_idx",
+				"e|idx|public.stripeWebhookEvents_createdAt_idx",
+				"n|rel|public.stripeWebhookEvents_createdAt_idx"
+			],
+			"reads": [
+				"n|tbl|public.stripe_webhook_events",
+				"n|sch|public",
+				"n|col|public.stripe_webhook_events.created_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"subscriptions",
+				"subscriptions_stripeCustomerId_idx"
+			],
+			"writes": [
+				"s|idx|public.subscriptions_stripeCustomerId_idx",
+				"n|idx|public.subscriptions_stripeCustomerId_idx",
+				"e|idx|public.subscriptions_stripeCustomerId_idx",
+				"n|rel|public.subscriptions_stripeCustomerId_idx"
+			],
+			"reads": [
+				"n|tbl|public.subscriptions",
+				"n|sch|public",
+				"n|col|public.subscriptions.stripe_customer_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"subscriptions",
+				"subscriptions_stripeSubscriptionId_idx"
+			],
+			"writes": [
+				"s|idx|public.subscriptions_stripeSubscriptionId_idx",
+				"n|idx|public.subscriptions_stripeSubscriptionId_idx",
+				"e|idx|public.subscriptions_stripeSubscriptionId_idx",
+				"n|rel|public.subscriptions_stripeSubscriptionId_idx"
+			],
+			"reads": [
+				"n|tbl|public.subscriptions",
+				"n|sch|public",
+				"n|col|public.subscriptions.stripe_subscription_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"verification",
+				"verification_expiresAt_idx"
+			],
+			"writes": [
+				"s|idx|public.verification_expiresAt_idx",
+				"n|idx|public.verification_expiresAt_idx",
+				"e|idx|public.verification_expiresAt_idx",
+				"n|rel|public.verification_expiresAt_idx"
+			],
+			"reads": [
+				"n|tbl|public.verification",
+				"n|sch|public",
+				"n|col|public.verification.expires_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"webhook_deliveries",
+				"webhookDeliveries_org_webhook_created_idx"
+			],
+			"writes": [
+				"s|idx|public.webhookDeliveries_org_webhook_created_idx",
+				"n|idx|public.webhookDeliveries_org_webhook_created_idx",
+				"e|idx|public.webhookDeliveries_org_webhook_created_idx",
+				"n|rel|public.webhookDeliveries_org_webhook_created_idx"
+			],
+			"reads": [
+				"n|tbl|public.webhook_deliveries",
+				"n|sch|public",
+				"n|col|public.webhook_deliveries.org_id",
+				"n|col|public.webhook_deliveries.webhook_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"webhook_deliveries",
+				"webhookDeliveries_status_updatedAt_idx"
+			],
+			"writes": [
+				"s|idx|public.webhookDeliveries_status_updatedAt_idx",
+				"n|idx|public.webhookDeliveries_status_updatedAt_idx",
+				"e|idx|public.webhookDeliveries_status_updatedAt_idx",
+				"n|rel|public.webhookDeliveries_status_updatedAt_idx"
+			],
+			"reads": [
+				"n|tbl|public.webhook_deliveries",
+				"n|sch|public",
+				"n|col|public.webhook_deliveries.status",
+				"n|col|public.webhook_deliveries.updated_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"webhook_deliveries",
+				"webhookDeliveries_createdAt_idx"
+			],
+			"writes": [
+				"s|idx|public.webhookDeliveries_createdAt_idx",
+				"n|idx|public.webhookDeliveries_createdAt_idx",
+				"e|idx|public.webhookDeliveries_createdAt_idx",
+				"n|rel|public.webhookDeliveries_createdAt_idx"
+			],
+			"reads": [
+				"n|tbl|public.webhook_deliveries",
+				"n|sch|public",
+				"n|col|public.webhook_deliveries.created_at"
+			]
+		},
+		{
+			"statementType": "recreate_fk",
+			"statementTarget": ["table", "public", "oauth_access_token"],
+			"writes": [
+				"s|fk|public.oauth_access_token.oauth_access_token_client_id_oauth_client_client_id_fkey",
+				"n|fk|public.oauth_access_token.oauth_access_token_client_id_oauth_client_client_id_fkey",
+				"e|fk|public.oauth_access_token.oauth_access_token_client_id_oauth_client_client_id_fkey",
+				"n|con|public.oauth_access_token.oauth_access_token_client_id_oauth_client_client_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.oauth_access_token",
+				"n|sch|public",
+				"n|tbl|public.oauth_client",
+				"n|sch|public",
+				"n|col|public.oauth_access_token.client_id",
+				"n|col|public.oauth_client.client_id",
+				"e|uniqueness|public.oauth_client.client_id"
+			],
+			"sqlHash": "683f12bc7c90328d"
+		},
+		{
+			"statementType": "recreate_fk",
+			"statementTarget": ["table", "public", "oauth_access_token"],
+			"writes": [
+				"s|fk|public.oauth_access_token.oauth_access_token_user_id_user_id_fkey",
+				"n|fk|public.oauth_access_token.oauth_access_token_user_id_user_id_fkey",
+				"e|fk|public.oauth_access_token.oauth_access_token_user_id_user_id_fkey",
+				"n|con|public.oauth_access_token.oauth_access_token_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.oauth_access_token",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.oauth_access_token.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			],
+			"sqlHash": "9471776e7cb7b2b5"
+		},
+		{
+			"statementType": "recreate_fk",
+			"statementTarget": ["table", "public", "oauth_access_token"],
+			"writes": [
+				"s|fk|public.oauth_access_token.oauth_access_token_refresh_id_oauth_refresh_token_id_fkey",
+				"n|fk|public.oauth_access_token.oauth_access_token_refresh_id_oauth_refresh_token_id_fkey",
+				"e|fk|public.oauth_access_token.oauth_access_token_refresh_id_oauth_refresh_token_id_fkey",
+				"n|con|public.oauth_access_token.oauth_access_token_refresh_id_oauth_refresh_token_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.oauth_access_token",
+				"n|sch|public",
+				"n|tbl|public.oauth_refresh_token",
+				"n|sch|public",
+				"n|col|public.oauth_access_token.refresh_id",
+				"n|col|public.oauth_refresh_token.id",
+				"e|uniqueness|public.oauth_refresh_token.id"
+			],
+			"sqlHash": "52cd1fe6ee8997e1"
+		},
+		{
+			"statementType": "recreate_fk",
+			"statementTarget": ["table", "public", "oauth_consent"],
+			"writes": [
+				"s|fk|public.oauth_consent.oauth_consent_client_id_oauth_client_client_id_fkey",
+				"n|fk|public.oauth_consent.oauth_consent_client_id_oauth_client_client_id_fkey",
+				"e|fk|public.oauth_consent.oauth_consent_client_id_oauth_client_client_id_fkey",
+				"n|con|public.oauth_consent.oauth_consent_client_id_oauth_client_client_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.oauth_consent",
+				"n|sch|public",
+				"n|tbl|public.oauth_client",
+				"n|sch|public",
+				"n|col|public.oauth_consent.client_id",
+				"n|col|public.oauth_client.client_id",
+				"e|uniqueness|public.oauth_client.client_id"
+			],
+			"sqlHash": "0a0d92f5c7bd3657"
+		},
+		{
+			"statementType": "recreate_fk",
+			"statementTarget": ["table", "public", "oauth_consent"],
+			"writes": [
+				"s|fk|public.oauth_consent.oauth_consent_user_id_user_id_fkey",
+				"n|fk|public.oauth_consent.oauth_consent_user_id_user_id_fkey",
+				"e|fk|public.oauth_consent.oauth_consent_user_id_user_id_fkey",
+				"n|con|public.oauth_consent.oauth_consent_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.oauth_consent",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.oauth_consent.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			],
+			"sqlHash": "45b6547b49ef7e1c"
+		},
+		{
+			"statementType": "recreate_fk",
+			"statementTarget": ["table", "public", "oauth_refresh_token"],
+			"writes": [
+				"s|fk|public.oauth_refresh_token.oauth_refresh_token_client_id_oauth_client_client_id_fkey",
+				"n|fk|public.oauth_refresh_token.oauth_refresh_token_client_id_oauth_client_client_id_fkey",
+				"e|fk|public.oauth_refresh_token.oauth_refresh_token_client_id_oauth_client_client_id_fkey",
+				"n|con|public.oauth_refresh_token.oauth_refresh_token_client_id_oauth_client_client_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.oauth_refresh_token",
+				"n|sch|public",
+				"n|tbl|public.oauth_client",
+				"n|sch|public",
+				"n|col|public.oauth_refresh_token.client_id",
+				"n|col|public.oauth_client.client_id",
+				"e|uniqueness|public.oauth_client.client_id"
+			],
+			"sqlHash": "98e5f3f6cc380aa1"
+		},
+		{
+			"statementType": "recreate_fk",
+			"statementTarget": ["table", "public", "oauth_refresh_token"],
+			"writes": [
+				"s|fk|public.oauth_refresh_token.oauth_refresh_token_user_id_user_id_fkey",
+				"n|fk|public.oauth_refresh_token.oauth_refresh_token_user_id_user_id_fkey",
+				"e|fk|public.oauth_refresh_token.oauth_refresh_token_user_id_user_id_fkey",
+				"n|con|public.oauth_refresh_token.oauth_refresh_token_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.oauth_refresh_token",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.oauth_refresh_token.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			],
+			"sqlHash": "d82c933d4ffb3ba9"
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "stripe_webhook_events",
+				"name": "created_at",
+				"type": "bigint",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "webhook_deliveries",
+				"name": "attempt_token",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ai_conversations",
+				"name": "aiConversations_org_user_pinned_last_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "org_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "user_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"pinned\" desc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"last_message_at\" desc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"id\" desc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ai_conversations",
+				"name": "aiConversations_retention_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "deleted_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "last_message_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "updated_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "invitation",
+				"name": "invitation_pending_orgId_email_uq",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "organization_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "lower(\"email\")",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": true,
+				"where": "\"status\" = 'pending'",
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "invitation",
+				"name": "invitation_status_expiresAt_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "status",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "expires_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "issue_recurrences",
+				"name": "issueRecurrences_active_nextRunAt_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "next_run_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": "\"active\" = true",
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "issues",
+				"name": "issues_org_project_active_updated_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "org_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "project_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "deleted_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "archived_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"updated_at\" desc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"id\" asc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "issues",
+				"name": "issues_org_active_updated_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "org_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "deleted_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "archived_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"updated_at\" desc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"id\" asc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "member",
+				"name": "member_orgId_userId_uq",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "organization_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "user_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": true,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "notifications",
+				"name": "notifications_org_user_read_created_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "org_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "user_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "read_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"created_at\" desc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"id\" desc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "oauth_access_token",
+				"name": "oauthAccessToken_expiresAt_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "expires_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "oauth_client_assertion",
+				"name": "oauthClientAssertion_expiresAt_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "expires_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "oauth_refresh_token",
+				"name": "oauthRefreshToken_expiresAt_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "expires_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "quota_reservations",
+				"name": "quotaReservations_status_updatedAt_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "status",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "updated_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "session",
+				"name": "session_expiresAt_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "expires_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "stripe_webhook_events",
+				"name": "stripeWebhookEvents_createdAt_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "created_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "subscriptions",
+				"name": "subscriptions_stripeCustomerId_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "stripe_customer_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "subscriptions",
+				"name": "subscriptions_stripeSubscriptionId_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "stripe_subscription_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "verification",
+				"name": "verification_expiresAt_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "expires_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "webhook_deliveries",
+				"name": "webhookDeliveries_org_webhook_created_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "org_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "webhook_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"created_at\" desc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "\"id\" desc",
+						"isExpression": true,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "webhook_deliveries",
+				"name": "webhookDeliveries_status_updatedAt_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "status",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "updated_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "webhook_deliveries",
+				"name": "webhookDeliveries_createdAt_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "created_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"credit_balances\",\"balance\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"credit_balances\",\"reserved\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"quota_policies\",\"included\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"quota_policies\",\"credit_rate\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"quota_reservations\",\"estimated\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"quota_reservations\",\"settled\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"quota_reservations\",\"meter_held\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"quota_reservations\",\"credits_held\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"usage_balances\",\"granted\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"usage_balances\",\"consumed\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"usage_balances\",\"reserved\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"usage_ledger\",\"quantity\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"usage_ledger\",\"credits_delta\"]",
+			"set": {
+				"type": "bigint"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "indexes\u0000[\"public\",\"notifications_readAt_idx\"]",
+			"set": {
+				"where": "\"read_at\" is not null"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "fks\u0000[\"public\",\"oauth_access_token\",\"oauth_access_token_client_id_oauth_client_client_id_fkey\"]",
+			"set": {
+				"onDelete": "CASCADE"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "fks\u0000[\"public\",\"oauth_access_token\",\"oauth_access_token_user_id_user_id_fkey\"]",
+			"set": {
+				"onDelete": "CASCADE"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "fks\u0000[\"public\",\"oauth_access_token\",\"oauth_access_token_refresh_id_oauth_refresh_token_id_fkey\"]",
+			"set": {
+				"onDelete": "CASCADE"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "fks\u0000[\"public\",\"oauth_consent\",\"oauth_consent_client_id_oauth_client_client_id_fkey\"]",
+			"set": {
+				"onDelete": "CASCADE"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "fks\u0000[\"public\",\"oauth_consent\",\"oauth_consent_user_id_user_id_fkey\"]",
+			"set": {
+				"onDelete": "CASCADE"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "fks\u0000[\"public\",\"oauth_refresh_token\",\"oauth_refresh_token_client_id_oauth_client_client_id_fkey\"]",
+			"set": {
+				"onDelete": "CASCADE"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "fks\u0000[\"public\",\"oauth_refresh_token\",\"oauth_refresh_token_user_id_user_id_fkey\"]",
+			"set": {
+				"onDelete": "CASCADE"
+			}
+		}
+	]
+}

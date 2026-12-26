@@ -1,4 +1,16 @@
-import { and, desc, eq, isNull, like, or, type SQL, sql } from "drizzle-orm";
+import {
+	and,
+	desc,
+	eq,
+	inArray,
+	isNotNull,
+	isNull,
+	lt,
+	or,
+	type SQL,
+	sql,
+} from "drizzle-orm";
+import { instrMatch } from "../../../core/dao/search-sql";
 import { aiConversations } from "../../../db/schema";
 import type { Database } from "../../../db/types";
 import type { AiConversationDto } from "../dto/ai.dto";
@@ -87,7 +99,9 @@ export const createAiConversationDao = (db: Database) => ({
 			isNull(aiConversations.deletedAt),
 		];
 		if (options.search) {
-			conditions.push(like(aiConversations.title, `%${options.search}%`));
+			conditions.push(
+				instrMatch(options.search, sql`coalesce(${aiConversations.title}, '')`),
+			);
 		}
 		if (options.cursor) {
 			conditions.push(cursorCondition(options.cursor));
@@ -147,23 +161,52 @@ export const createAiConversationDao = (db: Database) => ({
 	},
 
 	/**
-	 * Removes conversations older than each organization's retention window.
+	 * Removes conversations older than each organization's retention window as
+	 * well as long-ago soft-deleted conversations, in bounded batches.
 	 * Messages cascade; tool-call rows keep their audit trail.
 	 */
-	deleteExpired: async (now = new Date()): Promise<number> => {
+	deleteExpired: async (now = new Date(), limit = 500): Promise<number> => {
 		const nowMs = now.getTime();
-		const rows = await db
+		const softDeleteCutoff = new Date(nowMs - 30 * 24 * 60 * 60 * 1000);
+		const expiredRows = await db
 			.delete(aiConversations)
 			.where(
-				and(
-					isNull(aiConversations.deletedAt),
-					sql`coalesce(${aiConversations.lastMessageAt}, ${aiConversations.updatedAt}) <
-						cast(${nowMs} as bigint) -
-						cast(coalesce((select retention_days from org_ai_settings where org_id = ${aiConversations.orgId}), 30) as bigint) * 86400000`,
+				inArray(
+					aiConversations.id,
+					db
+						.select({ id: aiConversations.id })
+						.from(aiConversations)
+						.where(
+							and(
+								isNull(aiConversations.deletedAt),
+								sql`coalesce(${aiConversations.lastMessageAt}, ${aiConversations.updatedAt}) <
+									cast(${nowMs} as bigint) -
+									cast(coalesce((select retention_days from org_ai_settings where org_id = ${aiConversations.orgId}), 30) as bigint) * 86400000`,
+							),
+						)
+						.limit(limit),
 				),
 			)
 			.returning({ id: aiConversations.id });
-		return rows.length;
+		const purgedSoftDeleted = await db
+			.delete(aiConversations)
+			.where(
+				inArray(
+					aiConversations.id,
+					db
+						.select({ id: aiConversations.id })
+						.from(aiConversations)
+						.where(
+							and(
+								isNotNull(aiConversations.deletedAt),
+								lt(aiConversations.deletedAt, softDeleteCutoff),
+							),
+						)
+						.limit(limit),
+				),
+			)
+			.returning({ id: aiConversations.id });
+		return expiredRows.length + purgedSoftDeleted.length;
 	},
 
 	softDelete: async (

@@ -1,4 +1,5 @@
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { queryInChunks } from "../../../core/dao/chunk";
 import { sqlNow } from "../../../core/lib/sql-dialect";
 import { runBatch } from "../../../db/run-batch";
 import { commentReactions } from "../../../db/schema";
@@ -63,21 +64,17 @@ const toggleOnSqlite = async (
 };
 
 export const createCommentReactionDao = (db: Database) => ({
-	listByComments: async (
-		commentIds: string[],
-	): Promise<CommentReactionRow[]> => {
-		if (commentIds.length === 0) {
-			return [];
-		}
-		return await db
-			.select({
-				commentId: commentReactions.commentId,
-				userId: commentReactions.userId,
-				emoji: commentReactions.emoji,
-			})
-			.from(commentReactions)
-			.where(inArray(commentReactions.commentId, commentIds));
-	},
+	listByComments: async (commentIds: string[]): Promise<CommentReactionRow[]> =>
+		queryInChunks(commentIds, (chunk) =>
+			db
+				.select({
+					commentId: commentReactions.commentId,
+					userId: commentReactions.userId,
+					emoji: commentReactions.emoji,
+				})
+				.from(commentReactions)
+				.where(inArray(commentReactions.commentId, chunk)),
+		),
 
 	/**
 	 * Toggles one (comment, user, emoji) row.

@@ -131,6 +131,11 @@ const compileLabelCondition = (
 					.from(issueLabels)
 					.where(condition)
 			: db.select({ issueId: issueLabels.issueId }).from(issueLabels);
+	const notExistsLabel = (condition?: SQL) =>
+		sql`not exists (
+			select 1 from ${issueLabels}
+			where ${issueLabels.issueId} = ${issues.id}${condition ? sql` and ${condition}` : sql``}
+		)`;
 	const inList = (list: IssueFilterScalar[]) =>
 		inArray(
 			issueLabels.labelId,
@@ -138,13 +143,13 @@ const compileLabelCondition = (
 		);
 	switch (operator) {
 		case "isNull":
-			return notInArray(issues.id, ids());
+			return notExistsLabel();
 		case "isNotNull":
 			return inArray(issues.id, ids());
 		case "eq":
 			return inArray(issues.id, ids(eq(issueLabels.labelId, String(value))));
 		case "neq":
-			return notInArray(issues.id, ids(eq(issueLabels.labelId, String(value))));
+			return notExistsLabel(eq(issueLabels.labelId, String(value)));
 		case "in": {
 			const list = normalizeFilterList(value as IssueFilterScalar[]);
 			return list.length === 0
@@ -153,9 +158,7 @@ const compileLabelCondition = (
 		}
 		case "notIn": {
 			const list = normalizeFilterList(value as IssueFilterScalar[]);
-			return list.length === 0
-				? sqlMatchAll()
-				: notInArray(issues.id, ids(inList(list)));
+			return list.length === 0 ? sqlMatchAll() : notExistsLabel(inList(list));
 		}
 		case "contains":
 			return inArray(issues.id, ids(contains(issueLabels.labelId, value)));
@@ -164,16 +167,27 @@ const compileLabelCondition = (
 	}
 };
 
+const nullableTextColumns = new Set<AnySQLiteColumn>([
+	issues.assigneeId,
+	issues.createdById,
+	issues.cycleId,
+]);
+
+const nullableNumberColumns = new Set<AnySQLiteColumn>([issues.estimate]);
+
 const compileTextCondition = (
 	column: AnySQLiteColumn,
 	operator: IssueFilterOperator,
 	value: unknown,
 ): SQL | undefined => {
+	const isNullable = nullableTextColumns.has(column);
 	switch (operator) {
 		case "eq":
 			return eq(column, String(value));
 		case "neq":
-			return ne(column, String(value));
+			return isNullable
+				? or(ne(column, String(value)), isNull(column))
+				: ne(column, String(value));
 		case "in": {
 			const list = normalizeFilterList(value as IssueFilterScalar[]);
 			return list.length === 0
@@ -185,12 +199,12 @@ const compileTextCondition = (
 		}
 		case "notIn": {
 			const list = normalizeFilterList(value as IssueFilterScalar[]);
-			return list.length === 0
-				? sqlMatchAll()
-				: notInArray(
-						column,
-						list.map((item) => String(item)),
-					);
+			if (list.length === 0) return sqlMatchAll();
+			const expr = notInArray(
+				column,
+				list.map((item) => String(item)),
+			);
+			return isNullable ? or(expr, isNull(column)) : expr;
 		}
 		case "isNull":
 			return isNull(column);
@@ -209,11 +223,14 @@ const compileNumberCondition = (
 	value: unknown,
 ): SQL | undefined => {
 	const list = Array.isArray(value) ? (value as IssueFilterScalar[]) : [];
+	const isNullable = nullableNumberColumns.has(column);
 	switch (operator) {
 		case "eq":
 			return eq(column, Number(value));
 		case "neq":
-			return ne(column, Number(value));
+			return isNullable
+				? or(ne(column, Number(value)), isNull(column))
+				: ne(column, Number(value));
 		case "in": {
 			const normalized = normalizeFilterList(list);
 			return normalized.length === 0
@@ -225,12 +242,12 @@ const compileNumberCondition = (
 		}
 		case "notIn": {
 			const normalized = normalizeFilterList(list);
-			return normalized.length === 0
-				? sqlMatchAll()
-				: notInArray(
-						column,
-						normalized.map((item) => Number(item)),
-					);
+			if (normalized.length === 0) return sqlMatchAll();
+			const expr = notInArray(
+				column,
+				normalized.map((item) => Number(item)),
+			);
+			return isNullable ? or(expr, isNull(column)) : expr;
 		}
 		case "isNull":
 			return isNull(column);
@@ -374,18 +391,12 @@ export const issueSortOrderBy = (sorts: IssueQuerySort[]): SQL[] => {
 				keys.push(direction(issues.priority));
 				break;
 			case "dueDate": {
-				if (sort.direction === "asc") {
-					keys.push(sql`case when ${issues.dueDate} is null then 1 else 0 end`);
-				}
+				keys.push(sql`case when ${issues.dueDate} is null then 1 else 0 end`);
 				keys.push(direction(issues.dueDate));
 				break;
 			}
 			case "estimate": {
-				if (sort.direction === "asc") {
-					keys.push(
-						sql`case when ${issues.estimate} is null then 1 else 0 end`,
-					);
-				}
+				keys.push(sql`case when ${issues.estimate} is null then 1 else 0 end`);
 				keys.push(direction(issues.estimate));
 				break;
 			}
