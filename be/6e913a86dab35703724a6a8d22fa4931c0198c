@@ -1,0 +1,59 @@
+apps/api/src/app.ts
+  s_b719028750c6f7::t_190713e21c74c3 18-20,113-116
+  s_b719028750c6f7::t_6fa6ec18019cc7 17
+apps/web/src/routes/__root.tsx
+  s_b719028750c6f7::t_5bacc9b2a0a4c5 87-89
+apps/api/src/features/analytics/config.ts
+  s_b719028750c6f7::t_c0eceffa182036 1-4,8
+apps/api/src/core/lib/ports/analytics.ts
+  s_b719028750c6f7::t_16652df347f4a7 48-55,58,108-109
+  s_b719028750c6f7::t_f5de1992215343 110
+presets/features/core.json
+  s_b719028750c6f7::t_4161b2f11c4d59 24
+apps/api/tests/phase3-observability.test.ts
+  s_b719028750c6f7::t_65d37b6f68743a 627,629,644,651-655,658,660-661
+  s_b719028750c6f7::t_ec94edc0dd9b7c 645-650
+apps/api/src/core/lib/logger.ts
+  s_b719028750c6f7::t_6b0d59b4e9efbc 175-180,183-185,210,214-220
+  s_b719028750c6f7::t_a4dcafd566d5d5 1-13,27-52,55,64-66,70,73-99,103-112,114-119,125-131,134-142,145-172,182,188-201
+  s_b719028750c6f7::t_07311c2da03981 173-174
+  s_b719028750c6f7::t_3c32abbf888cfe 221
+apps/api/src/features/analytics/posthog.ts
+  s_b719028750c6f7::t_df08bcb1a0196e 136-139
+packages/shared/src/audit.ts
+  s_b719028750c6f7::t_6da0bb887c578e 39-40,46-47,56-57,68,76
+apps/api/package.json
+  s_b719028750c6f7::t_c974e67dc43c08 25-26
+bun.lock
+  s_b719028750c6f7::t_628be78c180805 23-24,480-483
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "be6e913a86dab35703724a6a8d22fa4931c0198c",
+  "prompts": {},
+  "sessions": {
+    "s_b719028750c6f7": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "5cf5add0-fb11-4f8e-b8a2-c76723d1c41a",
+        "model": "gemini-helium-xhigh"
+      },
+      "human_author": "Qiyuan Chen <chenqiyuan1012@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_16652df347f4a7": 2,
+    "t_190713e21c74c3": 2,
+    "t_4161b2f11c4d59": 2,
+    "t_5bacc9b2a0a4c5": 2,
+    "t_65d37b6f68743a": 2,
+    "t_6b0d59b4e9efbc": 2,
+    "t_6da0bb887c578e": 2,
+    "t_a4dcafd566d5d5": 2,
+    "t_c0eceffa182036": 2,
+    "t_c974e67dc43c08": 2,
+    "t_df08bcb1a0196e": 2,
+    "t_ec94edc0dd9b7c": 2
+  }
+}
